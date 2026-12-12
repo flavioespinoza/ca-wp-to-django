@@ -4,6 +4,8 @@ Self-contained, reproducible WordPress site used as the source for a WP → Djan
 
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
+Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md).
+
 ## Quick start
 
 ```bash
