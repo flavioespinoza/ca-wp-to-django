@@ -1,10 +1,10 @@
 # Issue 2 Review, Part 1: Delta's Recon
 
-**File:** `DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`
+**File:** `docs/DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`
 
-Created: Sat Dec 12 2026 - 12:50 PM (MST)
+v1.0.1 | Sat Dec 12 2026 - 01:48 PM (MST)
 
-v1 | Helper - MacBook Pro (adbf8def), Opus 5.5, from Flavio's spoken review notes "Review: Delta Report - Part 1" (12:44 PM). Flavio's points about issue 2, made cohesive.
+From Flavio's spoken review notes "Review: Delta Report - Part 1" (recorded from 12:18:58 PM to 12:34:46 PM MST by the Wispr Flow Notetaker; notes saved 12:44 PM), made cohesive by Helper - MacBook Pro (adbf8def), Opus 5.5. Flavio's points about issue 2.
 
 ## The Goal
 
