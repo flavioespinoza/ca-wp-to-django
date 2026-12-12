@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v3 | Updated: Sat Dec 12 2026 - 10:26 AM (MST)
+v4 | Updated: Sat Dec 12 2026 - 11:25 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -34,3 +34,19 @@ Each entry gives the time, what was done, why, the proof (a command and its outp
 - **Proof:** `gh repo list ConsumerAffairs --visibility public` lists 33 repositories. The top-level folders of the eight most recently pushed (`gh api repos/ConsumerAffairs/<repo>/contents`) include `docs` in `django-eventlog-ca`, `oauth2client`, and `twilio-python`, and `tests` in four of them; none starts with an underscore.
 - **Second check:** their `docs/` folders are documentation sites with one `docs/` at the repository root, for example `django-axes/docs` holds `1_requirements.rst` to `10_changelog.rst` with `conf.py` and `index.rst`, and `oauth2client/docs` holds `conf.py`, `_static/`, and `source/` (`gh api repos/ConsumerAffairs/<repo>/contents/docs`). None of the 33 public repositories has a top-level `specs` or `logs` folder. So logs and specs live inside the one `docs/`: `docs/logs/` and `docs/specs/`.
 - **Session point:** CT, and DA for the second check.
+
+## D4. Every Commit Credits Its Agents As A Tree
+
+- **Time:** Sat Dec 12 2026 - 11:25 AM (MST)
+- **What:** every commit message in this repo ends with a `CREDIT` block drawn as a tree: the agent that ran the session at the top, and under it every agent it started, each with its short ID (the first 8 characters of its session or agent ID) and its model. Then one `Co-Authored-By` line per model.
+- **Why:** this is agent orchestration: one orchestrating agent directs specialist agents (an Architect that designs, a Blacksmith that builds, investigators and editors), the way the brief expects AI to be directed and owned. The tree shows the chain of command on every commit. If something in a commit is wrong, the short IDs lead straight to the transcript of the agent that wrote it and the model it ran on, which is what comparing models needs. Credits are filled from a ledger that records every subagent as it finishes, so nobody has to remember who worked.
+- **Example:**
+
+```txt
+CREDIT
+Helper - MacBook Pro (adbf8def), Opus 5.5
+└── Blacksmith (aafe73dd), Sonnet 5.5
+```
+
+- **Proof:** the commit kit's tests include this tree shape byte for byte and pass (`results: 32/32 passed`); the first commits that carry it are in the tooling repository that builds these messages.
+- **Session point:** FC.
