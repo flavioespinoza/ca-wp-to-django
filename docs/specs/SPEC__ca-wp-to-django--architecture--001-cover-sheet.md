@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v10 | Sun Dec 13 2026 - 12:23 PM (MST)
+v11 | Sun Dec 13 2026 - 12:30 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -26,6 +26,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Active |
 | `210` | [`SPEC__ca-wp-to-django--module--210-top-review-snippet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md) | Top Review Snippet | Active |
 | `220` | [`SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) | WordPress Content Import | Active |
+| `300` | [`SPEC__ca-wp-to-django--module--300-shared-auth-library.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md) | Shared Auth Library | Active |
 | `400` | [`SPEC__ca-wp-to-django--module--400-scss-source-tree.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | SCSS Source Tree | Active |
 | `410` | [`SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | Server-Rendered Pages | Active |
 
@@ -45,3 +46,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v8 | Added module spec `410`, Server-Rendered Pages, Active. |
 | Dec 13 2026 | v9 | Added module spec `210`, Top Review Snippet, Active. |
 | Dec 13 2026 | v10 | Added module spec `220`, WordPress Content Import, Active. |
+| Dec 13 2026 | v11 | Added module spec `300`, Shared Auth Library, Active. |

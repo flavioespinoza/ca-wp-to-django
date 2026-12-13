@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`
 
-v1 | Sun Dec 13 2026 - 11:27 AM (MST)
+v2 | Sun Dec 13 2026 - 12:30 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--directive--spec-format.md`
@@ -43,9 +43,9 @@ The installable Python package both Django services share: the token contract, t
 | `300.7` One error | Every refusal raises `InvalidToken`, with a short reason code such as `expired` or `bad_signature`. No error from PyJWT escapes, and no error message holds the token or a key. Reason: [finding `AM`][f-am]. |
 | `300.8` The subject | `sub` is the account's UUID as text. A subject that is not a UUID is refused, so a row's integer key or a WordPress id can never pass as an identity. Reason: [spec 000, row `7.3`][s000-7], [finding `AH`][f-ah]. |
 | `300.9` Roles | Two: `reader` and `editor`. The role check is an exact match. A token with any other role is refused. Reason: [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag]. |
-| `300.10` The adapter | Behind the optional extra `drf`: an authentication class that reads `Authorization: Bearer`, a permission that requires a role, and a small object standing for the caller. It looks nothing up in a database and works where `django.contrib.auth` is not installed. With no token or a bad one the answer is `401` with `WWW-Authenticate: Bearer`; with a good token and the wrong role it is `403`. Reason: [D8][d8], [finding `AM`][f-am], [spec 000, row `7.1`][s000-7]. |
+| `300.10` The adapter | Behind the optional extra `drf`: an authentication class that reads `Authorization: Bearer`, a permission that requires a role, and a small object standing for the caller. It looks nothing up in a database and works where `django.contrib.auth` is not installed. With no token or a bad one the answer is `401` with `WWW-Authenticate: Bearer`; with a good token and the wrong role it is `403`. The public key in its settings is either the key as text or a function that takes nothing and returns the key; a function is called each time a token is checked, so a host that reads a new key after a rotation needs no restart. Reason: [D8][d8], [finding `AM`][f-am], [spec 000, rows `7.1` and `7.7`][s000-7]. |
 | `300.11` The token version | `ver` is `1`. The verifier holds the set of versions it reads, today only `1`. A breaking change to the token adds `2` to that set in one release and removes `1` in a later one. Reason: [spec 000, row `8.6`][s000-8], [finding `AP`][f-ap]. |
-| `300.12` The package version | Semantic versioning, starting at `1.0.0`. A patch release fixes without changing behavior a caller sees; a minor release adds, such as reading a second token version; a major release removes or changes, such as dropping an old token version or a public name. Every change to the package is a new version number. Reason: [finding `AO`][f-ao]; log entry pending for semantic versioning (see Unresolved Questions). |
+| `300.12` The package version | Semantic versioning, starting at `1.0.0`. A patch release fixes without changing behavior a caller sees; a minor release adds, such as reading a second token version; a major release removes or changes, such as dropping an old token version or a public name. Every change to the package is a new version number. Reason: [finding `AO`][f-ao], [D29][d29]. |
 | `300.13` Dependency bounds | The package declares floors at the versions it was tested on and a ceiling at the next major version: `PyJWT[crypto]>=2.15,<3`, and for the extra, `Django>=5.2` and `djangorestframework>=3.18,<4`. Each service pins its own exact versions. Reason: [spec 000, row `8.4`][s000-8], [D10][d10]. |
 | `300.14` How a version reaches a service | The package is built to a wheel. A service's requirements file names `service-auth` at one exact version, and its image build installs that version from the wheel and fails when the two differ. So an upgrade is three steps: raise the package's version, change the service's pin, rebuild the image. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [finding `AO`][f-ao], [finding `AR`][f-ar]. |
 | `300.15` Its tests | pytest, in `shared/tests/`, in two groups: the core, run where Django is not installed, and the adapter, run with the extra installed and Django configured by the tests themselves. Neither group needs either Django project. Both run with Docker and nothing else. Reason: [spec 000, row `8.3`][s000-8], [finding `AN`][f-an]. |
@@ -76,7 +76,8 @@ service_auth.errors
                              unsupported_version, bad_subject, unknown_role
 
 service_auth.drf             (needs the extra "drf")
-  AccessTokenAuthentication  reads SERVICE_AUTH = {"PUBLIC_KEY", "ISSUER", "AUDIENCE"} from Django settings
+  AccessTokenAuthentication  reads SERVICE_AUTH = {"PUBLIC_KEY", "ISSUER", "AUDIENCE"} from Django settings;
+                             PUBLIC_KEY is the key as text, or a function that returns it
   HasRole(role)              a permission
   TokenUser                  id is the subject; role; is_authenticated is True
 ```
@@ -91,6 +92,7 @@ service_auth.drf             (needs the extra "drf")
 - **`C`**: `No Leeway` -- the verifier allows no grace period after `exp`.
 - **`D`**: `Errors Say Little` -- an `InvalidToken` MUST carry its reason code and MUST NOT carry the token, a key, or the text of the underlying error.
 - **`E`**: `The Adapter Translates` -- every `InvalidToken` MUST become a `401` in the adapter. It MUST NOT become a `403` or a `500`.
+- **`F`**: `A Key Function Is Called Every Time` -- when `PUBLIC_KEY` is a function, the adapter MUST call it for each token it checks and MUST NOT keep its answer. Keeping a key between requests is the host's choice, made inside its own function.
 
 ### Option B
 
@@ -157,6 +159,7 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 - **`I35-AC17`**: Given the same view, When it is called with a good `reader` token, Then the status is `403`. Planted fault: the permission only checks that a caller is present. Prior proof: finding `AM` (run 4 F66; run 6 F36, F37; run 8 A15).
 - **`I35-AC18`**: Given the same view, When it is called with a good `editor` token, Then the status is `200` and the view saw a caller whose `id` is the token's subject. Planted fault: the adapter looks the caller up in Django's user table. Prior proof: finding `AH` (run 4 F67).
 - **`I35-AC19`**: Given the same view, When it is called with an expired token, Then the status is `401`. Planted fault: `InvalidToken` is not translated, so the answer is `500`. Prior proof: finding `AM` (run 4 F66; run 6 F36, F37; run 8 A15).
+- **`I35-AC22`**: Given the same view, in a Django whose `PUBLIC_KEY` setting is a function that returns the first public key until the test switches it to a second one, When the view is called with a good `editor` token signed with the first private key, the function is switched, and the view is called with that same token and then with a good `editor` token signed with the second private key, Then the three answers are `200`, `401`, and `200`. Planted fault: the adapter calls the function once and keeps the key. Prior proof: none.
 - **`I35-AC20`**: Given the package installed from its wheel, When `service_auth.__version__` and the installed distribution's version are read, Then both are `1.0.0`. Planted fault: the package holds a version written by hand that differs from `pyproject.toml`. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
 - **`I35-AC21`**: Given a fresh clone with only Docker installed, When the commands in the README section on the shared library are run, Then each exits `0`, the core group reports its tests passed in an environment whose package list holds no Django, and the adapter group reports its tests passed. Planted fault: the README names a target the `Dockerfile` does not define. Prior proof: finding `AN` (run 4 F70, F71; run 5 F58; run 6 F40; run 7 D33; run 8 A18 in part, A19, N07).
 
@@ -179,16 +182,12 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 - **`E`**: `One Exception Per Reason` -- rejected: eleven classes to keep stable; one class with a reason code says the same with one name.
 - **`F`**: `Exact Pins Inside The Library` -- rejected: a library that pins exactly forces its versions on every host; the services pin, the library bounds.
 
-## Unresolved Questions
-
-- **`A`**: `The Record For Semantic Versioning` -- the lead approved semantic versioning for what ships, and I have found no public comment to quote. Decision `300.12` is marked "log entry pending" for it. My recommendation is that the answer is posted on issue #35 and I write the entry from that.
-- **`B`**: `Option B In Every Spec` -- this is the first spec with an Option B section, on the lead's word in the review of pull request #38. My recommendation is one line on the spec method page naming the section, so every later spec carries it the same way.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the public interface, sixteen decisions, an Option B table, twenty-one criteria checked through function calls, with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | The lead approved semantic versioning for what ships (D29, decision `300.12`). The adapter takes the public key as text or as a function that returns it, called for each token checked (decision `300.10`, new rule `F` under Rules, new criterion `I35-AC22`); module `330` needs it to pick up a rotated key without a restart. The Option B section stands as the spec method page now requires it (item `f1`, D25). Both unresolved questions are closed and the section is removed. Status is Active. Twenty-two criteria. |
 
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary
@@ -205,4 +204,5 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 [f-ar]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ar
 [f-bd]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bd
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
+[d29]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships
 [d10]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved

@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v16 | Updated: Sun Dec 13 2026 - 12:15 PM (MST)
+v17 | Updated: Sun Dec 13 2026 - 12:30 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -242,3 +242,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead: "yes: the import tests create and drop their own scratch database inside the shipped `db` container, and never write to the shipped `wp` database or its rows". The shipped data is what every proof in the audit was run on, and the dump's row counts match the live tables ([finding `P`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-p)). A test that changed a shipped row and failed before changing it back would leave every later proof reading different data. A scratch copy costs one more database in a server that is already running; the other way was a second MariaDB container only for tests.
 - **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item B. The rule is decision `220.17` of [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions). Not yet proven: no import test has run; the build shows the scratch database made and dropped in its evidence file.
 - **Session point:** module spec 220, Unresolved Questions, item A.
+
+## D29. Semantic Versioning For What Ships
+
+- **Time:** Sun Dec 13 2026 - 12:30 PM (MST)
+- **What:** the shared library, `service-auth`, carries a semantic version that starts at `1.0.0`. A patch release fixes without changing what a caller sees; a minor release adds; a major release removes or changes. Every change to the package is a new version number. Specs and this log keep whole-number revisions (`v1`, `v2`). Documents written for readers keep their semantic versions.
+- **Why:** the lead: "yes: SemVer for what ships, the shared library; specs and the decision log keep whole-number revisions; reader docs keep their semantic versions". The library is the one thing here that two services install, and each pins it to one exact version. pip keeps the old code when new code arrives under a version number that did not move ([finding `AO`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ao)), so a number that moves on every change is what makes an upgrade reach a service at all. The three parts of the number tell the service that changes its pin what it is taking: a fix, an addition, or a break. A spec or a log entry is not installed by anything, so a whole number is enough for it.
+- **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item C. The rule is decision `300.12` of [module spec 300](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#decisions). Not yet proven: no version of the package has been built. Criterion `I35-AC20` of that spec reads the version from the built wheel; nothing fails a change that forgot to raise the number (that spec's Not Proven, item C).
+- **Session point:** module spec 300, Unresolved Questions, item A.
