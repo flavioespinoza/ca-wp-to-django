@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v15 | Updated: Sun Dec 13 2026 - 11:52 AM (MST)
+v16 | Updated: Sun Dec 13 2026 - 12:15 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -234,3 +234,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead: "yes: spec 410's review cards use the snippet function of spec 210 (decision 210.5), so every place cuts text to 24 words the same way". Two cuts written twice drift apart: one adds a space before the ending, the other does not, and the same review reads differently on a card and in the API.
 - **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item A. Module spec 210, which defines the function in its decision `210.5`, is in pull request #40 as this is written. Not yet proven: the function does not exist yet; module 210's criteria `I37-AC15` and `I37-AC16` prove it when it is built.
 - **Session point:** module spec 210, Unresolved Questions, item A, and module spec 410, decision `410.5`.
+
+## D28. Import Tests Use A Scratch Database, Never The Shipped One
+
+- **Time:** Sun Dec 13 2026 - 11:41 AM (MST)
+- **What:** a test of an import that needs a changed source builds a scratch database of its own inside the shipped `db` container, as a copy of the tables the import reads, changes that copy, points the import at it, and drops it when it ends, pass or fail. No test writes to the shipped `wp` database or changes a row of it. This holds for the content import (module `220`) and the account import (module `320`).
+- **Why:** the lead: "yes: the import tests create and drop their own scratch database inside the shipped `db` container, and never write to the shipped `wp` database or its rows". The shipped data is what every proof in the audit was run on, and the dump's row counts match the live tables ([finding `P`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-p)). A test that changed a shipped row and failed before changing it back would leave every later proof reading different data. A scratch copy costs one more database in a server that is already running; the other way was a second MariaDB container only for tests.
+- **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item B. The rule is decision `220.17` of [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions). Not yet proven: no import test has run; the build shows the scratch database made and dropped in its evidence file.
+- **Session point:** module spec 220, Unresolved Questions, item A.
