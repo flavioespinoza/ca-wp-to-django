@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v1 | Sun Dec 13 2026 - 10:48 AM (MST)
+v2 | Sun Dec 13 2026 - 11:01 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--directive--spec-format.md`
@@ -46,7 +46,7 @@ The SCSS source files that compile to CSS equivalent to `reference/theme.css`, t
 | `400.9` Naming | Block, element, modifier: `card`, `card__title`, `pagination__item--current`. Outside the bare element rules in `base/`, every selector in the compiled file is one class, with at most a state such as `:hover`. No selector names a heading or depends on nesting. Reason: [spec 000, row `6.4`][s000-6], [finding `AZ`][f-az]. |
 | `400.10` The class names are a contract | The Class Map in the Design section gives every old selector its new class. Modules `410` and `420` use those names and no others. Reason: [D22][d22]. |
 | `400.11` What equivalent means | For every row of the Class Map, at every viewport width, the new classes carry the same declarations with the same values as the old selectors did. Names, file layout, and the direction of the media query differ; what a browser is told to draw does not. Reason: [spec 000, row `6.1`][s000-6], [Not Required, item `K`][not-required]. |
-| `400.12` The checks | The tests run on Node's built-in test runner and read CSS with `postcss`; both versions are pinned. No style linter is added: the criteria below check tokens, naming, and layout directly. Reason: log entry pending (see Unresolved Questions). |
+| `400.12` The checks | The tests run on Node's built-in test runner and read CSS with `postcss`; both versions are pinned. No style linter is added: the criteria below check tokens, naming, and layout directly. Reason: [D24][d24]. |
 
 ## Design
 
@@ -224,16 +224,12 @@ The compile command is the one printed in the README section Compile The SCSS. E
 - **`D`**: `Compare In A Headless Browser` -- rejected for this module: it adds a browser to the check packages to compare 52 rules that can be compared as text. Module `420` may need a browser for the keyboard; this module does not.
 - **`E`**: `A Style Linter` -- rejected under decision `400.12`: the criteria check the same rules directly, with nothing more to pin.
 
-## Unresolved Questions
-
-- **`A`**: `The Front-End Check Tools` -- decision `400.12` picks Node's built-in test runner and `postcss`, and no linter. No decision log entry covers front-end checks; the one for checks (D18) is about Python. My recommendation is to approve it, with the same way back D18 gives: a linter is added if these checks ever miss something it would catch.
-- **`B`**: `Checks That Are Not HTTP` -- every criterion here is a command and its output, or a file read as text. The line that allows such checks is on the spec method page in pull request #27, which is not merged as this is written. My recommendation is to merge that first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the folders, the token interface, eighteen colors, the Class Map of 52 rows, twelve decisions, thirteen criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | Both unresolved questions are closed: the lead approved the front-end check tools (D24, decision `400.12`), and the spec method page now allows checks that are not HTTP (its v3, on main). Status is Active. No decision and no criterion changed. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
@@ -244,4 +240,5 @@ The compile command is the one printed in the README section Compile The SCSS. E
 [f-az]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az
 [d12]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d24]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d24-front-end-checks-run-on-nodes-test-runner-and-postcss
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
