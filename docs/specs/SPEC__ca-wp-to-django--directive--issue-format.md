@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--directive--issue-format.md`
 
-v2 | Sun Dec 13 2026 - 03:56 PM (MST)
+v3 | Sun Dec 13 2026 - 03:59 PM (MST)
 
 **Status:** Active
 **Type:** Decision Record
@@ -20,9 +20,9 @@ v2 | Sun Dec 13 2026 - 03:56 PM (MST)
 
 ### Issue First, No Change Too Small
 
-- **`A`**: `Every Change Starts As An Issue` -- every piece of work in this repository starts as a GitHub issue, lands on a branch named `issue-N-<topic>`, and reaches `main` only through a pull request reviewed by `@Flavio`.
+- **`A`**: `Every Change Starts As An Issue` -- every piece of work in this repository starts as a GitHub issue, lands on a branch named `issue-N-<topic>`, and reaches `main` only through a pull request reviewed by the lead.
 - **`B`**: `No Change Is Too Small` -- a misspelling, a missing colon, a one-line fix, or a wording tweak still gets an issue, a branch, and a pull request.
-- **`C`**: `Remind The Lead` -- when `@Flavio` asks for a small change without an issue, the agent says it needs an issue and stages the issue before touching any file.
+- **`C`**: `Remind The Lead` -- when the lead asks for a small change without an issue, the agent says it needs an issue and stages the issue before touching any file.
 
 ### Title And Body
 
@@ -33,8 +33,9 @@ v2 | Sun Dec 13 2026 - 03:56 PM (MST)
 
 ### Tagging And Mentions
 
-- **`A`**: `Always Tag @Flavio, In Backticks` -- write the lead's tag with the `@` sign and inside backticks, `` `@Flavio` ``, wherever the lead must act, approve, or is named in a handoff (never write `"via Flavio"` alone). The backticks matter on GitHub: a bare `@` name notifies whichever account owns that login, and the login `Flavio` is not the lead's. Do not add the tag to items that require no action from him.
+- **`A`**: `Tag The Lead By His Real Login, Bare` -- on GitHub write the lead's tag as his real login, @flavioespinoza, bare, with no backticks around it, wherever the lead must act, approve, or is named in a handoff (never write `"via Flavio"` alone). Written bare, the tag notifies him, and because it is his own login it notifies no one else. `@Flavio` is not his login: written bare it would notify whichever account owns it. A customer is tagged the same way, by the customer's real login, bare. Do not add the tag to items that require no action from him.
 - **`B`**: `Agent Names In Backticks` -- use an `@` name only where an agent is assigned work (inside `## Initial Prompt`), wrapped in backticks such as `` `@Compass` `` so GitHub notifies no account. Elsewhere in prose, write the plain agent name without `@`.
+- **`C`**: `Not Yet In Place: Agents With Accounts Of Their Own` -- agents may later get GitHub accounts of their own (for example `helper-macbook-pro`; a GitHub login may hold single hyphens). An agent that has one is then tagged by that login, bare, like the lead. Until then every agent name stays in backticks.
 
 ## Change Log
 
@@ -42,3 +43,4 @@ v2 | Sun Dec 13 2026 - 03:56 PM (MST)
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial directive: issue-first rule for changes of any size, lead reminder, title and section layout, `@Flavio` and backticked `@<Agent>` tagging rules, and required `## Initial Prompt` ending ([issue #56](https://github.com/flavioespinoza/ca-wp-to-django/issues/56)). |
 | Dec 13 2026 | v2 | The Summary links the reason this page exists (D37). Title And Body item `B` no longer names which letters a list may use: no source backs that list, and issues here use every letter. Tagging item `A`: the lead's tag is written in backticks on GitHub, like the agent names, so no account that owns the login is notified; the `@` sign stays. |
+| Dec 13 2026 | v3 | The lead decided how he is tagged: by his real GitHub login, @flavioespinoza, written bare, so the tag notifies him and no one else; a customer is tagged the same way. This replaces the backticks of version 2. Agent names stay in backticks. Tagging gains item `C`, not yet in place: an agent that later gets a GitHub account of its own is tagged bare too. The two sentences that named the lead as `@Flavio` now say "the lead". |

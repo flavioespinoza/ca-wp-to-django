@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--directive--initial-prompt.md`
 
-v2 | Sun Dec 13 2026 - 03:56 PM (MST)
+v3 | Sun Dec 13 2026 - 03:59 PM (MST)
 
 **Status:** Active
 **Type:** Decision Record
@@ -21,8 +21,8 @@ v2 | Sun Dec 13 2026 - 03:56 PM (MST)
 ### Heading And Addressing
 
 - **`A`**: `Section Heading` -- the section at the end of an issue is titled `## Initial Prompt`.
-- **`B`**: `H3 Addressee Line` -- each prompt opens with `` ### For `@<Agent>`, From `@<Sender>`, Via `@Flavio` `` (or `` ### For `@<Agent>`, From `@Flavio` `` when issued directly by `@Flavio`). If an issue hands sequential steps to two agents, use one H3 block per agent.
-- **`C`**: `Tagging Rules` -- wrap every agent name in backticks (for example `` `@Blacksmith` ``, `` `@Compass` ``, `` `@Helper - MacBook Pro` ``) so GitHub notifies no account. Always write the lead's tag with the `@` sign and inside backticks too, `` `@Flavio` `` (never `"via Flavio"` alone): on GitHub a bare `@` name notifies whichever account owns that login, and the login `Flavio` is not the lead's. Use an `@` name only where an agent is assigned work.
+- **`B`**: `H3 Addressee Line` -- each prompt opens with `` ### For `@<Agent>`, From `@<Sender>`, Via @flavioespinoza `` (or `` ### For `@<Agent>`, From @flavioespinoza `` when issued directly by the lead). If an issue hands sequential steps to two agents, use one H3 block per agent.
+- **`C`**: `Tagging Rules` -- wrap every agent name in backticks (for example `` `@Blacksmith` ``, `` `@Compass` ``, `` `@Helper - MacBook Pro` ``) so GitHub notifies no account. Tag the lead by his real GitHub login, @flavioespinoza, written bare with no backticks (never `"via Flavio"` alone, and never `@Flavio`, which is not his login): a bare `@` name notifies whichever account owns that login, so his own login notifies him and no one else. A customer is tagged the same way, by the customer's real login. Use an `@` name only where an agent is assigned work or a person must act.
 
 ### Four Lean Parts, Nothing More
 
@@ -38,3 +38,4 @@ v2 | Sun Dec 13 2026 - 03:56 PM (MST)
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial directive: H3 addressee format with backticked `@<Agent>` and `@Flavio`, `"Your task is"` opening, and the lean four-part structure (task, tests first, fences, report) ([issue #56](https://github.com/flavioespinoza/ca-wp-to-django/issues/56)). |
 | Dec 13 2026 | v2 | The Summary links the reason this page exists (D37). Tagging item `C`: the lead's tag is written in backticks on GitHub, like the agent names, so no account that owns the login is notified; the `@` sign stays. The two heading examples in item `B` of Heading And Addressing are rewritten as code spans that render: a backslash does not escape a backtick inside a code span, so the tags in them showed outside the code. |
+| Dec 13 2026 | v3 | The lead decided how he is tagged: by his real GitHub login, @flavioespinoza, written bare, so the tag notifies him and no one else; a customer is tagged the same way. This replaces the backticks of version 2, in Tagging Rules item `C` and in the two heading examples of item `B`. Agent names stay in backticks. |
