@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v19 | Updated: Sun Dec 13 2026 - 01:57 PM (MST)
+v20 | Updated: Sun Dec 13 2026 - 02:20 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -274,3 +274,30 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead approved running the list as part of the stack, not on a development server of its own. `CHALLENGE.md` line 159 asks the README to say "How to run the Django app, the auth service, and the React component locally."; one way to run it answers that with the same page the criteria test. A development server would be a second origin for the page: it needs a proxy or cross-origin headers to reach `/api/brands/`, it needs instructions of its own, and no criterion would run against it. The cost is that there is no hot reload: a change to the component is seen after the image is built again.
 - **Proof:** [the lead's approval on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678540639), item E. The rule is decision `420.17` of [module spec 420](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions). Not yet proven: nothing of the component is built; criterion `I29-AC22` of that spec shows the script served by the app.
 - **Session point:** module spec 420, Unresolved Questions, item B.
+
+## D33. The Fresh-Clone Test Removes Only Its Own Throwaway Project
+
+- **Time:** Sun Dec 13 2026 - 02:20 PM (MST)
+- **What:** the test that proves the README (module spec 500, decision `500.4`) makes a new clone in a temporary folder and brings it up under a compose project name of its own, with the working stack stopped first. When the run ends, pass or fail, it removes that project's containers and volumes and the clone, and starts the working stack again. It never removes a container or a volume of the working stack.
+- **Why:** the lead approved removing the containers and volumes of the test's own throwaway compose project only, never the working stack's. The repository's rule is to ask the lead before a database volume is wiped ([`.claude/CLAUDE.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/.claude/CLAUDE.md), item `H`), so this needed his word. The throwaway volumes hold only what the test loaded minutes before; left behind, they would pile up on every run. A README can only be proved on a clone that starts from nothing, which is the first thing a reviewer does ([Not Required](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required), item `M`).
+- **Proof:** [the lead's approval on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678540639), item A. The rule is decision `500.4` and build rule `B` of [module spec 500](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions). Not yet proven: the test is not written. Criterion `I28-AC15` of that spec compares the working stack's volumes before and after the run, with the planted fault "the clean-up removes the working stack's volumes".
+- **Session point:** module spec 500, Unresolved Questions, item A.
+
+## D34. Three Findings About The Shipped Notes
+
+- **Time:** Sun Dec 13 2026 - 02:20 PM (MST)
+- **What:** three statements in the shipped files differ from what the shipped site holds. They are recorded here as findings, each with its proof in the audit. The README of this build does not repeat them and does not correct them.
+  - The site has 4 published pages and 1 draft. `README.md` line 94 says "3 static pages (Home/About/Contact)". Proof: [Not Required](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required), item `M` (run 4 F04; run 5 F01, F05; run 6 F01; run 7 S13 to S15).
+  - A brand has 10 `wp_postmeta` rows and a review has 8. `CHALLENGE.md` line 105 says "~30 fields per brand". Proof: [Disproven](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#disproven), item `A` (run 4 F10; run 5 F04; run 7 S13).
+  - `scripts/seed.sh` is not safe to run twice: it keys on titles, returns early without updating review meta, rewrites brand ACF meta every run, and exits 1 at its plugin-install line on the shipped stack. Its line 3 says "Idempotent: safe to re-run after `make reset && make up`." Proof: [Not Required](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required), item `C` (run 1 N07 in part; run 5 F03; run 7 S15; run 10 C05, N01, N08).
+- **Why:** the lead approved keeping the three facts, each with its audit proof, in this log as plain findings, out of the README, and naming no one. They bear on the design: the postmeta count is the premise of the second question in `CHALLENGE.md`, and the postmeta strategy of [spec 000](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#2-postmeta-strategy) is built on the rows that exist. The audit's own note on item `M` is that "the rebuild's README should not repeat the wrong claims". The shipped lines stay as shipped ([D15](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else)), so nothing is corrected in place.
+- **Proof:** [the lead's approval on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678540639), item B. The three audit items above. The first draft of module spec 500 had a README section for these (its decision `500.9` and criterion `I28-AC10`); both are withdrawn in [its second version](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#change-log). Not re-run here: the audit's runs are the proof, and no criterion of this build runs them again.
+- **Session point:** module spec 500, Unresolved Questions, item B.
+
+## D35. The Lead Writes His Own Part Of The README
+
+- **Time:** Sun Dec 13 2026 - 02:20 PM (MST)
+- **What:** the third part of the README's Decisions section, on where an AI default was chosen over a personal preference, is written by the lead in his own words. He dictates it when module 500 is built. The build does not draft it, and the module is not done while that part is empty.
+- **Why:** the lead approved this. `CHALLENGE.md` line 163 asks for "any places you deliberately chose AI's default over your own preference (and why)". A preference is the person's own: only he can say what his was and why he let it go. A paragraph drafted by the build would be the tool describing its own defaults in his voice. Line 16 of the same file says "Use AI freely; own the result."
+- **Proof:** [the lead's approval on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678540639), item C. The rule is decision `500.10` and rule `D` of [module spec 500](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions). Not yet proven: the part is not written. Criterion `I28-AC11` of that spec fails while it is a placeholder.
+- **Session point:** module spec 500, Unresolved Questions, item C.

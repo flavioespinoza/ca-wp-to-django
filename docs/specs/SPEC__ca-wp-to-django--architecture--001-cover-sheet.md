@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v15 | Sun Dec 13 2026 - 01:57 PM (MST)
+v16 | Sun Dec 13 2026 - 02:20 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -33,6 +33,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `400` | [`SPEC__ca-wp-to-django--module--400-scss-source-tree.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | SCSS Source Tree | Active |
 | `410` | [`SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | Server-Rendered Pages | Active |
 | `420` | [`SPEC__ca-wp-to-django--module--420-brandlist-component.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) | BrandList Component | Active |
+| `500` | [`SPEC__ca-wp-to-django--module--500-readme-and-run-book.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md) | README And Run Book | Active |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -55,3 +56,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v13 | Added module spec `320`, Account Import, Active. |
 | Dec 13 2026 | v14 | Added module spec `330`, Protected Write Endpoint, Active. |
 | Dec 13 2026 | v15 | Added module spec `420`, BrandList Component, Active. |
+| Dec 13 2026 | v16 | Added module spec `500`, README And Run Book, Active. Every module spec of the set is now listed. |
