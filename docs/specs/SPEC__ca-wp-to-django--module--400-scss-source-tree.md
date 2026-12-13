@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v3 | Sun Dec 13 2026 - 11:41 AM (MST)
+v4 | Sun Dec 13 2026 - 12:11 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -211,7 +211,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 - **`I31-AC5`**: Given the source files, When every file under `frontend/scss/` outside `abstracts/` is read as text with its comments removed, Then none holds a color written as a hex code or a color function, and none holds a number with the unit `px`, `rem`, or `em`. Planted fault: `components/_card.scss` sets `color: #374151` directly. Prior proof: finding `AY` (run 2 E1 to E4; run 3 C3 to C5).
 - **`I31-AC6`**: Given the compiled stylesheet, When its custom properties are listed, Then each is defined exactly once, each is used at least once, every `var()` names one that is defined, and none is named `--color-accent`. Planted fault: `--color-accent` is left defined and unused. Prior proof: finding `AY` (run 2 E1 to E4; run 3 C3 to C5).
 - **`I31-AC7`**: Given the compiled stylesheet, When every selector outside the bare element rules is read, Then each is a single class in block, element, modifier form, with at most one state such as `:hover`. Planted fault: the card title is written as `.card h3`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
-- **`I31-AC8`**: Given the compiled stylesheet, When its classes are listed, Then every class appears in the New class column of the Class Map, and every class in that column appears in the stylesheet. Planted fault: a rule for the WordPress class `.page-numbers` is carried over. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
+- **`I31-AC8`**: Given the compiled stylesheet, When its classes are listed, Then every class in the New class column of the Class Map appears in the stylesheet, and no class of the Old selector column that the map replaced, such as `page-numbers`, `grid`, or `star-full`, appears. Planted fault: a rule for the WordPress class `.page-numbers` is carried over. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I31-AC9`**: Given each partial in `layout/`, `components/`, and `pages/`, When it is compiled alone, Then every class it emits starts with the block its file is named for. Planted fault: the `.badge` rule is placed in `components/_card.scss`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I31-AC10`**: Given `abstracts/_index.scss`, When it is compiled alone, Then the output holds no CSS rule. Planted fault: the `:root` block is written inside `abstracts/_tokens.scss`. Prior proof: none.
 - **`I31-AC11`**: Given a temporary copy of `frontend/scss/`, and in that copy a new file `components/_example.scss` holding `@use "../abstracts" as *;` and one rule, `.example`, that uses `color(primary)`, `space(22)`, and `@include from(wide)`, and one line added to `main.scss`, When the copy is compiled, Then the compile exits `0`, its output holds `.example` with `22px` and inside a `(width > 640px)` query, no other file of the copy was changed, and the working tree is left as it was, pass or fail. Planted fault: `abstracts/_index.scss` does not forward the mixins. Prior proof: none.
@@ -242,6 +242,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | Dec 13 2026 | v1 | Initial draft: the folders, the token interface, eighteen colors, the Class Map of 52 rows, twelve decisions, thirteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the lead approved the front-end check tools (D24, decision `400.12`), and the spec method page now allows checks that are not HTTP (its v3, on main). Status is Active. No decision and no criterion changed. |
 | Dec 13 2026 | v3 | From the lead's review of pull request #38 (D25). An Option B section names a fallback for the media query and for `postcss`. Decision `400.3` and `I31-AC1` say how the compiled file reaches the host. `I31-AC5` reads files with comments removed. `I31-AC11` runs on a temporary copy, so a failed run leaves nothing behind. No decision's Option A changed. |
+| Dec 13 2026 | v4 | `I31-AC8` reworded. As first written it required the stylesheet to hold no class outside the Class Map, so its sealed test would have failed the day module 420 added its own classes. It now requires every mapped class to be present and every replaced old class to be absent. Its planted fault and prior proof are unchanged. Nothing is built yet, so no sealed test is touched. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
