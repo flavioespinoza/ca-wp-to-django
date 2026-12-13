@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v5 | Sun Dec 13 2026 - 09:55 AM (MST)
+v6 | Sun Dec 13 2026 - 12:11 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -45,7 +45,7 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 | `0.6` Reasons in code | Every module, class, and function carries a doc comment that says what it does and why, with a `See:` line holding the full URL of the finding or log entry behind it. Reason: [D5][d5]. |
 | `0.7` Checks | Ruff lints and formats, as two commands that must both pass: `ruff check .` and `ruff format --check .`. pytest runs the tests, with pytest-django inside the two services. flake8 and black are not used; they come back only if Ruff misses something they would catch. Reason: [D18][d18]. |
 | `0.8` Time | `USE_TZ` is on and the time zone is UTC. WordPress `post_date_gmt` is read as UTC. Reason: [finding `F`][f-f]. |
-| `0.9` URLs | The site serves `/`, `/brand/<slug>/`, `/review/<slug>/`, `/api/brands/`, and `/api/brands/<slug>/`. `APPEND_SLASH` is on. A slug taken from a URL is lowercased before the lookup. Reason: [finding `AV`][f-av], [finding `Q`][f-q]. |
+| `0.9` URLs | The site serves `/`, `/brand/`, `/brand/<slug>/`, `/review/<slug>/`, `/api/brands/`, and `/api/brands/<slug>/`. `/brand/` is the page that holds the brand list component. `APPEND_SLASH` is on. A slug taken from a URL is lowercased before the lookup. Reason: [finding `AV`][f-av], [finding `Q`][f-q], [D26][d26]. |
 
 ### 1. Schema Modeling
 
@@ -208,6 +208,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 13 2026 | v3 | Row `0.7` is settled by the lead and links D18: two Ruff commands are the gate, and flake8 and black return only if Ruff misses something. Five rows still wait. |
 | Dec 13 2026 | v4 | Row `5.1` is settled by the lead and links D19: the brand list keeps its state in the URL. Four rows still wait. |
 | Dec 13 2026 | v5 | Rows `5.2`, `5.4`, `5.5`, and `5.6` are settled by the lead and link D20 to D23. Row `5.4` now says TypeScript is this build's choice, not a requirement. No unresolved question remains, so the status is Active. |
+| Dec 13 2026 | v6 | Row `0.9` gains `/brand/`, the page that holds the brand list component, as the lead decided (D26); module spec 420 specifies it. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -285,6 +286,7 @@ MariaDB (read-only connection) --> import_wordpress
 [d20]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d20-the-brand-list-fetches-through-one-hook
 [d21]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d21-typescript-built-to-a-bundle-mounted-on-a-django-page
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
+[d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
 [d23]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d23-the-accessibility-floor-for-the-brand-list
 [d19]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url
 [d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
