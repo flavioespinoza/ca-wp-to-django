@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v8 | Sun Dec 13 2026 - 11:52 AM (MST)
+v14 | Sun Dec 13 2026 - 01:21 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -24,6 +24,12 @@ The list of every spec in this repository, one line each, with its number, title
 | `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
 | `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Active |
 | `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Active |
+| `210` | [`SPEC__ca-wp-to-django--module--210-top-review-snippet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md) | Top Review Snippet | Active |
+| `220` | [`SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) | WordPress Content Import | Active |
+| `300` | [`SPEC__ca-wp-to-django--module--300-shared-auth-library.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md) | Shared Auth Library | Active |
+| `310` | [`SPEC__ca-wp-to-django--module--310-auth-service.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md) | Auth Service | Active |
+| `320` | [`SPEC__ca-wp-to-django--module--320-account-import.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md) | Account Import | Active |
+| `330` | [`SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md) | Protected Write Endpoint | Active |
 | `400` | [`SPEC__ca-wp-to-django--module--400-scss-source-tree.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | SCSS Source Tree | Active |
 | `410` | [`SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | Server-Rendered Pages | Active |
 
@@ -41,3 +47,9 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v6 | Module spec `200` is Active. |
 | Dec 13 2026 | v7 | Added module spec `400`, SCSS Source Tree, Active. |
 | Dec 13 2026 | v8 | Added module spec `410`, Server-Rendered Pages, Active. |
+| Dec 13 2026 | v9 | Added module spec `210`, Top Review Snippet, Active. |
+| Dec 13 2026 | v10 | Added module spec `220`, WordPress Content Import, Active. |
+| Dec 13 2026 | v11 | Added module spec `300`, Shared Auth Library, Active. |
+| Dec 13 2026 | v12 | Added module spec `310`, Auth Service, Active. |
+| Dec 13 2026 | v13 | Added module spec `320`, Account Import, Active. |
+| Dec 13 2026 | v14 | Added module spec `330`, Protected Write Endpoint, Active. |
