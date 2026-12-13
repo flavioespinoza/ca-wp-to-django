@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v2 | Sun Dec 13 2026 - 08:16 AM (MST)
+v3 | Sun Dec 13 2026 - 09:00 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -22,7 +22,7 @@ The list of every spec in this repository, one line each, with its number, title
 | none | [`SPEC__ca-wp-to-django--directive--spec-format.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md) | How Specs Are Written In This Repository | Active |
 | `000` | [`SPEC__ca-wp-to-django--architecture--000-canonical.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) | Canonical Architecture | Draft |
 | `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
-| `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Draft |
+| `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Active |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -32,3 +32,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial cover sheet: the directive, the canonical spec, and this sheet. |
 | Dec 13 2026 | v2 | Added module spec `100`, Main App Skeleton. |
+| Dec 13 2026 | v3 | Module spec `100` is Active after its build merged. |
