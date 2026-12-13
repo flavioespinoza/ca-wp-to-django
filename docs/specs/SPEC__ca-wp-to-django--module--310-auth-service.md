@@ -2,12 +2,12 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v1 | Sun Dec 13 2026 - 11:59 AM (MST)
+v2 | Sun Dec 13 2026 - 12:53 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
-**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
+**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`, `SPEC__ca-wp-to-django--module--300-shared-auth-library.md`
 
 ---
 
@@ -39,16 +39,16 @@ The second Django project: the auth service, in its own container with its own d
 | `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
 | `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag]. |
 | `310.4` Login | `POST /api/token/` with `username` and `password` answers `200` with `access` and `refresh`. A wrong password, an unknown name, and an inactive account all answer `401` with the same body, so the answer never says which was wrong. Reason: [spec 000, row `7.8`][s000-7], [finding `AK`][f-ak]. |
-| `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [finding `AJ`][f-aj]. |
+| `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [module spec 300, decision `300.5`][s300], [finding `AJ`][f-aj]. |
 | `310.6` Refresh | `POST /api/token/refresh/` with `refresh` answers `200` with a new `access` and a new `refresh`. The refresh token just used is dead from that moment. A refresh token lives one day. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `310.7` A refresh reads the account again | The new access token's role is the account's role in the database at that moment, not the role the old token carried. An account that is no longer active gets `401`. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `310.8` The keys | One RSA key pair, 2048 bits, made by the service the first time it starts and found no key. The private key sits in a volume only `auth` mounts. The public key is also written to a second volume that other services may mount read-only. No key is in the repository or in the image. Reason: [spec 000, row `7.2`][s000-7], [finding `BD`][f-bd]. |
 | `310.9` The emergency lever | `manage.py rotate_keys` makes a new pair. Every token issued before it stops verifying at once. Reason: [spec 000, row `7.7`][s000-7]. |
 | `310.10` Operator commands | `create_account`, `set_password`, `set_role`, and `set_active`. A password is read from standard input, never from the command line, so it is not left in a shell history or a process list. Reason: [spec 000, row `3.10`][s000-3], [finding `AF`][f-af]. |
-| `310.11` The shared library | `authservice/requirements.txt` pins `service-auth` to one exact version, and the image build installs that version from the wheel built out of `shared/`. A pin the wheel does not match fails the build. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [finding `AO`][f-ao], [finding `AR`][f-ar]. |
+| `310.11` The shared library | `authservice/requirements.txt` pins `service-auth` to one exact version, and the image build installs that version from the wheel built out of `shared/`. A pin the wheel does not match fails the build. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [module spec 300, decision `300.14`][s300], [finding `AO`][f-ao], [finding `AR`][f-ar]. |
 | `310.12` Settings from the environment | `AUTH_SECRET_KEY`, `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), the database settings, `AUTH_TOKEN_ISSUER`, and `AUTH_TOKEN_AUDIENCE`, each with a local default in compose. Reason: [finding `BB`][f-bb]. |
 | `310.13` Health | `GET /healthz/` answers as the main app's does: `200` with `ok` and `ok`, or `503` when its database cannot be reached. Reason: [finding `BB`][f-bb]. |
-| `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted, the subject taken from `uuid`. A second way is named under Option B. Reason: [finding `AJ`][f-aj], [Version Facts][version-facts]. |
+| `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
 
 ## Design
 
@@ -67,7 +67,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`A`**: `The Private Key Stays Home` -- the private key MUST NOT be written anywhere but the volume only `auth` mounts, and MUST NOT appear in a log, a response, or an image layer.
 - **`B`**: `Keys Are Made At First Start` -- never when the image is built.
 - **`C`**: `One Answer For A Failed Login` -- the status, the body, and the headers MUST be the same whatever the reason.
-- **`D`**: `The Claims Come From The Library` -- the payload of an access token MUST be the return value of `service_auth.contract.access_claims`.
+- **`D`**: `The Claims Come From The Library` -- the payload of an access token MUST be the return value of `service_auth.contract.access_claims` ([module spec 300, The Public Interface][s300-interface]).
 - **`E`**: `Passwords Are Django's` -- stored with Django's password hashers and checked with Django's own check. No password is logged or echoed.
 
 ### Option B
@@ -154,16 +154,12 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`E`**: `A Key Pair Committed For Convenience` -- rejected: a private key in a public repository is no key.
 - **`F`**: `A Password On The Command Line` -- rejected under decision `310.10`.
 
-## Unresolved Questions
-
-- **`A`**: `Which Way To Issue Tokens` -- decision `310.14` takes the well-known package first, as the brief asks for off-the-shelf parts, and names our own two views as Option B. The audit's three warnings about tokens (a stale role on refresh, a used refresh token accepted, a refresh token taken as an access token) are all defaults of that package, and each is a criterion here. My recommendation is to keep this order and let the criteria decide; the other way is to start with Option B.
-- **`B`**: `Merge Order` -- this spec leans on the shared library's names (`access_claims`, `verify_access_token`), which are in module spec 300, in pull request #42 as this is written. My recommendation is to merge #42 first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the account, login and refresh, the keys, fourteen decisions, an Option B table, eighteen criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
@@ -183,6 +179,9 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [f-ar]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ar
 [f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
 [f-bd]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bd
+[s300]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#decisions
+[s300-interface]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#the-public-interface
+[d30]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d30-tokens-are-issued-with-the-ready-made-package-first
 [d9]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d9-the-auth-service-has-its-own-container-and-its-own-database
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
