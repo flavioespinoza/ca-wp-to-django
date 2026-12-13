@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v1 | Sun Dec 13 2026 - 08:16 AM (MST)
+v2 | Sun Dec 13 2026 - 09:00 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
@@ -35,11 +35,11 @@ The main Django project, running in its own container with its own PostgreSQL da
 | Decision | Value |
 |----------|-------|
 | `100.1` Where the project lives | `backend/`, with the settings package `backend/config/` and `backend/manage.py`. Reason: [spec 000, row `0.3`][s000-0], [finding `AQ`][f-aq]. |
-| `100.2` Runtime packages | `Django==6.1.4`, `psycopg[binary]==3.3.10`, and `gunicorn==27.0.1` in `backend/requirements.txt`, and nothing else. Reason: [D10][d10], [Version Facts][version-facts]. |
-| `100.3` Check packages | Ruff, pytest, and pytest-django in `backend/requirements-dev.txt`, each pinned to one exact version. Reason: [spec 000, row `0.7`][s000-0]. |
+| `100.2` Runtime packages | Three direct packages in `backend/requirements.txt`: `Django==6.1.4`, `psycopg[binary]==3.3.10`, and `gunicorn==27.0.1`. Every package they bring in is pinned in the same file to the exact version `pip freeze` shows in the built image: `asgiref==3.13.0`, `sqlparse==0.6.1`, and `psycopg-binary==3.3.10`. No other direct package is added. Reason: [D10][d10], [Version Facts][version-facts], [spec 000, row `0.2`][s000-0]. |
+| `100.3` Check packages | Ruff, pytest, and pytest-django in `backend/requirements-dev.txt`, each pinned to one exact version, with every package they bring in pinned in the same file. Reason: [spec 000, rows `0.2` and `0.7`][s000-0]. |
 | `100.4` The image | `backend/Dockerfile`, from `python:3.13-slim`, built with the repository root as its context. Packages are installed while the image is built. The process runs as a user that is not root. Reason: [finding `AQ`][f-aq], [finding `AR`][f-ar]. |
-| `100.5` The app server | gunicorn, told to listen on `0.0.0.0:8000`. Left alone it listens on `127.0.0.1:8000`, which nothing outside the container can reach. Reason: [finding `BB`][f-bb]. |
-| `100.6` Compose | Two services are added to the shipped `docker-compose.yml`: `web` (port `8000:8000`, waits for `web-db` to be healthy) and `web-db` (`postgres:18`, a health check, the named volume `web_db_data` mounted at `/var/lib/postgresql`). No shipped service, volume, or port is changed. Both sit on the default compose network, where the importer will later reach MariaDB. Reason: [finding `BB`][f-bb], [finding `BA`][f-ba], [finding `BC`][f-bc]; the lead allowed additions to this shipped file (log entry pending). |
+| `100.5` The app server | gunicorn, told to listen on `0.0.0.0:8000`. Left alone it listens on `127.0.0.1:8000`, which nothing outside the container can reach. It is started with `--no-control-socket`: gunicorn 27 opens a control socket under the user's home folder by default, the app user has no home, and nothing here uses a socket that can resize or stop the server. Reason: [finding `BB`][f-bb], [D17][d17]. |
+| `100.6` Compose | Two services are added to the shipped `docker-compose.yml`: `web` (port `8000:8000`, waits for `web-db` to be healthy) and `web-db` (`postgres:18`, a health check, the named volume `web_db_data` mounted at `/var/lib/postgresql`). No shipped service, volume, or port is changed. Both sit on the default compose network, where the importer will later reach MariaDB. Reason: [finding `BB`][f-bb], [finding `BA`][f-ba], [finding `BC`][f-bc], [D15][d15]. |
 | `100.7` Settings from the environment | `DJANGO_SECRET_KEY`, `DJANGO_DEBUG` (off unless set to `1`), `DJANGO_ALLOWED_HOSTS` (a comma-separated list), and the database host, name, user, and password. Compose gives each a default for local use, the way the shipped file does for MariaDB, so the stack starts from a fresh clone. Allowed hosts are never `*`. Reason: [finding `BB`][f-bb]. |
 | `100.8` Time and URLs | `USE_TZ = True`, `TIME_ZONE = "UTC"`, and `APPEND_SLASH = True`, each written out in settings, not left to a default. Reason: [finding `F`][f-f], [finding `AV`][f-av]. |
 | `100.9` Migrations | The container runs `manage.py migrate` before it starts gunicorn. Reason: [finding `BB`][f-bb]. |
@@ -61,7 +61,9 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ```txt
 backend/
+  .gitignore               keeps the local virtual environment and caches out of git
   Dockerfile
+  Dockerfile.dockerignore  lets only the files the image copies into the build context
   entrypoint.sh            migrate, then start gunicorn on 0.0.0.0:8000
   manage.py
   requirements.txt
@@ -77,6 +79,7 @@ backend/
     acceptance/            one test per criterion, plain HTTP against the running stack
 docker-compose.yml         two services added: web, web-db
 README.md                  one section added: how to run the main app and its checks
+docs/evidence/             the evidence file for this module's build
 ```
 
 ### Rules For The Build
@@ -87,7 +90,7 @@ README.md                  one section added: how to run the main app and its ch
 - **`D`**: `Every Fault Planted` -- for each criterion the build MUST apply the planted fault, show its test failing, and remove the fault. The evidence table in the build pull request records all three states: failed before, passes now, caught its fault.
 - **`E`**: `Doc Comments` -- every module, class, and function MUST carry a doc comment saying what it does and why, with a `See:` line holding the full URL of the row or finding behind it ([spec 000, row `0.6`][s000-0]).
 - **`F`**: `Tags Confirmed Before Pinning` -- the versions in row `100.2` are confirmed. Each version in row `100.3` MUST be confirmed to exist before it is pinned. A tag that cannot be confirmed is a stop: report it, do not guess.
-- **`G`**: `Shipped Files` -- the build MAY add to `docker-compose.yml` and `README.md`. It MUST NOT change or remove a line that shipped in them, and MUST NOT touch any other shipped file, including `Makefile` and `.env.example`.
+- **`G`**: `Shipped Files` -- the build MAY add to `docker-compose.yml` and `README.md`. It MUST NOT change or remove a line that shipped in them, and MUST NOT touch any other shipped file, including `Makefile`, `.env.example`, and the root `.gitignore` ([D15][d15]).
 - **`H`**: `No Secret In The Repository` -- the local default for `DJANGO_SECRET_KEY` in compose MUST be an obvious placeholder that names itself as local only, and the README MUST say to replace it anywhere but a laptop.
 
 ## Acceptance Criteria
@@ -111,17 +114,15 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 - **`D`**: `More Than One Request At Once` -- gunicorn's default is one worker. How many workers and threads the app runs is decided with the write endpoint, where it changes behavior ([finding `AE`][f-ae]).
 - **`E`**: `make up` -- the shipped `Makefile` starts three named services, so `make up` does not start `web`. The criteria use `docker compose up -d`, the command in `CHALLENGE.md` line 24.
 - **`F`**: `The Import Path` -- that `web` can reach MariaDB over the compose network is not tested here. The import module tests it.
-
-## Unresolved Questions
-
-- **`A`**: `make up` -- issue #19 says the skeleton runs with `make up`. It cannot without a change to the shipped `Makefile`, which the lead has not allowed. My recommendation is to keep `docker compose up -d` as the command and correct the issue's wording, since `CHALLENGE.md` line 24 uses it.
-- **`B`**: `The Log Entry For Shipped Files` -- row `100.6` leans on the lead's word that additions to `docker-compose.yml` and `README.md` are allowed. That word has no decision log entry yet. My recommendation is to add it before this spec becomes `Active`.
+- **`G`**: `The Declared Fault Of I19-AC2` -- with `DJANGO_ALLOWED_HOSTS` set to `*` the app refuses to start, as row `100.7` requires, so that fault never reaches a running app and the test fails with no answer, not with a `200`. The build added a second fault, set past the start check, to show the `400` assertion failing against a `200`; it is recorded in [the module 100 evidence][evidence-100].
+- **`H`**: `A Database Host That Does Not Answer` -- `I19-AC4` was run with `web-db` stopped, which refuses a connection at once. A host that stays silent, where the connect timeout does the work, was not run.
 
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the main app skeleton, ten decisions, eight criteria with planted faults. |
+| Dec 13 2026 | v2 | Brought in line with the build (pull request #22). Row `100.2` said "and nothing else", which clashed with spec 000 row `0.2`; it now names the three direct packages and pins every package they bring in, and row `100.3` does the same for the check packages. Row `100.5` gains the control socket flag the build needed (D17). The file list gains `backend/.gitignore`, `backend/Dockerfile.dockerignore`, and `docs/evidence/`. Row `100.6` and Rule G link D15. Two Not Proven items come from the build's evidence. Both unresolved questions are closed: the README now tells readers to use `docker compose up -d`, and D15 records the lead's word on shipped files. Status is Active. No criterion and no planted fault changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts
@@ -135,3 +136,6 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 [f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
 [f-bc]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bc
 [d10]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved
+[d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
+[d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[evidence-100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md

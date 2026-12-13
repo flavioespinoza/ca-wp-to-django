@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v1 | Sun Dec 13 2026 - 08:11 AM (MST)
+v2 | Sun Dec 13 2026 - 09:00 AM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -40,7 +40,7 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 | `0.1` Source of requirements | `CHALLENGE.md`, and nothing said anywhere else. Reason: [D14][d14]. |
 | `0.2` Versions | Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, PostgreSQL 18. Every other package is pinned to an exact version in its service's requirements file. Reason: [D10][d10], [Version Facts][version-facts]. |
 | `0.3` Repository layout | `backend/` is the main Django project. `authservice/` is the auth Django project. `shared/` is the installable library. `frontend/` holds the React component and `frontend/scss/`. Each image is built with the repository root as its build context, and the library is installed while the image is built, never when the container starts. Reason: [finding `AQ`][f-aq], [finding `AR`][f-ar]. |
-| `0.4` Compose | The new services are added to the shipped `docker-compose.yml` and the shipped services are left as they are: `web` on port 8000 with its database `web-db`, and `auth` on port 8001 with its database `auth-db`. The app server listens on all interfaces, allowed hosts are set explicitly, and the PostgreSQL 18 volume is mounted at `/var/lib/postgresql`. The importer reaches MariaDB over the compose network. Reason: [D9][d9], [finding `BA`][f-ba], [finding `BB`][f-bb], [finding `BC`][f-bc]. |
+| `0.4` Compose | The new services are added to the shipped `docker-compose.yml` and the shipped services are left as they are: `web` on port 8000 with its database `web-db`, and `auth` on port 8001 with its database `auth-db`. The app server listens on all interfaces, allowed hosts are set explicitly, and the PostgreSQL 18 volume is mounted at `/var/lib/postgresql`. The importer reaches MariaDB over the compose network. Lines are added to the shipped file; none is changed or removed. Reason: [D9][d9], [D15][d15], [finding `BA`][f-ba], [finding `BB`][f-bb], [finding `BC`][f-bc]. |
 | `0.5` Code conventions | A plain string method is used wherever it does the job of a regular expression. Front-end files are named in lowercase with dashes, and React hooks live in a `hooks/` folder. Reason: [D13][d13]. |
 | `0.6` Reasons in code | Every module, class, and function carries a doc comment that says what it does and why, with a `See:` line holding the full URL of the finding or log entry behind it. Reason: [D5][d5]. |
 | `0.7` Checks | Ruff lints and formats. pytest runs the tests, with pytest-django inside the two services. Reason: log entry pending. |
@@ -53,7 +53,7 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 |----------|-------|
 | `1.1` Where the rating comes from | Derived. A brand's average and count are computed from its published reviews in the query, never stored. The WordPress `average_rating` is imported into a read-only column, `wp_average_rating`, kept only to compare the two at cut-over; it is never shown and never sorted on. Reason: [Decision 1 of the audit][d1-e1], [finding `A`][f-a], [finding `Z`][f-z]. |
 | `1.2` Brands with no reviews | The average is null and the count is 0. A null average sorts last in both directions. The homepage hero takes the six best by derived average and does not drop an unrated brand. Reason: [finding `X`][f-x], [finding `AS`][f-as]. |
-| `1.3` Who signs off the visible rating | Showing the derived rating changes what visitors see on four of five brands. That is the company's policy to set: this build proposes it, and it does not reach production until the company's leadership signs off. The same holds for the top review rule. Reason: [the audit, leadership policy ownership][top-b]. |
+| `1.3` Who signs off the visible rating | Showing the derived rating changes what visitors see on four of five brands. That is the company's policy to set: this build proposes it and builds it, the README says it waits on the company's sign-off, and it does not reach production until the company's leadership signs off. The same holds for the top review rule. Reason: [D16][d16], [the audit, leadership policy ownership][top-b]. |
 | `1.4` Reviewers | A `Reviewer` model in the main app, one row per WordPress author, keyed by `wp_user_id` (unique), with a display name. It holds no email, no password, and no role. A reviewer is content; an account lives in the auth service. Reason: [finding `AH`][f-ah], [finding `S`][f-s]. |
 | `1.5` Byline and location | `reviewer_name` and `reviewer_location` are fields of the review. The WordPress theme prints the review's own `reviewer_name`, and the location changes from review to review for one author. Reason: [finding `C`][f-c]. |
 | `1.6` The review key | `wp_post_id`, unique. There is no uniqueness on brand and reviewer together: half of those pairs carry two reviews. Reason: [finding `B`][f-b]. |
@@ -201,15 +201,14 @@ MariaDB (read-only connection) --> import_wordpress
 
 ## Unresolved Questions
 
-- **`A`**: `Editing Shipped Files` -- rows `0.3` and `0.4` add services to the shipped `docker-compose.yml` and the build will add sections to `README.md`. The repository rule is that shipped files stay as shipped unless the lead says so. My recommendation is to allow additions to those two files only, since `CHALLENGE.md` lines 156 and 158 ask for both.
-- **`B`**: `Rows With A Log Entry Pending` -- `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. My recommendation is to settle them in the review of this pull request, one decision log entry each.
-- **`C`**: `The Visible Rating` -- row `1.3` changes what visitors see. My recommendation is to build the derived rating and say in the README that it waits on the company's sign-off.
+- **`A`**: `Rows With A Log Entry Pending` -- `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead agreed they are settled in the review of pull request #18, one decision log entry each; that pull request merged with the six rows unchanged, and the six entries are not yet written. My recommendation is that the lead confirms the six rows stand as written, and each then gets its entry. This spec stays `Draft` until they do.
 
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the eight decisions of `CHALLENGE.md` and the cross-cutting choices, each linked to its reason. |
+| Dec 13 2026 | v2 | Two of the three unresolved questions are answered by the lead and recorded: additions to `docker-compose.yml` and `README.md` only (D15, row `0.4`), and the derived rating is built and waits on the company's sign-off (D16, row `1.3`). The third stays open: six rows still wait for their decision log entries, so the status stays Draft. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -283,3 +282,5 @@ MariaDB (read-only connection) --> import_wordpress
 [d12]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look
 [d13]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d13-two-code-conventions-for-this-repository
 [d14]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements
+[d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off

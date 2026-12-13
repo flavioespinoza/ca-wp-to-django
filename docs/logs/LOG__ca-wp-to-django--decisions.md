@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v8 | Updated: Sun Dec 13 2026 - 08:05 AM (MST)
+v9 | Updated: Sun Dec 13 2026 - 09:00 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -130,3 +130,27 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead, asked what the intro call added: "nothing beyond what is already recorded. `CHALLENGE.md` is the only source; the timeline in step G carries no outside date." A design that leans on something said outside the written brief cannot be defended line by line.
 - **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7674452026), item A.
 - **Session point:** the Architect's step B questions on issue #9, item A.
+
+## D15. Additions To Two Shipped Files, And Nothing Else
+
+- **Time:** Sun Dec 13 2026 - 08:17 AM (MST)
+- **What:** the build may add lines to the shipped `docker-compose.yml` and the shipped `README.md`, and to no other shipped file. No line that shipped in either file is changed or removed. `Makefile`, `.env.example`, and the root `.gitignore` stay exactly as shipped.
+- **Why:** the lead, answering the first unresolved question in spec 000: "The build may add to `docker-compose.yml` and `README.md`, those two files only, because `CHALLENGE.md` lines 156 and 158 ask for both. Every other shipped file stays as shipped." Line 156 asks for the auth service "wired into `docker-compose.yml`" and line 158 asks for a `README.md` that says how to run everything. The standing rule that shipped files stay as shipped still holds for the rest. One effect: `make up` starts only the three shipped services, so the README tells readers to use `docker compose up -d`.
+- **Proof:** [the lead's answers on pull request #18](https://github.com/flavioespinoza/ca-wp-to-django/pull/18#issuecomment-7674848918), item A. The first build under this rule added lines only: [the module 100 evidence](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md), Commands, item E.
+- **Session point:** spec 000, Unresolved Questions, item A, in the review of pull request #18.
+
+## D16. The Derived Rating Is Built And Waits On The Company's Sign-Off
+
+- **Time:** Sun Dec 13 2026 - 08:17 AM (MST)
+- **What:** the build computes each brand's rating from its published reviews and shows that number. The README says plainly that this changes what visitors see and that it waits on the company's sign-off before it reaches them.
+- **Why:** the lead, answering the third unresolved question in spec 000: "Build it, and say in the README that it waits on the company's sign-off before it reaches visitors." The stored WordPress average disagrees with the reviews on 4 of 5 brands ([finding `A`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-a)), so a derived rating moves the number a visitor sees. Which number a company shows its readers is policy, not an engineering call ([the audit, leadership policy ownership](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#top-b)); engineering proposes and builds, and says so.
+- **Proof:** [the lead's answers on pull request #18](https://github.com/flavioespinoza/ca-wp-to-django/pull/18#issuecomment-7674848918), item C.
+- **Session point:** spec 000, Unresolved Questions, item C, in the review of pull request #18.
+
+## D17. gunicorn's Control Socket Is Off
+
+- **Time:** Sun Dec 13 2026 - 08:41 AM (MST)
+- **What:** the main app starts gunicorn with `--no-control-socket`.
+- **Why:** gunicorn 27 opens a control socket by default, under the home folder of the user it runs as. The app runs as a user with no home folder, so the default cannot be created. Nothing in this build uses that socket, and it can change the worker count and shut the server down, so the smaller surface is the better one. The Blacksmith found this during the module 100 build and the Architect accepted it in review.
+- **Proof:** `backend/entrypoint.sh` holds the flag ([the file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/backend/entrypoint.sh)). Checked through Context7 at tag `27.0.1` of `benoitc/gunicorn` on Sun Dec 13 2026: `gunicorn/config.py` line 3371 defines `--no-control-socket`, line 3322 builds the default path under the home folder, and lines 3337 to 3338 describe the socket's commands as "adjusting worker count, and graceful reload/shutdown".
+- **Session point:** the Architect's review of the module 100 build, pull request #22.
