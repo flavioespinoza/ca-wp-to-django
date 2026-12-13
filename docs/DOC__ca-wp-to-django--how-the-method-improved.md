@@ -1,0 +1,108 @@
+# How The Method Improved During The Build
+
+**File:** `docs/DOC__ca-wp-to-django--how-the-method-improved.md`
+
+v1.0.0 | Sun Dec 13 2026 - 03:03 PM (MST)
+
+This page tells how the way of writing specs and building from them got stronger while this take-home was being built. It is the story of one day, Dec 13 2026. Every claim links to a commit, a pull request, or a decision log entry in this repository, or shows a command and what it printed. Where something is not yet proven, the last section says so.
+
+## The Method, In Short
+
+A module starts as a spec. The spec lists acceptance criteria, each one a single Given, When, Then line checked from outside, each with an ID and one fault its test must catch. The tests are written first and must fail. They are then sealed: no edit to make the code fit. The code is written until they pass. Each planted fault is put in, seen to be caught, and taken out. An evidence table records all of it, and a Not Proven list says what the tests do not show. The rules are on [the spec method page](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md).
+
+## The Method Page, Version By Version
+
+The method page changed five times in one day. Each change was forced by something that came up in the work.
+
+| Version | What it added | What forced it | Record |
+|---------|---------------|----------------|--------|
+| `v1` | The numbered spec set. Criteria as one Given, When, Then line each, with one ID each. One planted fault for every criterion. Every decision linked to its reason. | No spec could be written until the format was fixed. | Commit [`e92f5eb`](https://github.com/flavioespinoza/ca-wp-to-django/commit/e92f5eb), pull request [#14](https://github.com/flavioespinoza/ca-wp-to-django/pull/14). The linked reason comes from [D5](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d5-deltas-findings-reworked-for-people-and-the-reason-behind-every-line-of-code). |
+| `v2` | The `Prior proof` field: each criterion names the audit finding, with its run and claim ids, that already covers the same behavior, or says `none`. | The audit had already shown many of the behaviors the specs ask for. With no field for it, every test would be written as if nothing were known. | Commit [`0a5cfec`](https://github.com/flavioespinoza/ca-wp-to-django/commit/0a5cfec), pull request [#27](https://github.com/flavioespinoza/ca-wp-to-django/pull/27). |
+| `v3` | Where a module's interface is not HTTP, a criterion may be checked through a function call, or a command with its exit code. | Two kinds of module have no HTTP interface: the shared library is called, and the imports are run. | Commit [`ee3c02c`](https://github.com/flavioespinoza/ca-wp-to-django/commit/ee3c02c), pull request [#27](https://github.com/flavioespinoza/ca-wp-to-django/pull/27). |
+| `v4` | An `Option B` section: a named fallback for every choice that rests on a tool or a boundary not yet run here, with what would trigger it. | The review of pull request [#38](https://github.com/flavioespinoza/ca-wp-to-django/pull/38): the spec for the SCSS tree rested on one tool with no second plan. | Commit [`3090e32`](https://github.com/flavioespinoza/ca-wp-to-django/commit/3090e32), [D25](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400). |
+| `v5` | A `Budget` section in every module spec: the most tests the module may have, and the longest one green run may take. | The four trust gates arrived in the middle of the build, and one of them reads those two numbers. | Commit [`7dfbf63`](https://github.com/flavioespinoza/ca-wp-to-django/commit/7dfbf63), pull request [#50](https://github.com/flavioespinoza/ca-wp-to-django/pull/50), [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget). |
+
+Versions 1 to 3 have no decision log entry of their own. Their record is the commit and the page's own change log.
+
+## Module 100, The Proof Of Method
+
+One module was built before the rest of the specs were written, to see whether the method holds: the skeleton of the main app.
+
+- **`A`**: `The Spec` -- commit [`ebbe874`](https://github.com/flavioespinoza/ca-wp-to-django/commit/ebbe874): ten decisions and eight criteria, each with its planted fault.
+- **`B`**: `Red` -- commit [`02bbd7f`](https://github.com/flavioespinoza/ca-wp-to-django/commit/02bbd7f): the eight tests, written first. [The evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records `8 failed in 241.90s`, and says each failure was a failed assertion and never a test error.
+- **`C`**: `Green` -- commit [`8b9d080`](https://github.com/flavioespinoza/ca-wp-to-django/commit/8b9d080): the code. The same file records `8 passed in 14.43s`.
+- **`D`**: `Evidence` -- commits [`8797d28`](https://github.com/flavioespinoza/ca-wp-to-django/commit/8797d28) and [`4ce872a`](https://github.com/flavioespinoza/ca-wp-to-django/commit/4ce872a): [the table](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#table), one row for each criterion, with the fault as it was applied and the line the test printed when it caught it. The second commit adds a fault for `I19-AC2` that the spec had not declared.
+- **`E`**: `Merged` -- pull request [#22](https://github.com/flavioespinoza/ca-wp-to-django/pull/22), with commit [`24b80cf`](https://github.com/flavioespinoza/ca-wp-to-django/commit/24b80cf), which pins every package the image installs.
+- **`F`**: `The Build Corrected The Spec` -- commit [`22750d2`](https://github.com/flavioespinoza/ca-wp-to-django/commit/22750d2), pull request [#24](https://github.com/flavioespinoza/ca-wp-to-django/pull/24): the spec was brought in line with what the build found. One finding became a decision of its own, [D17](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off).
+
+After pull request [#22](https://github.com/flavioespinoza/ca-wp-to-django/pull/22), no more of the product was built. Pull requests [#27](https://github.com/flavioespinoza/ca-wp-to-django/pull/27) and [#38](https://github.com/flavioespinoza/ca-wp-to-django/pull/38) to [#47](https://github.com/flavioespinoza/ca-wp-to-django/pull/47) hold only specs and decision log entries: every remaining module spec was written and merged before the next build. The next section shows why that order paid for itself.
+
+## Traps Caught Before Code
+
+A sealed test cannot be edited to fit later code. So a criterion written too tightly in one spec becomes a wall for a later module. Two such walls were found while the later specs were being written, before any test for them existed.
+
+- **`A`**: `I26-AC3` -- [module spec 200](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#change-log) first said a row of the brand list has exactly six keys. Module 210 adds a seventh, `top_review`. The sealed test would have failed on the day module 210 was built. Fixed in the spec, commit [`c78b8c3`](https://github.com/flavioespinoza/ca-wp-to-django/commit/c78b8c3), pull request [#40](https://github.com/flavioespinoza/ca-wp-to-django/pull/40).
+- **`B`**: `I31-AC8` -- [module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#change-log) first said the stylesheet holds no class outside its class map. Module 420 adds classes of its own. Fixed in the spec, commit [`3e7dcd9`](https://github.com/flavioespinoza/ca-wp-to-django/commit/3e7dcd9), pull request [#47](https://github.com/flavioespinoza/ca-wp-to-django/pull/47).
+
+Both change log rows end the same way: "Nothing is built yet, so no sealed test is touched." Each fix cost one reworded line.
+
+From then on, each spec was read against the criteria of the specs before it, before it was marked Active. The change logs show what that found.
+
+- **`C`**: `Module 320` -- its criteria start with no accounts, and the first draft gave a test no allowed command to get there. [Its second version](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#change-log), commit [`d9aac60`](https://github.com/flavioespinoza/ca-wp-to-django/commit/d9aac60), pull request [#44](https://github.com/flavioespinoza/ca-wp-to-django/pull/44).
+- **`D`**: `Module 330` -- module 100's ignore file lets only named files into the image build, so the shared library's folder had to be named. [Its second version](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#change-log), commit [`cefd3d8`](https://github.com/flavioespinoza/ca-wp-to-django/commit/cefd3d8), pull request [#45](https://github.com/flavioespinoza/ca-wp-to-django/pull/45).
+- **`E`**: `Module 420` -- module 410's criteria require three pages to hold no `script` element and no class outside the class map. A component script loaded on every page would have broken them. Two rules and one new criterion, `I29-AC26`, in [its second version](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#change-log), commit [`e370051`](https://github.com/flavioespinoza/ca-wp-to-django/commit/e370051), pull request [#47](https://github.com/flavioespinoza/ca-wp-to-django/pull/47).
+- **`F`**: `Module 500` -- it moves the README sections that earlier modules add, and earlier sealed tests take their commands from those sections. One rule in [its second version](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#change-log), commit [`3fa9d1d`](https://github.com/flavioespinoza/ca-wp-to-django/commit/3fa9d1d), pull request [#46](https://github.com/flavioespinoza/ca-wp-to-django/pull/46).
+
+## Four Trust Gates Added Mid-Build
+
+The method above rests on the builder's own word in four places: that the reviewer judged the code and not the builder's account of it, that a failing check was not simply run again until it passed, that the evidence table is complete, and that the tests did not quietly multiply. Four small scripts, the trust gates, take each of those off trust. They were copied into this repository in commit [`a20641e`](https://github.com/flavioespinoza/ca-wp-to-django/commit/a20641e), pull request [#50](https://github.com/flavioespinoza/ca-wp-to-django/pull/50).
+
+| Gate | Files | What it catches |
+|------|-------|-----------------|
+| A blind reviewer | [`blind-review-worktree.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/blind-review-worktree.py), [`blind-review-guard.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/blind-review-guard.py) | A reviewer that reads the builder's evidence and agrees with it. The first script makes a folder that holds only the spec, the changed files, and the diff. The second is a hook: for a session marked as the blind reviewer, it allows reads of specs, the decision log, and code, denies anything under `docs/evidence/`, and allows only `git diff`, `git status`, and `git log`. |
+| One retry, then the lead | [`retry-gate.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/retry-gate.py) | A failing check that is run again and again until it happens to pass. The first failure exits `3`: one retry is allowed. The second prints `ESCALATE TO LEAD` and exits `1`. A pass clears the count. Every outcome is written to a log. |
+| An evidence check | [`check-evidence.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/check-evidence.py) | An evidence table that leaves a criterion out, a row whose fault was not caught and is not listed under Not Proven, and a test file changed after the red commit. |
+| A test budget | [`test-budget.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/test-budget.py) | A suite that grows or slows with no reason given. It reads the two numbers of the spec's `Budget` section and fails when the count or the run time is over. |
+
+The gates were themselves built tests first. [Their test file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/test-trust-gates.sh) holds eleven tests and says in its header: "Sealed after the red gate: do not edit to fit the implementation." The ids in that file come from the gates' first build, before they were copied here; they are not ids of this repository. The commit that brought them in is named "11 of 11 tests passing". Run again in this repository on Dec 13 2026, on `main` at [`e3223ab`](https://github.com/flavioespinoza/ca-wp-to-django/commit/e3223ab):
+
+```txt
+$ zsh scripts/trust-gates/test-trust-gates.sh
+(eleven lines, each starting PASS)
+trust-gates tests: 11 passed, 0 failed
+```
+
+The blind reviewer's guard is wired into this repository's settings as a hook that runs before every tool call, in commit [`c4e5dbb`](https://github.com/flavioespinoza/ca-wp-to-django/commit/c4e5dbb). It does nothing unless the session is marked `TRUST_GATE_ROLE=blind-reviewer`.
+
+## The Gates On The One Module Already Built
+
+Module 100 was built before the gates existed. Two of them can still be run on it, because all they need is the spec, the evidence file, and the red commit.
+
+```txt
+$ python3 scripts/trust-gates/check-evidence.py \
+    --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md \
+    --evidence docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md \
+    --repo . --red-commit 02bbd7f --test-dir backend/tests/acceptance
+evidence ok: 8/8 criteria verified
+
+$ python3 scripts/trust-gates/test-budget.py \
+    --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md \
+    --count 8 --seconds 14.65
+budget ok: 8/12 tests, 14.65s/60.00s
+```
+
+- **`A`**: `What The First Shows` -- all eight criteria of [module spec 100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#acceptance-criteria) have a full row in the evidence table, and no file under `backend/tests/acceptance` has changed since the red commit [`02bbd7f`](https://github.com/flavioespinoza/ca-wp-to-django/commit/02bbd7f). The seal held.
+- **`B`**: `What The Second Shows` -- 8 tests against a budget of 12, and the slowest green run on record, 14.65 seconds, against a budget of 60. The time was given to the gate by hand from [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands); the gate did not time a run here.
+
+For each build from module 200 on, the gates take the same inputs: the module's spec, its evidence file, its red commit, and its test folder. The order in which a build runs them is part of the build timeline, which is not yet written.
+
+## Where The Gates Came From
+
+The four gates came out of a discussion the lead had with a colleague and friend, someone he used to work with, about building trust in code written by agents. This page describes only what is in this repository.
+
+## What Is Not Yet Proven
+
+- **`A`**: `One Module` -- the method has been run end to end on one module. The other eleven specs are written and checked against each other, and none of them is built.
+- **`B`**: `Two Gates Not Yet Used Here` -- the blind reviewer and the retry gate pass their own tests in this repository. Neither has yet been used on a build here.
+- **`C`**: `Eleven Estimates` -- only module 100's run time is measured. The other eleven budgets are estimates, marked as estimates in each spec and in [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget), to be tuned after each build.
+- **`D`**: `Reading, Not A Gate` -- checking a new spec against the criteria of earlier specs was done by reading. It is not yet a rule on the method page, and no script does it.
