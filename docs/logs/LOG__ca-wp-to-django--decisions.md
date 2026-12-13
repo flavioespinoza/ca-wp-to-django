@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v21 | Updated: Sun Dec 13 2026 - 02:31 PM (MST)
+v22 | Updated: Sun Dec 13 2026 - 03:56 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -309,3 +309,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead approved a test budget for every module, asked for in issue #48. A suite can go bad with every test green: it grows until nobody reads it, when each doubt is answered with one more test, or it slows until nobody runs it. A ceiling on each makes that visible on the day it happens. The ceiling sits above the criteria count on purpose: every criterion keeps its test, so the budget can never be met by deleting one. Only one run time here is measured: the 8 tests of module 100 ran green in 14.43, 14.65, and 14.50 seconds. Every other run time is an estimate, marked as one in its spec, and is tuned after that module's build.
 - **Proof:** [issue #48](https://github.com/flavioespinoza/ca-wp-to-django/issues/48), the item on the method page's fifth version. The rule is item `g1` of [the spec method page](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md#the-sections). The measured runs are in [the module 100 evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands). Not yet proven: the check that reads the two numbers is not in this repository as this entry is written, and eleven of the twelve run times are estimates.
 - **Session point:** issue #48, the item named "Method Page v5: A Test Budget Per Module".
+
+## D37. Two Directives: How An Issue Is Written, And The Initial Prompt It Carries
+
+- **Time:** Sun Dec 13 2026 - 03:56 PM (MST)
+- **What:** two directive specs join the spec method page. [`SPEC__ca-wp-to-django--directive--issue-format.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--issue-format.md) says when an issue is opened and how it is titled, laid out, and ended. [`SPEC__ca-wp-to-django--directive--initial-prompt.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--initial-prompt.md) says how the `Initial Prompt` section at the end of an issue is written: who it is for, the opening words "Your task is", tests first, the fences, and what to report. Every piece of work starts as an issue, however small, and every issue ends with the prompt for the agent who does the work.
+- **Why:** issue #56 asks for the two specs. Item `K` of [`.claude/CLAUDE.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/.claude/CLAUDE.md) already says every piece of work starts as an issue. It left two gaps: an issue could be opened with no prompt for the agent who does the work, and a small change could be talked into skipping the issue. A prompt kept in the issue sits on the public record beside the work it started, so a reader sees what the agent was asked and not only what it did; `CHALLENGE.md` line 12 names that as something a reader looks for: "How you brief and steer the AI (context, prompts, when you accept output, when you push back)." The format is written once, in two specs, so item `K` can point to it and no issue has to restate it.
+- **Proof:** [issue #56](https://github.com/flavioespinoza/ca-wp-to-django/issues/56). The two specs arrive in [pull request #60](https://github.com/flavioespinoza/ca-wp-to-django/pull/60), and the lead's approval of them is his merge of that pull request. Not yet in place as this entry is written: item `K` does not yet point to the two specs, and 0 of the 11 module issues carry an `Initial Prompt` section.
+- **Session point:** issue #56, items A to C and K.
