@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v12 | Updated: Sun Dec 13 2026 - 09:55 AM (MST)
+v16 | Updated: Sun Dec 13 2026 - 12:15 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -202,3 +202,43 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead: "yes on row 5.6, accessibility as written." `CHALLENGE.md` line 68 asks for a component that is "Keyboard accessible; semantic markup; meets basic a11y expectations." Each item in the floor is a thing a test can find on the page, so "basic expectations" becomes a list that can pass or fail. It is a floor, not a ceiling: the Designer may go further inside it ([D12](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look)).
 - **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item D. Not yet proven on this build: each item becomes an acceptance criterion with a planted fault in the component's module spec. Color contrast is not in this floor; the audit measured the old theme at one width only (Not Required, item `L`).
 - **Session point:** issue #23, the lead's answer on spec 000, row `5.6`.
+
+## D24. Front-End Checks Run On Node's Test Runner And postcss
+
+- **Time:** Sun Dec 13 2026 - 10:56 AM (MST)
+- **What:** the tests of the front-end modules run on Node's built-in test runner, and they read CSS with `postcss`. Both versions are pinned. No style linter is added. A linter comes in only if these checks miss something it would catch.
+- **Why:** the lead, on module spec 400: "yes: Node's built-in test runner and postcss, no style linter, with the same way back as D18 if they ever miss something." The runner ships with Node, so it adds no package to pin. A style linter would repeat what the criteria of [module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#acceptance-criteria) already check directly: no color or length outside the tokens (`I31-AC5`), the form of every selector (`I31-AC7`), and one block per partial (`I31-AC9`). It is the same trade as D18 made for Python: fewer tools, with a named way back.
+- **Proof:** [the lead's answers on issue #31](https://github.com/flavioespinoza/ca-wp-to-django/issues/31#issuecomment-7677317984), item A. Not yet proven: no front-end check has run in this repository, and the versions of Node, `sass`, and `postcss` are not confirmed; the build confirms each before pinning. This entry does not decide whether module `420` needs a browser for its keyboard checks.
+- **Session point:** module spec 400, Unresolved Questions, item A, in the review of pull request #38.
+
+## D25. Every Spec Names An Option B, Starting With Spec 400
+
+- **Time:** Sun Dec 13 2026 - 11:11 AM (MST)
+- **What:** from here on, every spec names a fallback, an Option B, for any choice that rests on a tool or a boundary not yet run in this repository. Option B is taken only if the first choice fails in the build, and taking it is written in the evidence file. Module spec 400 gets two: if `@media (width > 640px)` is not accepted, the breakpoint is written `@media not all and (max-width: 640px)`; if `postcss` fails to parse or to load, the tests read CSS with `css-tree`. This adds to D24; it does not replace it.
+- **Why:** the lead, reviewing pull request #38: "Moving forward on future specs, include a fallback Option B for any unverified tool or boundary choice so we have a second option ready if the first one does not work." And on D24: "I have had trouble with PostCSS in the past, so I am fine trying it here, but let us make sure we have a backup plan before we build". A second choice picked calmly before the build costs one table row; picked in the middle of a failing build it costs the build.
+- **Proof:** the lead's review comments on pull request #38: [on the decision log](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905462364) and [on module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905473769). The two fallbacks are in [module spec 400, Option B](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#option-b). Not yet proven: neither Option A nor Option B has run in this repository, and `css-tree` has not been read or pinned; the build confirms it before using it.
+- **Session point:** the review of pull request #38, the lead's inline comments on D24 and on module spec 400.
+
+## D26. The Brand List Lives At /brand/
+
+- **Time:** Sun Dec 13 2026 - 11:02 AM (MST)
+- **What:** the React `<BrandList />` component lives on a page at `/brand/`. Module `420` adds that page, spec 000 row `0.9` gains the address in the same pull request, and the navigation gains a Brands link then. Until module 420 is built, the pages of module `410` carry one navigation link, Home.
+- **Why:** the lead: "Yes: the React brand list lives at `/brand/`, the listing the old site had (`wp-content/mu-plugins/cpt.php` line 24). Module 420 adds the page, spec 000 row 0.9 gains it, and the navigation gains a Brands link." The old site listed its brands at that address, so links to it keep working, and the address sits one step above `/brand/<slug>/`, where a visitor would look for it. Spec 000 had listed no listing page, so the component had nowhere to be mounted.
+- **Proof:** [the lead's answer on issue #30](https://github.com/flavioespinoza/ca-wp-to-django/issues/30#issuecomment-7677398618). `wp-content/mu-plugins/cpt.php` line 24 reads `'has_archive'   => true,` under the post type whose rewrite slug, on line 25, is `brand`.
+- **Session point:** module spec 410, Unresolved Questions, item A.
+
+## D27. One Function Cuts Text To Words
+
+- **Time:** Sun Dec 13 2026 - 11:41 AM (MST)
+- **What:** every place that shows the start of a text cuts it with the one snippet function that module `210` defines: the top review snippet in the API, the review cards on the pages of module `410`, both at 24 words, and the short description the import fills, at 22. The cut ends in the one character `…` when words were left out.
+- **Why:** the lead: "yes: spec 410's review cards use the snippet function of spec 210 (decision 210.5), so every place cuts text to 24 words the same way". Two cuts written twice drift apart: one adds a space before the ending, the other does not, and the same review reads differently on a card and in the API.
+- **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item A. Module spec 210, which defines the function in its decision `210.5`, is in pull request #40 as this is written. Not yet proven: the function does not exist yet; module 210's criteria `I37-AC15` and `I37-AC16` prove it when it is built.
+- **Session point:** module spec 210, Unresolved Questions, item A, and module spec 410, decision `410.5`.
+
+## D28. Import Tests Use A Scratch Database, Never The Shipped One
+
+- **Time:** Sun Dec 13 2026 - 11:41 AM (MST)
+- **What:** a test of an import that needs a changed source builds a scratch database of its own inside the shipped `db` container, as a copy of the tables the import reads, changes that copy, points the import at it, and drops it when it ends, pass or fail. No test writes to the shipped `wp` database or changes a row of it. This holds for the content import (module `220`) and the account import (module `320`).
+- **Why:** the lead: "yes: the import tests create and drop their own scratch database inside the shipped `db` container, and never write to the shipped `wp` database or its rows". The shipped data is what every proof in the audit was run on, and the dump's row counts match the live tables ([finding `P`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-p)). A test that changed a shipped row and failed before changing it back would leave every later proof reading different data. A scratch copy costs one more database in a server that is already running; the other way was a second MariaDB container only for tests.
+- **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item B. The rule is decision `220.17` of [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions). Not yet proven: no import test has run; the build shows the scratch database made and dropped in its evidence file.
+- **Session point:** module spec 220, Unresolved Questions, item A.
