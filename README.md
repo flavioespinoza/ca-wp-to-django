@@ -123,3 +123,47 @@ ACF fields are exposed natively via `show_in_rest: true` set in `wp-content/mu-p
 - `wp-content/plugins/akismet/` and `hello.php` are WP defaults — left in place but inactive.
 - The site URL is hardcoded as `http://localhost:8080` in the dump (in `wp_options.siteurl` and `home`). Changing the port requires a search/replace in `db/dump.sql` before commit, or just override via `WP_HOME` / `WP_SITEURL` constants.
 - `_yoast_wpseo_*` postmeta is seeded for brand posts only.
+
+## The Main App (Django)
+
+The Django rebuild lives in `backend/` and runs beside WordPress in the same `docker-compose.yml`, as two added services: `web` (the app, port `8000`) and `web-db` (its own PostgreSQL 18 database). The shipped services are unchanged. The spec is `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`.
+
+Versions are the ones Delta proved: Django 6.1.4, Python 3.13, PostgreSQL 18, with every package pinned to one exact version in `backend/requirements.txt` and `backend/requirements-dev.txt`. Every destination finding in the audit was proven on these versions, and a Django 5.x destination was never run ([decision D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+
+### Run It
+
+```bash
+cp .env.example .env
+docker compose up -d
+curl -i http://localhost:8000/healthz/
+```
+
+`GET /healthz/` answers `200` with `{"status": "ok", "database": "ok"}`, or `503` with `{"status": "unavailable", "database": "unavailable"}` when the app cannot reach its database. The container runs `manage.py migrate` before it starts gunicorn.
+
+Use `docker compose up -d`, not `make up`: the shipped `Makefile` starts only `db`, `wordpress`, and `phpmyadmin`.
+
+### Settings
+
+| Variable | Local default in compose | Meaning |
+|----------|--------------------------|---------|
+| `DJANGO_SECRET_KEY` | `local-only-insecure-placeholder-replace-me` | Required; the app refuses to start without it |
+| `DJANGO_DEBUG` | unset (off) | Debug is on only when set to `1` |
+| `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated; `*` is refused at start |
+| `WEB_DB_HOST`, `WEB_DB_NAME`, `WEB_DB_USER`, `WEB_DB_PASSWORD` | `web-db`, `web`, `web`, `web` | The app's PostgreSQL database |
+
+The secret key default is a placeholder for a laptop only. Anywhere but a laptop, set `DJANGO_SECRET_KEY` (and the database password) to real values in `.env` or the environment.
+
+### Run The Checks
+
+The acceptance tests call the running stack over HTTP and import nothing from the app. Some of them stop and restart services with `docker compose`, so run them while nothing else depends on the stack.
+
+```bash
+cd backend
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/ruff check .
+.venv/bin/ruff format --check .
+.venv/bin/pytest tests/acceptance
+```
+
+`BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the tests at another address.

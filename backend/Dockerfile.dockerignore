@@ -1,0 +1,8 @@
+# Build context filter for backend/Dockerfile. The context is the repository
+# root (decision 100.4); only the files the image copies are let through.
+*
+!backend/requirements.txt
+!backend/manage.py
+!backend/entrypoint.sh
+!backend/config/
+backend/config/__pycache__/
