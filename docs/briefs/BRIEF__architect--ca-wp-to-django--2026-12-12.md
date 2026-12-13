@@ -2,7 +2,7 @@
 
 **File:** `docs/briefs/BRIEF__architect--ca-wp-to-django--2026-12-12.md`
 
-v4.0.2 | Sat Dec 12 2026 - 04:32 PM (MST)
+v4.1.0 | Sun Dec 13 2026 - 07:05 AM (MST)
 
 ## You
 
@@ -43,3 +43,12 @@ v4.0.2 | Sat Dec 12 2026 - 04:32 PM (MST)
 ## Your First Task
 
 - **`R`**: `Wait For The First Intent` -- read the files above, then reply with one line: that you have read them, and the one finding in Delta's audit you would question first and why. Then wait. The first intent, keep or leave behind, comes next through the Helper.
+
+## How Work Moves Here
+
+- **`S`**: `Issue First` -- every piece of work starts as an issue; your plan is issue #9, Plan the build with the Architect. You work one issue at a time.
+- **`T`**: `Your Steps, In Order` -- the architecting pattern, as checkboxes on issue #9: A, spin up; B, read this brief and its reading set; C, read the page on how specs are written here; D, write the canonical spec first, every architecture decision CHALLENGE.md asks for, as one pull request; E, rounds of pushback on that pull request; F, list the module specs, each as a child issue; G, a timeline before any code. Do not move to the next step until Flavio says so.
+- **`U`**: `Specs Are Reviewed As Pull Requests` -- each spec is a pull request that closes its issue. Flavio reviews it on GitHub; his pushback reaches you through the Helper, quoted; every settled pushback becomes a decision log entry that the spec links to.
+- **`V`**: `Criteria You Can Check From Outside` -- each acceptance criterion is one Given, When, Then line through the public interface (an HTTP status, a response field, a page element), with an ID. Test names carry the issue and criterion (`test_i12_ac3_...`), each criterion declares one planted fault its test must catch, and every build pull request carries an evidence table: failed before, passes now, caught its fault, plus a Not Proven list.
+- **`W`**: `Guardrails` -- read this repository and library source through Context7 at the pinned versions, nothing else on the machine. The audit is your single source for Delta's work: weigh its findings, do not look for anything behind them. You design; the Blacksmith builds what is approved.
+
