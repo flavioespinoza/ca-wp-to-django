@@ -651,5 +651,60 @@ else
   bad "I49-AC9_blind_reader_runs_model_and_no_post" "blind-first-reader.py missing"
 fi
 
+# I49-AC10: reference link whose text is only a code span counts as used
+if [ -x "$SPEC_GATE" ]; then
+  S10="$T/spec10"; setup_spec_repo "$S10"
+  cat > "$S10/docs/specs/SPEC__ca-wp-to-django--module--900-test.md" <<'EOF'
+# SPEC: Module -- 900 Test
+
+See item [`C`][f-c] in [D1][d1].
+
+## Acceptance Criteria
+
+- **`I99-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+
+[f-c]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#findings
+[d1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d1-first-decision
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S10" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -eq 0 ]; then
+    ok "I49-AC10_code_span_reference_link"
+  else
+    bad "I49-AC10_code_span_reference_link" "expected rc=0 for [\`C\`][f-c], got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC10_code_span_reference_link" "check-specs.py missing"
+fi
+
+# I49-AC11: blind-first-reader.py fails closed when default/env model binary is missing
+if [ -x "$BLIND_READER" ]; then
+  BREPO3="$T/brepo3"; mkdir -p "$BREPO3/docs/specs" "$BREPO3/backend"
+  git -C "$BREPO3" init -q
+  git -C "$BREPO3" config user.email "test@example.com"
+  git -C "$BREPO3" config user.name "Test"
+  cat > "$BREPO3/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md" <<'EOF'
+# SPEC: Module -- 100
+
+## Acceptance Criteria
+
+- **`I19-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  echo "x = 1" > "$BREPO3/backend/app.py"
+  git -C "$BREPO3" add . && git -C "$BREPO3" commit -q -m "base"
+  git -C "$BREPO3" branch -M main
+  git -C "$BREPO3" checkout -q -b issue-10-work
+  echo "x = 2" > "$BREPO3/backend/app.py"
+  git -C "$BREPO3" add . && git -C "$BREPO3" commit -q -m "change"
+  echo "# Issue 10" > "$T/issue10c.md"
+  out=$(BLIND_READER_CMD="nonexistent-model-binary-xyz" python3 "$BLIND_READER" --repo "$BREPO3" --base main --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md --issue-file "$T/issue10c.md" --worktree-out "$T/bws3" --out "$T/brep3.md" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ]; then
+    ok "I49-AC11_blind_reader_fails_closed"
+  else
+    bad "I49-AC11_blind_reader_fails_closed" "expected rc!=0 when model CLI missing, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC11_blind_reader_fails_closed" "blind-first-reader.py missing"
+fi
+
 print "trust-gates tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
