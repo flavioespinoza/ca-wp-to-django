@@ -11,7 +11,7 @@ DECISIONS_REL = "docs/logs/LOG__ca-wp-to-django--decisions.md"
 
 CRIT_RE = re.compile(r"^\s*-\s+\*\*`(I\d+-AC\d+)`\*\*:\s+(.*)$")
 REF_DEF_RE = re.compile(r"^\s*\[([A-Za-z0-9_.-]+)\]:\s*(\S+)\s*$")
-REF_USE_RE = re.compile(r"\[[^\]]+\]\[([A-Za-z0-9_.-]+)\]")
+REF_USE_RE = re.compile(r"\[[^\]]*\]\[([A-Za-z0-9_.-]+)\]")
 INLINE_URL_RE = re.compile(r"\[[^\]]+\]\((https://github\.com/flavioespinoza/ca-wp-to-django/blob/main/[^)\s]+)\)")
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s+(.*?)\s*#*\s*$")
 HTML_ANCHOR_RE = re.compile(r'<a\s+(?:id|name)=["\']([^"\']+)["\']', re.I)
