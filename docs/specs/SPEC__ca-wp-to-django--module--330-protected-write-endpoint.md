@@ -2,12 +2,12 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v1 | Sun Dec 13 2026 - 12:05 PM (MST)
+v2 | Sun Dec 13 2026 - 01:21 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
-**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
+**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--300-shared-auth-library.md`, `SPEC__ca-wp-to-django--module--310-auth-service.md`
 
 ---
 
@@ -37,15 +37,15 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.1` Where the code lives | In the app `backend/catalog/`: one view, one serializer, one route; and the settings that tell the shared library where the public key is. Reason: [spec 000, row `0.3`][s000-0]. |
 | `330.2` The endpoint | `PATCH /api/brands/<slug>/` with a JSON body holding `short_description`. `200` answers with the brand's row, in the shape of a row of the list. Reason: [spec 000, row `4.7`][s000-4]. |
 | `330.3` The three answers | No `Authorization` header, a token that fails any check, or a refresh token: `401` with `WWW-Authenticate: Bearer`. A good access token whose role is not `editor`: `403`. A good editor token: `200`. Reason: [D8][d8], [finding `AM`][f-am]. |
-| `330.4` How a token is checked | By the shared library's adapter for Django REST Framework: signature, expiry, type, issuer, audience, version, subject, and role, all on the main app's side. The main app sends nothing to the auth service and looks nothing up in a database. The caller is whatever the token says. Reason: [spec 000, row `7.5`][s000-7], [finding `AL`][f-al]. |
+| `330.4` How a token is checked | By the shared library's adapter for Django REST Framework: signature, expiry, type, issuer, audience, version, subject, and role, all on the main app's side. The main app sends nothing to the auth service and looks nothing up in a database. The caller is whatever the token says. Reason: [spec 000, row `7.5`][s000-7], [module spec 300, decisions `300.6` and `300.10`][s300], [finding `AL`][f-al]. |
 | `330.5` Only this view reads a token | Token checking is set on the write view alone, not for the whole API. So a public request that happens to carry a broken `Authorization` header is still answered. Reason: [spec 000, row `4.1`][s000-4], [finding `T`][f-t]. |
-| `330.6` The public key | Read from the file the auth service writes to the shared key volume, which `web` mounts read-only. It is read when first needed and again whenever the file changes, so a key rotation needs no restart. The main app never holds a private key. Reason: [spec 000, row `7.2`][s000-7], [finding `BD`][f-bd]. |
+| `330.6` The public key | Read from the file the auth service writes to the shared key volume, which `web` mounts read-only. It is read when first needed and again whenever the file changes, so a key rotation needs no restart. The adapter is given a function that returns the key, which it calls for each token it checks. The main app never holds a private key. Reason: [spec 000, row `7.2`][s000-7], [module spec 300, decision `300.10`][s300], [module spec 310, decisions `310.8` and `310.9`][s310], [finding `BD`][f-bd]. |
 | `330.7` `web` does not wait for `auth` | The `web` service does not depend on the `auth` service in compose and starts without it. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.8` What a body may hold | Exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. A blank value, a longer one, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad]. |
 | `330.9` What is written | One column, and the row's update time. The update names its fields, so it cannot carry a stale copy of any other field. Two editors changing the same brand at once: the last one wins. Reason: [finding `AD`][f-ad], [finding `AE`][f-ae]. |
 | `330.10` Finding the brand | The slug from the address is lowercased, then matched. The address works with or without its final slash, and a write is never answered with a redirect. An unknown slug answers `404`. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av], [finding `Q`][f-q]. |
 | `330.11` Methods | `PATCH` and `OPTIONS`. Every other method answers `405`. Reason: [spec 000, row `4.7`][s000-4]. |
-| `330.12` The shared library | `backend/requirements.txt` pins `service-auth` with its `drf` extra to one exact version, installed from the wheel while the image is built. A pin the wheel does not match fails the build. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [finding `AO`][f-ao]. |
+| `330.12` The shared library | `backend/requirements.txt` pins `service-auth` with its `drf` extra to one exact version, installed from the wheel while the image is built. A pin the wheel does not match fails the build. Every package the library brings in is pinned in the same file, as the main app's other packages are. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [module spec 300, decision `300.14`][s300], [finding `AO`][f-ao]. |
 | `330.13` When the auth service is down | Nobody can log in or refresh. A token already held keeps working here until it expires. The list and the pages are not affected. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.14` When a role is taken away | A token issued before the change still says `editor` and still works, for at most the five minutes it has left. After that the editor must refresh, and the new token says `reader`. This is the price of checking locally, and it is stated, not hidden. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
@@ -77,10 +77,10 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 
 | Choice | Option A | Option B | What would send us to B |
 |--------|----------|----------|-------------------------|
-| Giving the adapter a key that can change (decision `330.6`) | the shared library's adapter accepts a function that returns the key | a small subclass in the main app that sets the key before each check | the adapter's public interface is settled with a fixed key only |
 | Noticing a new key (decision `330.6`) | re-read when the file's change time moves | read the file on every request | the change time does not move across the shared volume |
 | Getting the key at all (decision `330.6`) | the file in the shared volume | an environment variable the operator fills, with a restart after a rotation | compose will not share the volume read-only |
 | The address without its final slash (decision `330.10`) | the route matches both forms | the form without the slash answers `404` in JSON, never a redirect | the framework's router cannot match both forms cleanly |
+| Installing the shared library (decision `330.12`) | a wheel built in a stage of the image build | the package folder copied in and installed from its path, at the pinned version | the wheel stage cannot reach `shared/` from the build context |
 
 ### Files
 
@@ -88,6 +88,7 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 backend/
   requirements.txt             service-auth with the drf extra, pinned
   Dockerfile                   installs the shared library's wheel
+  Dockerfile.dockerignore      lets shared/ into the build context
   config/settings.py           the key file, the issuer, the audience
   catalog/
     write_views.py  write_serializers.py  urls.py
@@ -135,7 +136,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 
 - **`A`**: `One Column` -- decision `330.9` cannot be seen from outside when one request runs alone. The build shows the `UPDATE` statement of one request in the evidence file.
 - **`B`**: `Two Editors At Once` -- no test races two writes. With one column written, the only loss is the one the decision names: the earlier text.
-- **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criterion proves an expired token is refused, and `I32-AC2` proves a refused token is `401` here.
+- **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criteria prove an expired token is refused and that the adapter answers `401` for it (`I35-AC3` and `I35-AC19` of [module spec 300][s300-ac]), and `I32-AC2` proves a refused token is `401` here.
 - **`D`**: `The Five-Minute Window After A Demotion` -- decision `330.14` is a stated cost. It is what the design does, so no criterion calls it a fault; the auth service's criteria prove the next token says `reader`.
 - **`E`**: `No Call Out` -- `I32-AC15` shows the endpoint works with `auth` stopped. That it opens no connection when `auth` is up is shown by reading the view.
 - **`F`**: `The Missing Key File` -- Rule `E` is not held by a criterion: taking the key file away would mean a test changing the auth service's volumes.
@@ -149,16 +150,12 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`D`**: `Accept And Ignore Unknown Keys` -- rejected: a caller who sends `name` and gets `200` believes the name changed.
 - **`E`**: `Redirect The Address Without A Slash` -- rejected: a redirected write arrives as a different request or not at all ([finding `AV`][f-av]).
 
-## Unresolved Questions
-
-- **`A`**: `One Line For Module Spec 300` -- decision `330.6` needs the shared library's adapter to take the public key as a function, so a rotated key is picked up. Module spec 300 says the adapter reads a key from settings and does not say it may be a function. My recommendation is one line added to spec 300 when pull request #42 is finished; Option B covers the case where it is not.
-- **`B`**: `Merge Order` -- this spec uses the shared library (pull request #42) and the auth service (pull request #43). My recommendation is to merge both first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the endpoint, fifteen decisions, an Option B table, nineteen criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
@@ -175,4 +172,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [f-ao]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ao
 [f-av]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-av
 [f-bd]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bd
+[s300]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#decisions
+[s300-ac]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#acceptance-criteria
+[s310]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
