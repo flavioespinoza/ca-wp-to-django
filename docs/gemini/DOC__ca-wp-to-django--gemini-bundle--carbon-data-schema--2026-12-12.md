@@ -2,12 +2,12 @@
 
 **File:** `docs/gemini/DOC__ca-wp-to-django--gemini-bundle--carbon-data-schema--2026-12-12.md`
 
-v1.0.0 | Sat Dec 12 2026 - 03:22 PM (MST)
+v1.0.1 | Sat Dec 12 2026 - 04:27 PM (MST)
 
 This bundle covered the same data and schema review as the Hydrogen data bundle, given to Gemini 4 Carbon (medium). The run record states that it is the same text the Hydrogen run used. The model was asked to find risks, not to fix them, and to cite file and line for each claim. Its answer is a lead only.
 
 <details>
-<summary>The prompt, word for word (454 words)</summary>
+<summary>The prompt, word for word (452 words)</summary>
 
 ```txt
 I'm preparing a take-home for a senior full-stack role. The files in this folder are the challenge's source files as the company sent them, with folder names flattened into the file names (wp-content_mu-plugins_cpt.php.txt is wp-content/mu-plugins/cpt.php). Read CHALLENGE.md.txt in full first. The job: replace this WordPress site with Django. That means clean models, a re-runnable data migration, server-rendered pages with matching slugs, GET /api/brands/, a React <BrandList />, SCSS rebuilt from reference/theme.css, a separate Django auth service, and a shared Python library.

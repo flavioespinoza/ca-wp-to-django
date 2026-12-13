@@ -6,7 +6,7 @@ The site is a small consumer-reviews directory: **brands** with profile pages pl
 
 Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md).
 
-The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log. The recorded working session is at [docs/sessions](https://flavioespinoza.github.io/ca-wp-to-django/sessions/).
+The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log. The pages of the recorded working session are published at the end of the build.
 
 ## Quick start
 

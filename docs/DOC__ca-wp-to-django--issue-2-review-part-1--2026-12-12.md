@@ -1,10 +1,10 @@
-# Issue 2 Review, Part 1: Delta's Recon
+# Review Of Delta's Recon, Part 1
 
 **File:** `docs/DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`
 
-v1.0.1 | Sat Dec 12 2026 - 01:48 PM (MST)
+v1.0.2 | Sat Dec 12 2026 - 04:27 PM (MST)
 
-From Flavio's spoken review notes "Review: Delta Report - Part 1" (recorded from 12:18:58 PM to 12:34:46 PM MST by the Wispr Flow Notetaker; notes saved 12:44 PM), made cohesive by Helper - MacBook Pro (adbf8def), Opus 5.5. Flavio's points about issue 2.
+From Flavio's spoken review notes "Review: Delta Report - Part 1" (recorded from 12:18:58 PM to 12:34:46 PM MST by the Wispr Flow Notetaker; notes saved 12:44 PM), made cohesive by Helper - MacBook Pro (adbf8def), Opus 5.5. Flavio's points about the Delta report.
 
 ## The Goal
 
@@ -38,7 +38,7 @@ From Flavio's spoken review notes "Review: Delta Report - Part 1" (recorded from
 
 ## Open Questions
 
-- **`P`**: `Why Cap Each Probe At 900 Seconds?` -- the probe suite runs every recorded proof again inside Docker, against the real WordPress stack and its wp-cli tools. One of them, run 40's seed-idempotency probe N07, waited forever on a wp-cli container and had to be killed by hand after 80 and 46 minutes. The 900-second cap stops one hung probe from blocking the whole suite. Wording rule from Flavio: say "it runs in Docker", never "zero token".
+- **`P`**: `Why Cap Each Probe At 900 Seconds?` -- the probe suite runs every recorded proof again inside Docker, against the real WordPress stack and its wp-cli tools. One of them, run 1's seed-idempotency probe N07, waited forever on a wp-cli container and had to be killed by hand after 80 and 46 minutes. The 900-second cap stops one hung probe from blocking the whole suite. Wording rule from Flavio: say "it runs in Docker", never "zero token".
 - **`Q`**: `Delta Public, Or One Proof Inside The Repo` -- Delta may have to be made public. At minimum, one provable example has to live inside the Django project, the same method run there: a cross-check, a verify lane, the probe suite, and the standing order.
 
 ## Wording
