@@ -229,5 +229,164 @@ else
   bad "I24-AC8_pass_clears_state" "retry-gate.py missing"
 fi
 
+# I52-AC1 to I52-AC5: check-docstrings.py (issue #52)
+DOC_GATE="$HERE/check-docstrings.py"
+setup_doc_repo() {
+  local d="$1"
+  mkdir -p "$d/backend/app" "$d/docs"
+  cat > "$d/docs/SPEC.md" <<'EOF'
+# Spec
+
+## Real Section
+EOF
+}
+
+# I52-AC1: missing docstring
+if [ -x "$DOC_GATE" ]; then
+  D1="$T/doc1"; setup_doc_repo "$D1"
+  cat > "$D1/backend/app/mod.py" <<'EOF'
+def no_doc():
+    return 1
+EOF
+  out=$(python3 "$DOC_GATE" --root "$D1" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "backend/app/mod.py:1:" && printf '%s' "$out" | grep -qF "no_doc"; then
+    ok "I52-AC1_missing_docstring"
+  else
+    bad "I52-AC1_missing_docstring" "expected rc!=0 naming backend/app/mod.py:1: and no_doc, got rc=$rc ($out)"
+  fi
+else
+  bad "I52-AC1_missing_docstring" "check-docstrings.py missing"
+fi
+
+# I52-AC2: docstring without See: line
+if [ -x "$DOC_GATE" ]; then
+  D2="$T/doc2"; setup_doc_repo "$D2"
+  cat > "$D2/backend/app/mod.py" <<'EOF'
+"""Module doc.
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+"""
+
+
+def no_see():
+    """Has a docstring without a link."""
+    return 1
+EOF
+  out=$(python3 "$DOC_GATE" --root "$D2" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "backend/app/mod.py:7:" && printf '%s' "$out" | grep -qF "no_see"; then
+    ok "I52-AC2_missing_see_line"
+  else
+    bad "I52-AC2_missing_see_line" "expected rc!=0 naming backend/app/mod.py:7: and no_see, got rc=$rc ($out)"
+  fi
+else
+  bad "I52-AC2_missing_see_line" "check-docstrings.py missing"
+fi
+
+# I52-AC3: See: URL outside this repository
+if [ -x "$DOC_GATE" ]; then
+  D3="$T/doc3"; setup_doc_repo "$D3"
+  cat > "$D3/backend/app/mod.py" <<'EOF'
+"""Module doc.
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+"""
+
+
+def ext_url():
+    """Links outside repo.
+
+    See: https://example.com/docs#real-section
+    """
+    return 1
+EOF
+  out=$(python3 "$DOC_GATE" --root "$D3" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "backend/app/mod.py:7:" && printf '%s' "$out" | grep -qF "ext_url"; then
+    ok "I52-AC3_external_url"
+  else
+    bad "I52-AC3_external_url" "expected rc!=0 naming backend/app/mod.py:7: and ext_url, got rc=$rc ($out)"
+  fi
+else
+  bad "I52-AC3_external_url" "check-docstrings.py missing"
+fi
+
+# I52-AC4: See: anchor does not exist in target file
+if [ -x "$DOC_GATE" ]; then
+  D4="$T/doc4"; setup_doc_repo "$D4"
+  cat > "$D4/backend/app/mod.py" <<'EOF'
+"""Module doc.
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+"""
+
+
+def bad_anchor():
+    """Links missing anchor.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#no-such-heading
+    """
+    return 1
+EOF
+  out=$(python3 "$DOC_GATE" --root "$D4" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "backend/app/mod.py:7:" && printf '%s' "$out" | grep -qF "bad_anchor"; then
+    ok "I52-AC4_missing_anchor"
+  else
+    bad "I52-AC4_missing_anchor" "expected rc!=0 naming backend/app/mod.py:7: and bad_anchor, got rc=$rc ($out)"
+  fi
+else
+  bad "I52-AC4_missing_anchor" "check-docstrings.py missing"
+fi
+
+# I52-AC5: class method missing See: line (and valid repo passes)
+if [ -x "$DOC_GATE" ]; then
+  D5="$T/doc5"; setup_doc_repo "$D5"
+  cat > "$D5/backend/app/mod.py" <<'EOF'
+"""Module doc.
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+"""
+
+
+class Box:
+    """Box class.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+    """
+
+    def hidden_method(self):
+        """Missing See line."""
+        return 1
+EOF
+  out=$(python3 "$DOC_GATE" --root "$D5" 2>&1); rc=$?
+  D6="$T/doc6"; setup_doc_repo "$D6"
+  cat > "$D6/backend/app/mod.py" <<'EOF'
+"""Module doc.
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+"""
+
+
+class Box:
+    """Box class.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+    """
+
+    def ok_method(self):
+        """Valid method.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+        """
+        return 1
+EOF
+  out_ok=$(python3 "$DOC_GATE" --root "$D6" 2>&1); rc_ok=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "backend/app/mod.py:13:" && printf '%s' "$out" | grep -qF "hidden_method" && [ "$rc_ok" -eq 0 ]; then
+    ok "I52-AC5_method_missed"
+  else
+    bad "I52-AC5_method_missed" "expected rc!=0 naming hidden_method and rc_ok=0, got rc=$rc ($out) rc_ok=$rc_ok ($out_ok)"
+  fi
+else
+  bad "I52-AC5_method_missed" "check-docstrings.py missing"
+fi
+
 print "trust-gates tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
