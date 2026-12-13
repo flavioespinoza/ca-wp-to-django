@@ -87,6 +87,48 @@ services:
       PMA_PASSWORD: ${WORDPRESS_DB_PASSWORD:-wp}
       UPLOAD_LIMIT: 256M
 
+  # The main Django app (module 100). Built from the repository root.
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+  web:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    depends_on:
+      web-db:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      # Local-only placeholder: replace it anywhere but a laptop.
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-insecure-placeholder-replace-me}
+      # No default: left unset, debug is off. Set DJANGO_DEBUG=1 to turn it on.
+      DJANGO_DEBUG:
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
+      WEB_DB_HOST: web-db
+      WEB_DB_NAME: ${WEB_DB_NAME:-web}
+      WEB_DB_USER: ${WEB_DB_USER:-web}
+      WEB_DB_PASSWORD: ${WEB_DB_PASSWORD:-web}
+
+  # The main app's own PostgreSQL 18. Its volume sits at /var/lib/postgresql,
+  # where PostgreSQL 18 keeps its data.
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+  web-db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${WEB_DB_NAME:-web}
+      POSTGRES_USER: ${WEB_DB_USER:-web}
+      POSTGRES_PASSWORD: ${WEB_DB_PASSWORD:-web}
+    volumes:
+      - web_db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   db_data:
   wp_files:
+  web_db_data:

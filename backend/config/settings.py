@@ -1,0 +1,79 @@
+"""Settings for the main app, read from the environment (decision 100.7).
+
+The app refuses to start without a secret key and refuses `*` as an allowed
+host. Debug is off unless `DJANGO_DEBUG` is exactly `1`. Time and URL
+behavior is written out, not left to a default (decision 100.8).
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+"""
+
+import os
+
+from django.core.exceptions import ImproperlyConfigured
+
+
+def _required(name):
+    """Return an environment variable, refusing to start when it is missing or empty.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    value = os.environ.get(name, "")
+    if not value:
+        raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+def _allowed_hosts(raw):
+    """Split a comma-separated host list, refusing an empty list and the `*` wildcard.
+
+    A wildcard would let any Host header through; with an empty list and
+    debug off every request answers 400 (finding BB).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    hosts = [host.strip() for host in raw.split(",") if host.strip()]
+    if not hosts:
+        raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must name at least one host")
+    if "*" in hosts:
+        raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must not be *")
+    return hosts
+
+
+SECRET_KEY = _required("DJANGO_SECRET_KEY")
+
+DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
+
+ALLOWED_HOSTS = _allowed_hosts(os.environ.get("DJANGO_ALLOWED_HOSTS", ""))
+
+# No app owns a model yet; the 200 series adds them.
+INSTALLED_APPS = []
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": _required("WEB_DB_HOST"),
+        "PORT": os.environ.get("WEB_DB_PORT", "5432"),
+        "NAME": _required("WEB_DB_NAME"),
+        "USER": _required("WEB_DB_USER"),
+        "PASSWORD": _required("WEB_DB_PASSWORD"),
+        # A database that does not answer must fail fast, so /healthz/ can say 503 within 5 seconds.
+        "OPTIONS": {"connect_timeout": 3},
+    }
+}
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+USE_TZ = True
+TIME_ZONE = "UTC"
+APPEND_SLASH = True
