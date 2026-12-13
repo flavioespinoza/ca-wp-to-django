@@ -1,0 +1,54 @@
+# Evidence: Module 100 Main App Skeleton
+
+**File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md`
+
+v1 | Sun Dec 13 2026 - 08:39 AM (MST)
+
+Issue #19, branch `issue-19-module-100-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`. Red commit (seal baseline) `02bbd7f`; green commit `8b9d080`.
+
+## Commands
+
+- **`A`**: `Red And Green` -- `cd backend && .venv/bin/pytest tests/acceptance -rA`. Red ran against the shipped stack (WordPress, MariaDB, phpMyAdmin up; no `web`): `8 failed in 241.90s`. Green: `8 passed in 14.43s`; rerun after all faults were removed: `8 passed in 14.65s`.
+- **`B`**: `Each Fault` -- plant the fault, rebuild (`docker compose up -d --build web`, or `docker compose up -d` for a compose fault), run `.venv/bin/pytest tests/acceptance -k acN`, then `git checkout -- <file>`, confirm `git diff` is empty, rebuild, and confirm `/healthz/` answers `200`. Every restore printed `diff after restore: []`.
+- **`C`**: `Seal` -- `git diff 02bbd7f -- backend/tests` printed nothing, and `git log 02bbd7f..HEAD -- backend/tests` lists no commit.
+- **`D`**: `Static Checks` -- `ruff check .` printed `All checks passed!`; `ruff format --check .` printed `7 files already formatted`. The tests import only the standard library and `pytest`.
+- **`E`**: `Shipped Files` -- `git diff --stat 531038e HEAD -- . ':!backend'` shows `README.md` (44 insertions) and `docker-compose.yml` (42 insertions) and nothing else; removed shipped lines: `0`.
+
+## Table
+
+| Criterion | Failed before | Passes now | Caught its fault | Planted fault, as applied | Fault run output (one line) |
+|-----------|---------------|------------|------------------|---------------------------|-----------------------------|
+| `I19-AC1` | yes | yes | yes | `--bind 0.0.0.0:8000` removed from `backend/entrypoint.sh` | `AssertionError: no HTTP answer from http://localhost:8000/healthz/ within 60 seconds` |
+| `I19-AC2` | yes | yes | yes | `DJANGO_ALLOWED_HOSTS: "*"` in compose | `Failed: no HTTP answer from http://localhost:8000/healthz/` |
+| `I19-AC3` | yes | yes | yes | settings default `os.environ.get("DJANGO_DEBUG", "1")` | `assert b'DEBUG = True' not in b'<!DOCTYPE html>...` |
+| `I19-AC4` | yes | yes | yes | the `connection.cursor()` query in `health.py` replaced by `pass` | `AssertionError: status 200, body b'{"status": "ok", "database": "ok"}'` |
+| `I19-AC5` | yes | yes | yes | `APPEND_SLASH = False` | `AssertionError: assert 404 == 301` |
+| `I19-AC6` | yes | yes | yes | `@require_safe` removed from the view | `assert 200 == 405` |
+| `I19-AC7` | yes | yes | yes | `web_db_data:/var/lib/postgresql/data` | `AssertionError: docker compose up -d exited 1` |
+| `I19-AC8` | yes | yes | yes | `web` ports `"8080:8000"` | `AssertionError: Given failed: the stack is not up, /healthz/ gave no answer` |
+
+Red output for every criterion was a failed assertion, never a test error: `I19-AC1` `no HTTP answer ... within 60 seconds`; `I19-AC2`, `I19-AC3`, `I19-AC5`, `I19-AC6` `Failed: no HTTP answer from http://localhost:8000/...`; `I19-AC4`, `I19-AC7`, `I19-AC8` `Given failed: the stack is not up, /healthz/ gave no answer`.
+
+## How Each Fault Was Caught
+
+- **`F`**: `I19-AC1` -- gunicorn logged `Listening at: http://127.0.0.1:8000`; the host got no answer.
+- **`G`**: `I19-AC2` -- caught by the settings start guard, not by a `200`: the app refused to start (`ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must not be *")`), so nothing answered.
+- **`H`**: `I19-AC7` -- PostgreSQL logged `Error: in 18+, these Docker images are configured to store database data in a` ... `/var/lib/postgresql/data (unused mount/volume)`.
+- **`I`**: `I19-AC8` -- compose refused `web`: `Bind for 0.0.0.0:8080 failed: port is already allocated`. WordPress kept port 8080, so the test failed on its Given (`/healthz/` on 8000), not on the 8080 check.
+- **`J`**: `I19-AC6` -- Ruff also flagged the fault: `F401 require_safe imported but unused`.
+
+## Observed, Not A Criterion
+
+- **`K`**: `Not Root` -- `docker compose exec web id` printed `uid=999(app) gid=999(app) groups=999(app)`.
+- **`L`**: `The Pins` -- `docker compose exec web pip freeze` printed `asgiref==3.13.0`, `Django==6.1.4`, `gunicorn==27.0.1`, `psycopg==3.3.10`, `psycopg-binary==3.3.10`, `sqlparse==0.6.1`; `python --version` printed `Python 3.13.18`.
+- **`M`**: `Contract C And D` -- `curl -I` on `/healthz/` gave `HTTP/1.1 200 OK`; `PUT` gave `405`; the response carries `Cache-Control: no-store`.
+- **`N`**: `Database Down By Hand` -- with `web-db` stopped, `curl` gave `{"status": "unavailable", "database": "unavailable"} 503 0.006754s`.
+
+## Not Proven
+
+- **`O`**: `A Fresh Clone` -- `I19-AC1` ran on this working copy, not on a new clone; the first `docker compose up -d --build` here answered `200` about 5 seconds after `web` started.
+- **`P`**: `The 60 Seconds` -- the polls allow 60 seconds; the green runs answered within seconds, and no run measured a first image build on a cold machine.
+- **`Q`**: `Contract E, Nothing Leaks` -- no criterion checks the body for a version, host name, or database error; the body is two fixed words by construction.
+- **`R`**: `HEAD And Cache-Control` -- seen by hand (item `M`), not held by a criterion.
+- **`S`**: `Transitive Pins` -- `asgiref` and `sqlparse` arrive through Django and are not pinned in `backend/requirements.txt`, which holds only the three packages row `100.2` names.
+- **`T`**: `Concurrency, Static Files, The Import Path` -- one sync worker; no static files; `web` reaching MariaDB is not tested (spec Not Proven `D` and `F`).
