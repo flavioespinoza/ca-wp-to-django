@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v12 | Updated: Sun Dec 13 2026 - 09:55 AM (MST)
+v14 | Updated: Sun Dec 13 2026 - 11:41 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -202,3 +202,19 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead: "yes on row 5.6, accessibility as written." `CHALLENGE.md` line 68 asks for a component that is "Keyboard accessible; semantic markup; meets basic a11y expectations." Each item in the floor is a thing a test can find on the page, so "basic expectations" becomes a list that can pass or fail. It is a floor, not a ceiling: the Designer may go further inside it ([D12](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look)).
 - **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item D. Not yet proven on this build: each item becomes an acceptance criterion with a planted fault in the component's module spec. Color contrast is not in this floor; the audit measured the old theme at one width only (Not Required, item `L`).
 - **Session point:** issue #23, the lead's answer on spec 000, row `5.6`.
+
+## D24. Front-End Checks Run On Node's Test Runner And postcss
+
+- **Time:** Sun Dec 13 2026 - 10:56 AM (MST)
+- **What:** the tests of the front-end modules run on Node's built-in test runner, and they read CSS with `postcss`. Both versions are pinned. No style linter is added. A linter comes in only if these checks miss something it would catch.
+- **Why:** the lead, on module spec 400: "yes: Node's built-in test runner and postcss, no style linter, with the same way back as D18 if they ever miss something." The runner ships with Node, so it adds no package to pin. A style linter would repeat what the criteria of [module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#acceptance-criteria) already check directly: no color or length outside the tokens (`I31-AC5`), the form of every selector (`I31-AC7`), and one block per partial (`I31-AC9`). It is the same trade as D18 made for Python: fewer tools, with a named way back.
+- **Proof:** [the lead's answers on issue #31](https://github.com/flavioespinoza/ca-wp-to-django/issues/31#issuecomment-7677317984), item A. Not yet proven: no front-end check has run in this repository, and the versions of Node, `sass`, and `postcss` are not confirmed; the build confirms each before pinning. This entry does not decide whether module `420` needs a browser for its keyboard checks.
+- **Session point:** module spec 400, Unresolved Questions, item A, in the review of pull request #38.
+
+## D25. Every Spec Names An Option B, Starting With Spec 400
+
+- **Time:** Sun Dec 13 2026 - 11:11 AM (MST)
+- **What:** from here on, every spec names a fallback, an Option B, for any choice that rests on a tool or a boundary not yet run in this repository. Option B is taken only if the first choice fails in the build, and taking it is written in the evidence file. Module spec 400 gets two: if `@media (width > 640px)` is not accepted, the breakpoint is written `@media not all and (max-width: 640px)`; if `postcss` fails to parse or to load, the tests read CSS with `css-tree`. This adds to D24; it does not replace it.
+- **Why:** the lead, reviewing pull request #38: "Moving forward on future specs, include a fallback Option B for any unverified tool or boundary choice so we have a second option ready if the first one does not work." And on D24: "I have had trouble with PostCSS in the past, so I am fine trying it here, but let us make sure we have a backup plan before we build". A second choice picked calmly before the build costs one table row; picked in the middle of a failing build it costs the build.
+- **Proof:** the lead's review comments on pull request #38: [on the decision log](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905462364) and [on module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905473769). The two fallbacks are in [module spec 400, Option B](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#option-b). Not yet proven: neither Option A nor Option B has run in this repository, and `css-tree` has not been read or pinned; the build confirms it before using it.
+- **Session point:** the review of pull request #38, the lead's inline comments on D24 and on module spec 400.

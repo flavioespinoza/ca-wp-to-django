@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md`
 
-v1 | Sun Dec 13 2026 - 07:49 AM (MST)
+v4 | Sun Dec 13 2026 - 11:42 AM (MST)
 
 **Status:** Active
 **Type:** Decision Record
@@ -42,6 +42,7 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 - **`D`**: `Non-Goals` -- a lettered list. Name the spec that owns each concern left out.
 - **`E`**: `Decisions` -- the locked choices, as a table with `Decision` and `Value`. Each row links to its reason (see Link The Reason below). These are not asked again without a new decision log entry.
 - **`F`**: `Design` -- required. Rules, contracts, data flow, storage. Use H3 headings as needed. A module spec uses the words `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, and `MAY` as RFC 2119 defines them, and says so in one line at the top of this section.
+  - **`f1`**: `Option B` -- inside Design, under an H3 named `Option B`: a table with one row for every choice that rests on a tool or a boundary not yet run in this repository, giving the first choice, the fallback, and what would send the build to the fallback. Required whenever such a choice exists. Taking an Option B is written in the build's evidence, with what failed ([D25](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400); [the lead's answer on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item D).
 - **`G`**: `Acceptance Criteria` -- required in every module spec. See the next part.
 - **`H`**: `Not Proven` -- required in every module spec. What the criteria and their tests do not show, written plainly. Nothing is hidden here to make the spec look finished.
 - **`I`**: `Drawbacks` and `Alternatives Considered` -- honest trade-offs, and the other designs weighed and why they lost.
@@ -55,6 +56,8 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 - **`B`**: `An ID` -- every criterion has an ID made of the issue number and a criterion number, such as `I12-AC3`. Test names carry it: `test_i12_ac3_...`. One ID follows a criterion from the spec to its test.
 - **`C`**: `A Planted Fault` -- every criterion declares one fault that its test must catch, for example "the endpoint returns 200 for a bad token". The fault is declared in the spec before any code is written.
 - **`D`**: `Example` -- `I12-AC3`: Given a request with a valid token and no editor role, When it calls the protected endpoint, Then the response status is `403`. Planted fault: the endpoint answers `200`.
+- **`E`**: `A Prior Proof` -- every criterion ends with `Prior proof:` and names the audit finding, with the run and claim ids from its Proof column, that already covers the same behavior, or says `none`. A named proof is asked for before the test is written and is ported where it can be used; it counts for this build only after it runs here, through the same gate as a new test.
+- **`F`**: `Where The Interface Is Not HTTP` -- some modules have a public interface that is not HTTP: a library is used by calling it, and an import is used by running it. There a criterion may be checked through a function call and its result, or through a command with its exit code and its printed summary. It is still checked from outside: the test uses only what a caller or an operator can use, and never reaches into how the code is written inside.
 
 ### Link The Reason
 
@@ -72,3 +75,6 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial spec: the numbered set, header and sections, acceptance criteria with planted faults, linked reasons, and one pull request per module spec. |
+| Dec 13 2026 | v2 | Acceptance Criteria gains item `E`, the Prior proof field, approved by the lead; module spec 200 is the first to carry it. |
+| Dec 13 2026 | v3 | Acceptance Criteria gains item `F`: where a module's public interface is not HTTP, a criterion may be checked through a function call and its result, or a command with its exit code and printed summary. Approved by the lead for the shared library and the two imports. |
+| Dec 13 2026 | v4 | The Sections gains item `f1`: every spec names an Option B for any choice that rests on a tool or boundary not yet run here. Approved by the lead (D25). |
