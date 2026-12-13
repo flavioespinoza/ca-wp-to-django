@@ -8,7 +8,7 @@ Lead: Flavio Espinoza
 - **`B`**: `Who Decides` -- the lead's word governs. Every agent reports to Helper - MacBook Pro (adbf8def), and the Helper reports to the lead.
 - **`C`**: `The Crew` -- the agents in .claude/agents: the Architect designs, the Blacksmith builds, Sherlock investigates, the Editor writes docs, the Designer handles look and feel.
 - **`D`**: `Commits` -- nothing is committed or pushed without the lead's word. Each commit is staged and its message previewed first; pushes are reviewed as pull requests.
-- **`E`**: `Files That Shipped Stay As Shipped` -- do not edit or delete any file that came with the challenge, including .claude/settings.local.json, unless the lead says so.
+- **`E`**: `Files That Shipped Stay As Shipped` -- do not edit or delete any file that came with the challenge unless the lead says so. The lead had `.claude/settings.local.json` removed (issue #7): personal settings never go in the repository.
 - **`F`**: `Secrets` -- never read or print .env; use .env.example.
 - **`G`**: `Proof` -- every claim cites a file and line, a command and its output, or a commit.
 - **`H`**: `The Stack` -- the Makefile runs it: make up, make bootstrap, make logs. make reset wipes the database volume; ask the lead first.
