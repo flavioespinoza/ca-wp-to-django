@@ -579,5 +579,77 @@ else
   bad "I49-AC7_blind_first_reader_excludes_evidence" "blind-first-reader.py missing"
 fi
 
+# I49-AC8: general cross-spec check catches arbitrary forbidden-element conflict (not hard-coded)
+if [ -x "$SPEC_GATE" ]; then
+  S8="$T/spec8"; setup_spec_repo "$S8"
+  cat > "$S8/docs/specs/SPEC__ca-wp-to-django--module--410-pages.md" <<'EOF'
+# SPEC: Module -- 410 Pages
+
+## Acceptance Criteria
+
+- **`I98-AC1`**: Given any page, When its HTML is read, Then it MUST hold no `iframe` element. Planted fault: an iframe is added. Prior proof: none.
+EOF
+  cat > "$S8/docs/specs/SPEC__ca-wp-to-django--module--430-widget.md" <<'EOF'
+# SPEC: Module -- 430 Widget
+
+## Design
+
+The template embeds an `<iframe>` on every page.
+
+## Acceptance Criteria
+
+- **`I99-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S8" --spec docs/specs/SPEC__ca-wp-to-django--module--430-widget.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "I98-AC1"; then
+    ok "I49-AC8_general_cross_spec_check"
+  else
+    bad "I49-AC8_general_cross_spec_check" "expected rc!=0 naming I98-AC1, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC8_general_cross_spec_check" "check-specs.py missing"
+fi
+
+# I49-AC9: blind-first-reader.py runs a model in clean worktree, writes local file, and has no --post
+if [ -x "$BLIND_READER" ]; then
+  BREPO2="$T/brepo2"; mkdir -p "$BREPO2/docs/specs" "$BREPO2/docs/evidence" "$BREPO2/backend"
+  git -C "$BREPO2" init -q
+  git -C "$BREPO2" config user.email "test@example.com"
+  git -C "$BREPO2" config user.name "Test"
+  cat > "$BREPO2/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md" <<'EOF'
+# SPEC: Module -- 100
+
+## Acceptance Criteria
+
+- **`I19-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  echo "x = 1" > "$BREPO2/backend/app.py"
+  git -C "$BREPO2" add . && git -C "$BREPO2" commit -q -m "base"
+  git -C "$BREPO2" branch -M main
+  git -C "$BREPO2" checkout -q -b issue-10-work
+  echo "x = 2" > "$BREPO2/backend/app.py"
+  echo "SECRET" > "$BREPO2/docs/evidence/EVIDENCE__m100.md"
+  git -C "$BREPO2" add . && git -C "$BREPO2" commit -q -m "change"
+  echo "# Issue 10" > "$T/issue10b.md"
+  cat > "$T/mock-model.sh" <<'EOF'
+#!/usr/bin/env sh
+[ -f "ISSUE.md" ] && [ -f "DIFF.patch" ] && [ ! -e "docs/evidence/EVIDENCE__m100.md" ] || exit 2
+echo "MODEL FINDING: reviewed diff cleanly"
+EOF
+  chmod +x "$T/mock-model.sh"
+  BWS2="$T/bws2"; BREP2="$T/brep2.md"
+  python3 "$BLIND_READER" --repo "$BREPO2" --base main --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md --issue-file "$T/issue10b.md" --worktree-out "$BWS2" --out "$BREP2" --model-cmd "$T/mock-model.sh" >/dev/null 2>&1
+  rc_model=$?
+  python3 "$BLIND_READER" --repo "$BREPO2" --base main --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md --issue-file "$T/issue10b.md" --post >/dev/null 2>&1
+  rc_post=$?
+  if [ "$rc_model" -eq 0 ] && [ "$rc_post" -ne 0 ] && grep -qF "MODEL FINDING: reviewed diff cleanly" "$BREP2" 2>/dev/null; then
+    ok "I49-AC9_blind_reader_runs_model_and_no_post"
+  else
+    bad "I49-AC9_blind_reader_runs_model_and_no_post" "expected rc_model=0 with model finding and rc_post!=0, got rc_model=$rc_model rc_post=$rc_post"
+  fi
+else
+  bad "I49-AC9_blind_reader_runs_model_and_no_post" "blind-first-reader.py missing"
+fi
+
 print "trust-gates tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
