@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v6 | Updated: Sat Dec 12 2026 - 04:27 PM (MST)
+v7 | Updated: Sat Dec 12 2026 - 07:20 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -58,3 +58,12 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead's review rule: "The issue is not that the doc is too long. It's that it's not human consumable, so let's get it that way." A finding nobody can read is a finding nobody acts on, and code that links to its reason can be defended line by line.
 - **Proof:** the lead's first review was recorded by the Wispr Flow Notetaker from 12:18:58 PM to 12:34:46 PM (`docs/DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`). Two independent layouts were checked by script against the original: all 58 finding ids of the original document (the audit as it stands counts 57 findings that force a decision), all 290 run and claim references, and all 15 key numbers kept.
 - **Session point:** the record resumes after the offline review; see the process page.
+
+## D6. Personal Claude Settings Removed From The Repository
+
+- **Time:** Sat Dec 12 2026 - 07:20 PM (MST)
+- **What:** `.claude/settings.local.json`, which shipped with the challenge, is removed from the repository and added to `.gitignore`, so it cannot be committed again. The shared settings stay in `.claude/settings.json`.
+- **Why:** a `settings.local.json` holds one person's settings for one machine. This one exposed nothing secret, but it carried a local username and a folder path from someone's computer. The same file is where people keep personal tokens, emails, and allow-rules for their own scripts, so committing it is how those leak. The lead: "Even though, again, this did not expose anything, it could have."
+- **Proof:** `git log -- .claude/settings.local.json` shows it arrived in the first commit of the challenge; `git rm` and the `.gitignore` line are in the commit that closes issue #7.
+- **Session point:** issue #7, opened by the lead.
+
