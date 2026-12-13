@@ -1,0 +1,212 @@
+# SPEC: Module -- 410 Server-Rendered Pages
+
+**File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
+
+v2 | Sun Dec 13 2026 - 11:52 AM (MST)
+
+**Status:** Active
+**Type:** Module Spec
+**Created:** Dec 13 2026
+**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
+
+---
+
+## Summary
+
+The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the homepage, a brand at `/brand/<slug>/`, and a review at `/review/<slug>/`, at the same addresses WordPress used. The pages show the rating computed from the reviews, print every stored body through an allow-list so a stored script can never run, and use the class names of the SCSS tree. Each rule is checked as an element on a page.
+
+## Goals
+
+- **`A`**: `The Same Addresses` -- every brand and review answers at its WordPress permalink ([finding `AV`][f-av]).
+- **`B`**: `The Rating From The Reviews` -- a page shows the same average and count the API returns, from the same code ([spec 000, row `1.1`][s000-1]).
+- **`C`**: `Nothing Stored Can Run` -- a body is HTML someone else wrote. It is cleaned every time it is printed, on all three places a body appears ([finding `BE`][f-be]).
+- **`D`**: `One Stylesheet` -- the pages are styled only through the classes of [module spec 400][s400-map], with no inline style.
+
+## Non-Goals
+
+- **`A`**: `The Other WordPress Pages` -- the brand and review archives, the industry and author routes, and the About and Contact pages are not carried ([spec 000, Non-Goals, item `D`][s000-nongoals], [finding `AU`][f-au]).
+- **`B`**: `The Brand List Component` -- module `420`. This module leaves no empty placeholder for it.
+- **`C`**: `Redirects For Renamed Slugs` -- module `220` records them and serves them ([spec 000, row `3.7`][s000-3]).
+- **`D`**: `Editing` -- these pages have no form and write nothing.
+- **`E`**: `A New Look` -- the pages look as the reference stylesheet draws them. Changing that is the Designer's work.
+
+## Decisions
+
+| Decision | Value |
+|----------|-------|
+| `410.1` Where the code lives | In the app `backend/catalog/`: the page views, the templates, one template filter module, and one module that cleans HTML. Reason: [spec 000, row `0.3`][s000-0]. |
+| `410.2` The addresses | `/`, `/brand/<slug>/`, and `/review/<slug>/`, and no other page. An unknown slug answers `404` on a page that still carries the site header. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av]. |
+| `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase address, the way a missing trailing slash already is. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
+| `410.4` The rating on a page | The average and the count come from the same query code the endpoint uses, rounded the same way. Full stars are the average rounded down, as the old theme drew them. A brand with no reviews shows five empty stars and the words "Not yet rated". Reason: [finding `A`][f-a], [finding `X`][f-x], [module spec 200, decisions][s200-decisions]. |
+| `410.5` The homepage | The hero; then Featured Brands, the six best by average with unrated brands last and ties broken by id; then Recent Reviews, the six newest. A brand card shows its industry, name, stars, headquarters, and short description. A review card shows its brand, title, stars, the first 24 words of its plain text, and its byline. The 24 words are cut by the snippet function of module spec 210 (its decision `210.5`), so a cut text ends in `…` here exactly as it does in the API. Reason: [spec 000, row `1.2`][s000-1], [finding `AS`][f-as], [D27][d27]. |
+| `410.6` The brand page | The industry, name, stars, and review count; headquarters, founding year, and website; the body; then the brand's reviews, newest first, 20 to a page, with `?page=`. The count comes from a count query, never from the length of the list on the page. A page past the end answers `404`. Reason: [spec 000, row `1.13`][s000-1], [finding `AT`][f-at]. |
+| `410.7` The review page | A link back to the brand, the title, stars, the byline with the date, and the body. The old line "Posted by" is dropped: it printed the author's display name, which the byline already shows. Reason: [spec 000, row `1.5`][s000-1], [finding `C`][f-c]. |
+| `410.8` Bodies are cleaned when printed | A body passes through the `nh3` library with an allow-list: the tags `p`, `br`, `strong`, `em`, `b`, `i`, `ul`, `ol`, `li`, `blockquote`, and `a`; on `a` only `href`, with the schemes `http`, `https`, and `mailto`. Everything else is removed, and a `script` or `style` element is removed with its contents. One template filter does this, and it is the only place in the templates where text is marked safe. Reason: [spec 000, row `1.9`][s000-1], [finding `I`][f-i], [finding `BE`][f-be]. |
+| `410.9` Everything else is escaped once | Titles, names, locations, and descriptions are printed through the template engine's own escaping and are never marked safe. Reason: [finding `I`][f-i]. |
+| `410.10` The website link | Shown only when the stored address starts with `http://` or `https://`. It shows the host name, opens in a new tab, and carries `rel="nofollow noopener noreferrer"`. Reason: [finding `BE`][f-be]. |
+| `410.11` The head | One `h1` on every page; the site name in the header is not a heading. On a brand page the title and the meta description come from the stored SEO fields when they are set. Reason: [finding `AU`][f-au], [finding `AW`][f-aw]. |
+| `410.12` Class names | Every class in the markup is one from the Class Map of module spec 400, and no element has a `style` attribute. Reason: [D22][d22], [finding `AZ`][f-az]. |
+| `410.13` Serving the stylesheet | The `web` image compiles the SCSS in a build stage and collects it while the image is built. WhiteNoise serves it from the app, under a file name that carries a hash of its contents. Reason: [finding `BB`][f-bb], [finding `AR`][f-ar]. |
+| `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Module `420` adds a Brands link when it adds the page at `/brand/`. Reason: [finding `AU`][f-au], [D26][d26]. |
+| `410.15` Dates | Shown in UTC as `May 19, 2026`, inside a `time` element that also carries the full timestamp. Reason: [finding `F`][f-f]. |
+| `410.16` New packages | `nh3` and `whitenoise==6.12.0` are added to `backend/requirements.txt`, with what they bring in. Reason: [spec 000, row `0.2`][s000-0]. |
+| `410.17` The site name | One setting, read from `SITE_NAME`, with the default `Brand Reviews Challenge`, the old site's title. Reason: [finding `AU`][f-au]. |
+
+## Design
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are to be interpreted as described in RFC 2119.
+
+### Every Page
+
+- **`A`**: `The Frame` -- `html` with `lang="en"`, a viewport meta tag, one stylesheet link, then `header.site-header`, `main`, and `footer.site-footer`.
+- **`B`**: `The Header` -- the site name as a link to `/` in `.site-header__title`, which MUST NOT be a heading, and `nav.site-nav` with the label Primary.
+- **`C`**: `Stars` -- `.stars` with an `aria-label` of the form `Rating: 3.9 out of 5`, one `.stars__star--full` for each whole point of the average, `.stars__star--empty` for the rest up to five, and, where the page shows the number, `.stars__value` with one decimal. For a brand with no reviews the label and the text are `Not yet rated` and all five stars are empty.
+- **`D`**: `A Byline` -- the reviewer name, then a comma and the location only when a location is stored.
+
+### The Homepage
+
+- **`A`**: `Hero` -- `.hero` with the `h1` "Honest reviews of consumer brands" in `.hero__title` and one sentence in `.hero__lead`.
+- **`B`**: `Featured Brands` -- a `.section` titled "Featured Brands" holding a `.card-grid` of at most six `article.card` elements. Each has a `.badge` with the industry name, a `.card__title` linking to the brand page, `.stars` with the value, `.card__meta` with the headquarters, and `.card__excerpt` with the short description.
+- **`C`**: `Recent Reviews` -- a `.section` titled "Recent Reviews" holding a `.card-grid` of at most six `article.card` elements. Each has a `.card__meta` linking to the brand page, a `.card__title` linking to the review page, `.stars` without the value, `.card__excerpt` with the first 24 words of the plain text, and a `.card__meta` byline.
+
+### The Brand Page
+
+- **`A`**: `Top` -- `.brand-hero` with the `.badge`, the name as the `h1` in `.brand-hero__title`, `.stars` with the value, the count as `(12 reviews)` or `(1 review)`, and `.brand-hero__meta` with headquarters, founding year, and website, each shown only when stored.
+- **`B`**: `Body` -- `.brand-body__content` with the cleaned body.
+- **`C`**: `Reviews` -- `.reviews-section` titled "Customer Reviews". Each review is an `article.review-item` with its title linking to the review page, `.stars` without the value, a `.review-item__byline` with the byline and the date, and `.review-item__body` with the cleaned body. With no reviews it shows the sentence "No reviews yet." With more than 20 it shows a `.pagination`.
+
+### The Review Page
+
+- **`A`**: `Top` -- `.review-hero` with `.review-hero__brand-link` linking to the brand page, the title as the `h1` in `.review-hero__title`, `.stars` with the value, and the byline with the date.
+- **`B`**: `Body` -- `.brand-body__content` with the cleaned body.
+
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| Cleaning a body (decision `410.8`) | `nh3` with the allow-list | print `body_text`, the plain text, with no HTML at all | `nh3` cannot be confirmed or has no ready-built wheel for the pinned image |
+| Serving the stylesheet (decision `410.13`) | WhiteNoise, with a hash in the file name | WhiteNoise with the plain file name | collecting the files fails on the hashed names |
+| Compiling the stylesheet for the `web` image (decision `410.13`) | a build stage inside the `web` image | the image copies `frontend/dist/main.css`, compiled first with module 400's command | the build stage cannot reach `frontend/` from the repository-root context |
+| A slug with a capital letter (decision `410.3`) | a `301` to the lowercase address | answer `200` on the lowercase match, as WordPress did | the redirect collides with the redirects module `220` records |
+
+With Option B for cleaning, `I30-AC14` to `I30-AC16` still hold: no `script` element can appear where no HTML is printed, and the text they look for is printed in a plain paragraph. `I30-AC17` holds in part: no hostile attribute or address can appear, and the link it expects to be kept is lost with every other link. The evidence file says so if Option B is taken.
+
+### What Waits On Module 220
+
+Nothing here is blocked by the import. The tests plant their own rows, as module 200's do. Three things on a page come from what module `220` writes, and its spec has to keep them true:
+
+- **`A`**: `Plain Text` -- `body_text` is the body with the tags removed; the review card's 24 words are cut from it.
+- **`B`**: `Short Description` -- filled once at first import; the brand card prints it as stored.
+- **`C`**: `Old Addresses` -- a renamed slug is redirected by module `220`, not here.
+
+### Files
+
+```txt
+backend/
+  requirements.txt                 nh3 and whitenoise added, with what they bring in
+  Dockerfile                       a build stage compiles frontend/scss; collectstatic runs at build
+  Dockerfile.dockerignore          frontend/ and the new catalog files let into the build context
+  config/settings.py               staticfiles, WhiteNoise, templates, SITE_NAME
+  config/urls.py                   three routes added
+  catalog/
+    page_views.py
+    clean_html.py                  the allow-list, in one place
+    templatetags/catalog_pages.py  the one filter that marks a cleaned body safe; the stars
+    templates/catalog/base.html  home.html  brand.html  review.html  not_found.html
+  tests/acceptance/test_i30_module_410.py
+README.md                          one section added: the pages
+docs/evidence/                     the evidence file for this module's build
+```
+
+### Rules For The Build
+
+The eight rules of [module spec 100][s100-rules] and the five added by [module spec 200][s200-rules] hold here. These are added.
+
+- **`A`**: `Pages Are Read As Markup` -- a test fetches a page over HTTP and reads its HTML with the standard library's parser. It MUST NOT import a template or a view.
+- **`B`**: `One Place Marks Text Safe` -- outside the one filter of decision `410.8`, no template and no view MAY mark text safe. The build shows this with a search of the source, pasted into the evidence file.
+- **`C`**: `Versions Confirmed` -- `whitenoise` 6.12.0 was read at that version. The `nh3` version MUST be confirmed before it is pinned; a version that cannot be confirmed is a stop.
+- **`D`**: `Earlier Modules Stay Green` -- the sealed tests of modules 100 and 200 MUST still pass, unchanged.
+
+## Acceptance Criteria
+
+Each Given starts from an empty catalog and plants its rows as module spec 200 describes. "Rated N" means the brand's reviews average N.
+
+- **`I30-AC1`**: Given one brand with one review, When `/` is read, Then the status is `200` and the page has exactly one `h1`, with the text "Honest reviews of consumer brands". Planted fault: the site name in the header is also an `h1`. Prior proof: finding `AU` (run 1 N27 to N32; run 7 S21).
+- **`I30-AC2`**: Given a brand whose stored `wp_average_rating` is 4.9 and which is rated 3.0, and a brand whose stored value is 3.1 and which is rated 4.0, When `/` is read, Then the brand rated 4.0 is the first card of Featured Brands. Planted fault: the cards are sorted by the stored `wp_average_rating`. Prior proof: finding `AS` (run 5 F21, F22; run 7 S22, S23).
+- **`I30-AC3`**: Given brands rated 4.0 and 3.0 and one brand with no reviews, When `/` is read, Then Featured Brands holds three cards and the unrated brand is the last. Planted fault: only brands that have reviews are selected. Prior proof: finding `AS` (run 5 F21, F22; run 7 S22, S23).
+- **`I30-AC4`**: Given seven brands, When `/` is read, Then Featured Brands holds six cards. Planted fault: the limit of six is left out. Prior proof: finding `AS` (run 5 F21, F22; run 7 S22, S23).
+- **`I30-AC5`**: Given seven reviews with seven different dates, loaded from the newest to the oldest, When `/` is read, Then Recent Reviews holds the six newest, newest first, and each card links to its review page and to its brand page. Planted fault: the reviews are sorted by id. Prior proof: Not Required item `J` (run 4 F42; run 7 S04).
+- **`I30-AC6`**: Given a review whose plain text is 30 words and whose HTML wraps them in `p` and `strong` tags, When `/` is read, Then its card excerpt holds the first 24 words and no `<` character. Planted fault: the excerpt is cut from `body_html`. Prior proof: finding `AC` (run 4 F57; run 5 F08; run 6 F30 in part; run 7 S28).
+- **`I30-AC7`**: Given a brand named "Acme Insurance Co." with the slug `acme-insurance`, When `/brand/acme-insurance/` is read, Then the status is `200` and the `h1` is "Acme Insurance Co.". Planted fault: the route is `/brands/<slug>/`. Prior proof: finding `AV` (run 4 F22; run 5 F14, F44; run 6 F12, F31; run 7 S29).
+- **`I30-AC8`**: Given a brand whose stored `wp_average_rating` is 4.2 and whose twelve reviews add up to 47, When its page is read, Then the stars value is `3.9`, the stars label is `Rating: 3.9 out of 5`, and the count reads `(12 reviews)`. Planted fault: the page shows the stored `wp_average_rating`. Prior proof: finding `A` (run 1 N01; run 4 F11; run 5 F19; run 6 F02; run 7 S01, S02).
+- **`I30-AC9`**: Given a brand whose four reviews are rated 5, 5, 5, and 4, When its page is read, Then the stars value is `4.8` and there are four full stars and one empty star. Planted fault: the full stars are counted from the rounded value, which gives five. Prior proof: Not Required item `J` (run 4 F42; run 7 S04).
+- **`I30-AC10`**: Given a brand with no reviews, When its page is read, Then the status is `200`, the stars show five empty stars and the text "Not yet rated", the count reads `(0 reviews)`, and the reviews section holds "No reviews yet." Planted fault: a missing average is shown as `0.0`. Prior proof: finding `X` (run 4 F53; run 5 F41; run 6 F29; run 7 D24; run 9 B03).
+- **`I30-AC11`**: Given a brand with 25 reviews, When its page is read, Then the count reads `(25 reviews)`, the page holds 20 review items, and a pagination block is shown. Planted fault: the count is the length of the list on the page. Prior proof: finding `AT` (run 1 N25; run 4 F19; run 5 F20; run 7 S24, S31).
+- **`I30-AC12`**: Given the same brand, When its page is read with `?page=3`, Then the status is `404`. Planted fault: a page past the end answers `200` with no reviews. Prior proof: finding `AT` (run 1 N25; run 4 F19; run 5 F20; run 7 S24, S31).
+- **`I30-AC13`**: Given a brand with three reviews dated on three different days, loaded from the oldest to the newest, When its page is read, Then the review items appear newest first. Planted fault: the reviews are listed by id. Prior proof: none.
+- **`I30-AC14`**: Given a brand whose body is `<p>Good</p><script>alert(1)</script>`, When its page is read, Then the brand body holds a `p` with "Good" and the page holds no `script` element and no text `alert(1)`. Planted fault: the brand body is printed with the template's `safe` filter. Prior proof: finding `BE` (run 1 N15; run 4 F41; run 7 S19, S20).
+- **`I30-AC15`**: Given a review with that same body, When its brand's page is read, Then the review item's body holds the `p` and the page holds no `script` element. Planted fault: the review body in the brand page's list is printed with `safe`. Prior proof: finding `BE` (run 1 N15; run 4 F41; run 7 S19, S20).
+- **`I30-AC16`**: Given the same review, When its own page is read, Then the body holds the `p` and the page holds no `script` element. Planted fault: the review page prints the body with `safe`, as the old site's review page did. Prior proof: finding `BE` (run 1 N15; run 4 F41; run 7 S19, S20).
+- **`I30-AC17`**: Given a review whose body is `<p onclick="x()">Hi <a href="javascript:x()">one</a> <a href="https://example.com/">two</a></p>`, When its page is read, Then no element has an `onclick` attribute, no `href` starts with `javascript:`, and the link to `https://example.com/` is kept. Planted fault: the cleaner allows every attribute. Prior proof: finding `I` (run 1 N14; run 4 F39 to F41; run 5 F07; run 6 F08, F11; run 7 S12).
+- **`I30-AC18`**: Given a review whose title is `Tom & "Jerry" <b>`, When its page is read as raw text, Then the `h1` holds `Tom &amp; &quot;Jerry&quot; &lt;b&gt;` and the page holds no `&amp;amp;` and no `b` element. Planted fault: the title is marked safe. Prior proof: finding `I` (run 1 N14; run 4 F39 to F41; run 5 F07; run 6 F08, F11; run 7 S12).
+- **`I30-AC19`**: Given one brand whose website is `javascript:alert(1)` and one whose website is `https://acme.example.com/about`, When each page is read, Then the first shows no website link and the second shows a link whose text is `acme.example.com` and whose `rel` holds `noopener`. Planted fault: the link is printed for any stored address. Prior proof: none.
+- **`I30-AC20`**: Given a review whose slug is 51 characters long, When `/review/<that slug>/` is read, Then the status is `200`, the `h1` is the review's title, and the brand link points to its brand's page. Planted fault: the route is `/reviews/<slug>/`. Prior proof: finding `D` (run 1 N03; run 4 F20; run 5 F17; run 6 F10; run 7 D05).
+- **`I30-AC21`**: Given a brand with the slug `acme-insurance`, When `/brand/Acme-Insurance/` is read without following redirects, Then the status is `301` and `Location` ends in `/brand/acme-insurance/`. Planted fault: the slug is matched exactly, so the answer is `404`. Prior proof: finding `Q` (run 4 F22, F23; run 6 F10, F42).
+- **`I30-AC22`**: Given an empty catalog, When `/brand/no-such-brand/` is read, Then the status is `404`, the page holds the site header, and the page does not hold the text `DEBUG = True`. Planted fault: a missing brand is not handled and the answer is `500`. Prior proof: none.
+- **`I30-AC23`**: Given a brand named "Acme Insurance Co." whose `seo_title` is "Acme Insurance Reviews" and whose `seo_description` is "Read 12 reviews.", When its page is read, Then the `title` element holds "Acme Insurance Reviews" and the meta description holds "Read 12 reviews.". Planted fault: the title is always the brand's name. Prior proof: finding `AW` (run 1 N22; run 4 F18; run 5 F27).
+- **`I30-AC24`**: Given the homepage, When the address in its stylesheet link is fetched, Then the status is `200`, the content type is `text/css`, and the body holds `.site-header`. Planted fault: WhiteNoise is left out, so the app serves no static file. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
+- **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one in the New class column of module spec 400's Class Map, and no `style` attribute exists. Planted fault: the brand grid uses the old class `grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
+- **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
+
+## Not Proven
+
+- **`A`**: `How The Pages Look` -- the criteria read markup. Nothing here renders a page and looks at it.
+- **`B`**: `Queries Per Page` -- that the homepage does not run one query per card cannot be seen from outside. The build shows the SQL for one request of each page in the evidence file.
+- **`C`**: `The Allow-List Against Every Attack` -- two hostile bodies are tested. The protection rests on `nh3` and its allow-list, not on these two cases.
+- **`D`**: `Real Data` -- every criterion runs on planted rows. That the imported WordPress rows draw correctly is shown when module `220` has run, by reading the 65 permalinks the audit lists ([finding `AV`][f-av]).
+- **`E`**: `Caching` -- the stylesheet's hashed file name is served; its cache headers are not held by a criterion.
+- **`F`**: `Accessibility Beyond Structure` -- one `h1`, landmarks, and a star label are checked. Contrast and keyboard order are not.
+
+## Alternatives Considered
+
+- **`A`**: `Clean Bodies Once, At Import` -- rejected: a stored clean copy is only as good as the allow-list on the day it ran, and a row written by any other path would skip it. Cleaning at print time covers every row.
+- **`B`**: `Answer A Capital-Letter Slug With 200` -- what WordPress did. Rejected: two addresses for one page; a redirect keeps old links working and leaves one address.
+- **`C`**: `Show Every Review On The Brand Page` -- rejected: the old site capped the list at 100 and showed the cap as the count ([finding `AT`][f-at]). Twenty to a page with a true count has no cap to get wrong.
+- **`D`**: `Keep "Posted by"` -- rejected under decision `410.7`.
+- **`E`**: `Let The App Server Serve Files Itself, Or Add A Web Server` -- the first does not work ([finding `BB`][f-bb]); the second is one more container for one stylesheet.
+
+## Change Log
+
+| Date | Version | Change |
+|------|---------|--------|
+| Dec 13 2026 | v1 | Initial draft: three pages, seventeen decisions, twenty-six criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
+
+[s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
+[s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
+[s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
+[s000-nongoals]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#non-goals
+[s100-rules]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#rules-for-the-build
+[s200-decisions]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
+[s200-rules]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#rules-for-the-build
+[s400-map]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+[f-a]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-a
+[f-c]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-c
+[f-f]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-f
+[f-i]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-i
+[f-q]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-q
+[f-x]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-x
+[f-ar]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ar
+[f-as]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-as
+[f-at]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-at
+[f-au]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-au
+[f-av]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-av
+[f-aw]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-aw
+[f-az]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az
+[f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+[f-be]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-be
+[d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
+[d27]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d27-one-function-cuts-text-to-words
+[d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
