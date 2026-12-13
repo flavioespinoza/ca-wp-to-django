@@ -388,5 +388,196 @@ else
   bad "I52-AC5_method_missed" "check-docstrings.py missing"
 fi
 
+# I49-AC1 to I49-AC7: check-specs.py and blind-first-reader.py (issue #49)
+SPEC_GATE="$HERE/check-specs.py"
+BLIND_READER="$HERE/blind-first-reader.py"
+setup_spec_repo() {
+  local d="$1"
+  mkdir -p "$d/docs/specs" "$d/docs/logs"
+  cat > "$d/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md" <<'EOF'
+# Audit
+
+## Findings
+
+| `BB` | **Destination Defaults** -- detail | shown | rule | run 5 F46 to F49; run 6 F25, F31 |
+EOF
+  cat > "$d/docs/logs/LOG__ca-wp-to-django--decisions.md" <<'EOF'
+# Decisions
+
+## D1. First Decision
+- **What:** one rule.
+- **Proof:** [issue #1](https://github.com/flavioespinoza/ca-wp-to-django/issues/1).
+EOF
+}
+
+# I49-AC1: missing Prior proof field in criterion
+if [ -x "$SPEC_GATE" ]; then
+  S1="$T/spec1"; setup_spec_repo "$S1"
+  cat > "$S1/docs/specs/SPEC__ca-wp-to-django--module--900-test.md" <<'EOF'
+# SPEC: Module -- 900 Test
+
+## Acceptance Criteria
+
+- **`I99-AC1`**: Given x, When y, Then z. Planted fault: fails.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S1" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "I99-AC1"; then
+    ok "I49-AC1_spec_missing_criterion_fields"
+  else
+    bad "I49-AC1_spec_missing_criterion_fields" "expected rc!=0 naming I99-AC1, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC1_spec_missing_criterion_fields" "check-specs.py missing"
+fi
+
+# I49-AC2: Prior proof id list not in audit
+if [ -x "$SPEC_GATE" ]; then
+  S2="$T/spec2"; setup_spec_repo "$S2"
+  cat > "$S2/docs/specs/SPEC__ca-wp-to-django--module--900-test.md" <<'EOF'
+# SPEC: Module -- 900 Test
+
+## Acceptance Criteria
+
+- **`I99-AC2`**: Given x, When y, Then z. Planted fault: fails. Prior proof: finding `BB` (run 99 Z99).
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S2" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "run 99 Z99"; then
+    ok "I49-AC2_spec_prior_proof_mismatch"
+  else
+    bad "I49-AC2_spec_prior_proof_mismatch" "expected rc!=0 naming run 99 Z99, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC2_spec_prior_proof_mismatch" "check-specs.py missing"
+fi
+
+# I49-AC3: broken link label or missing anchor
+if [ -x "$SPEC_GATE" ]; then
+  S3="$T/spec3"; setup_spec_repo "$S3"
+  cat > "$S3/docs/specs/SPEC__ca-wp-to-django--module--900-test.md" <<'EOF'
+# SPEC: Module -- 900 Test
+
+See [D1][d1] and [missing][no-def].
+
+[d1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#no-such-anchor
+
+## Acceptance Criteria
+
+- **`I99-AC3`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S3" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "no-def" && printf '%s' "$out" | grep -qF "no-such-anchor"; then
+    ok "I49-AC3_spec_broken_link_or_anchor"
+  else
+    bad "I49-AC3_spec_broken_link_or_anchor" "expected rc!=0 naming no-def and no-such-anchor, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC3_spec_broken_link_or_anchor" "check-specs.py missing"
+fi
+
+# I49-AC4: em dash in spec
+if [ -x "$SPEC_GATE" ]; then
+  S4="$T/spec4"; setup_spec_repo "$S4"
+  python3 -c 'import pathlib; p=pathlib.Path("'"$S4"'/docs/specs/SPEC__ca-wp-to-django--module--900-test.md"); p.write_text("# SPEC: Module -- 900 Test\n\nBad \u2014 dash.\n\n## Acceptance Criteria\n\n- **`I99-AC4`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.\n", encoding="utf-8")'
+  out=$(python3 "$SPEC_GATE" --root "$S4" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qiF "em dash"; then
+    ok "I49-AC4_spec_em_dash"
+  else
+    bad "I49-AC4_spec_em_dash" "expected rc!=0 naming em dash, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC4_spec_em_dash" "check-specs.py missing"
+fi
+
+# I49-AC5: unverified lead attribution
+if [ -x "$SPEC_GATE" ]; then
+  S5="$T/spec5"; setup_spec_repo "$S5"
+  cat > "$S5/docs/specs/SPEC__ca-wp-to-django--module--900-test.md" <<'EOF'
+# SPEC: Module -- 900 Test
+
+The lead said use HS256 instead of RS256.
+
+## Acceptance Criteria
+
+- **`I99-AC5`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S5" --spec docs/specs/SPEC__ca-wp-to-django--module--900-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qiF "lead"; then
+    ok "I49-AC5_spec_unverified_lead_quote"
+  else
+    bad "I49-AC5_spec_unverified_lead_quote" "expected rc!=0 naming unverified lead attribution, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC5_spec_unverified_lead_quote" "check-specs.py missing"
+fi
+
+# I49-AC6: cross-spec conflict with earlier sealed criterion
+if [ -x "$SPEC_GATE" ]; then
+  S6="$T/spec6"; setup_spec_repo "$S6"
+  cat > "$S6/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md" <<'EOF'
+# SPEC: Module -- 400 SCSS
+
+## Acceptance Criteria
+
+- **`I31-AC8`**: Given the compiled stylesheet, When its classes are listed, Then every class appears in the New class column of the Class Map, and no class outside it appears. Planted fault: extra class. Prior proof: none.
+EOF
+  cat > "$S6/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md" <<'EOF'
+# SPEC: Module -- 420 BrandList
+
+### Classes This Module Adds
+
+| Class | Partial |
+|-------|---------|
+| `.brand-list__controls` | `components/_brand-list` |
+
+## Acceptance Criteria
+
+- **`I29-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S6" --spec docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "I31-AC8"; then
+    ok "I49-AC6_cross_spec_conflict"
+  else
+    bad "I49-AC6_cross_spec_conflict" "expected rc!=0 naming I31-AC8 conflict, got rc=$rc ($out)"
+  fi
+else
+  bad "I49-AC6_cross_spec_conflict" "check-specs.py missing"
+fi
+
+# I49-AC7: blind-first-reader.py includes issue, spec, diff, excludes docs/evidence/
+if [ -x "$BLIND_READER" ]; then
+  BREPO="$T/brepo"; mkdir -p "$BREPO/docs/specs" "$BREPO/docs/evidence" "$BREPO/backend"
+  git -C "$BREPO" init -q
+  git -C "$BREPO" config user.email "test@example.com"
+  git -C "$BREPO" config user.name "Test"
+  cat > "$BREPO/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md" <<'EOF'
+# SPEC: Module -- 100
+
+## Acceptance Criteria
+
+- **`I19-AC1`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  echo "x = 1" > "$BREPO/backend/app.py"
+  git -C "$BREPO" add . && git -C "$BREPO" commit -q -m "base"
+  git -C "$BREPO" branch -M main
+  git -C "$BREPO" checkout -q -b issue-10-work
+  echo "x = 2" > "$BREPO/backend/app.py"
+  echo "SECRET EVIDENCE" > "$BREPO/docs/evidence/EVIDENCE__m100.md"
+  git -C "$BREPO" add . && git -C "$BREPO" commit -q -m "change"
+  echo "# Issue 10" > "$T/issue10.md"
+  BWS="$T/bws"; BREP="$T/brep.md"
+  python3 "$BLIND_READER" --repo "$BREPO" --base main --spec docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md --issue-file "$T/issue10.md" --worktree-out "$BWS" --out "$BREP" >/dev/null 2>&1
+  rc=$?
+  if [ "$rc" -eq 0 ] && [ -f "$BWS/ISSUE.md" ] && [ -f "$BWS/DIFF.patch" ] && \
+     [ -f "$BWS/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md" ] && \
+     [ ! -e "$BWS/docs/evidence/EVIDENCE__m100.md" ] && \
+     grep -qF "## Findings" "$BREP" 2>/dev/null; then
+    ok "I49-AC7_blind_first_reader_excludes_evidence"
+  else
+    bad "I49-AC7_blind_first_reader_excludes_evidence" "expected rc=0, ISSUE+SPEC+DIFF present, evidence excluded, Findings written (rc=$rc)"
+  fi
+else
+  bad "I49-AC7_blind_first_reader_excludes_evidence" "blind-first-reader.py missing"
+fi
+
 print "trust-gates tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
