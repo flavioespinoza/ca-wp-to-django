@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v2 | Sun Dec 13 2026 - 09:00 AM (MST)
+v3 | Sun Dec 13 2026 - 09:47 AM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -43,7 +43,7 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 | `0.4` Compose | The new services are added to the shipped `docker-compose.yml` and the shipped services are left as they are: `web` on port 8000 with its database `web-db`, and `auth` on port 8001 with its database `auth-db`. The app server listens on all interfaces, allowed hosts are set explicitly, and the PostgreSQL 18 volume is mounted at `/var/lib/postgresql`. The importer reaches MariaDB over the compose network. Lines are added to the shipped file; none is changed or removed. Reason: [D9][d9], [D15][d15], [finding `BA`][f-ba], [finding `BB`][f-bb], [finding `BC`][f-bc]. |
 | `0.5` Code conventions | A plain string method is used wherever it does the job of a regular expression. Front-end files are named in lowercase with dashes, and React hooks live in a `hooks/` folder. Reason: [D13][d13]. |
 | `0.6` Reasons in code | Every module, class, and function carries a doc comment that says what it does and why, with a `See:` line holding the full URL of the finding or log entry behind it. Reason: [D5][d5]. |
-| `0.7` Checks | Ruff lints and formats. pytest runs the tests, with pytest-django inside the two services. Reason: log entry pending. |
+| `0.7` Checks | Ruff lints and formats, as two commands that must both pass: `ruff check .` and `ruff format --check .`. pytest runs the tests, with pytest-django inside the two services. flake8 and black are not used; they come back only if Ruff misses something they would catch. Reason: [D18][d18]. |
 | `0.8` Time | `USE_TZ` is on and the time zone is UTC. WordPress `post_date_gmt` is read as UTC. Reason: [finding `F`][f-f]. |
 | `0.9` URLs | The site serves `/`, `/brand/<slug>/`, `/review/<slug>/`, `/api/brands/`, and `/api/brands/<slug>/`. `APPEND_SLASH` is on. A slug taken from a URL is lowercased before the lookup. Reason: [finding `AV`][f-av], [finding `Q`][f-q]. |
 
@@ -201,7 +201,7 @@ MariaDB (read-only connection) --> import_wordpress
 
 ## Unresolved Questions
 
-- **`A`**: `Rows With A Log Entry Pending` -- `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead agreed they are settled in the review of pull request #18, one decision log entry each; that pull request merged with the six rows unchanged, and the six entries are not yet written. My recommendation is that the lead confirms the six rows stand as written, and each then gets its entry. This spec stays `Draft` until they do.
+- **`A`**: `Rows With A Log Entry Pending` -- `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead is settling the pending rows one at a time on issue #23, and each gets a decision log entry when he does; row `0.7` is settled (D18). This spec stays `Draft` until the last of them is.
 
 ## Change Log
 
@@ -209,6 +209,7 @@ MariaDB (read-only connection) --> import_wordpress
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the eight decisions of `CHALLENGE.md` and the cross-cutting choices, each linked to its reason. |
 | Dec 13 2026 | v2 | Two of the three unresolved questions are answered by the lead and recorded: additions to `docker-compose.yml` and `README.md` only (D15, row `0.4`), and the derived rating is built and waits on the company's sign-off (D16, row `1.3`). The third stays open: six rows still wait for their decision log entries, so the status stays Draft. |
+| Dec 13 2026 | v3 | Row `0.7` is settled by the lead and links D18: two Ruff commands are the gate, and flake8 and black return only if Ruff misses something. Five rows still wait. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -283,4 +284,5 @@ MariaDB (read-only connection) --> import_wordpress
 [d13]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d13-two-code-conventions-for-this-repository
 [d14]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
 [d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off

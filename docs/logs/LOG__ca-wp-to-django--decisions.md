@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v9 | Updated: Sun Dec 13 2026 - 09:00 AM (MST)
+v10 | Updated: Sun Dec 13 2026 - 09:47 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -154,3 +154,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** gunicorn 27 opens a control socket by default, under the home folder of the user it runs as. The app runs as a user with no home folder, so the default cannot be created. Nothing in this build uses that socket, and it can change the worker count and shut the server down, so the smaller surface is the better one. The Blacksmith found this during the module 100 build and the Architect accepted it in review.
 - **Proof:** `backend/entrypoint.sh` holds the flag ([the file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/backend/entrypoint.sh)). Checked through Context7 at tag `27.0.1` of `benoitc/gunicorn` on Sun Dec 13 2026: `gunicorn/config.py` line 3371 defines `--no-control-socket`, line 3322 builds the default path under the home folder, and lines 3337 to 3338 describe the socket's commands as "adjusting worker count, and graceful reload/shutdown".
 - **Session point:** the Architect's review of the module 100 build, pull request #22.
+
+## D18. Ruff Is The Gate, pytest Runs The Tests
+
+- **Time:** Sun Dec 13 2026 - 09:45 AM (MST)
+- **What:** two Ruff commands are the lint and format gate, and both must pass: `ruff check .` and `ruff format --check .`. pytest runs the tests, with pytest-django inside the two Django services. flake8 and black are not used. They come back only if Ruff misses something they would catch.
+- **Why:** the lead, on row `0.7` of spec 000: "We are fine to go with your way." And: "Keep both commands as the gate. I would like to avoid complexity, but coverage is more important: if Ruff ever misses something flake8 and black would catch, we add them back." One tool does the work of three, so there is one configuration to read and one version to pin. It is also what ConsumerAffairs' newest public library does: it gates on the same two commands, and no `black` configuration appears in any of their repositories that were read.
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676213912), items l1, l4, and l5. Both commands already ran clean on the first build: [the module 100 evidence, Commands, item D](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records `ruff check .` printing `All checks passed!` and `ruff format --check .` printing `7 files already formatted`. [Sherlock's report](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/reports/REPORT__ca-wp-to-django--how-consumeraffairs-builds-with-django--sherlock--2026-12-12.md), item f1, records `ruff==0.11.0` with both commands as a `tox` environment in `django-eventlog-ca`, and item f3 records no `black` configuration. The versions pinned here are `ruff==0.17.7`, `pytest==9.2.0`, and `pytest-django==4.14.0`, in `backend/requirements-dev.txt`.
+- **Session point:** issue #23, the lead's answers on spec 000, row `0.7`. His question in item l2, how a proof Delta already holds is brought into this repository, is answered on that issue and is not settled by this entry.
