@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v4 | Sun Dec 13 2026 - 09:55 AM (MST)
+v5 | Sun Dec 13 2026 - 10:29 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -23,6 +23,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `000` | [`SPEC__ca-wp-to-django--architecture--000-canonical.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) | Canonical Architecture | Active |
 | `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
 | `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Active |
+| `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Draft |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -34,3 +35,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v2 | Added module spec `100`, Main App Skeleton. |
 | Dec 13 2026 | v3 | Module spec `100` is Active after its build merged. |
 | Dec 13 2026 | v4 | Spec `000` is Active: its last pending rows are settled. |
+| Dec 13 2026 | v5 | Added module spec `200`, Catalog Models And Brand List Endpoint. |
