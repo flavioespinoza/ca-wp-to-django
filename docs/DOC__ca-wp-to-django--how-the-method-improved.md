@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-method-improved.md`
 
-v1.0.0 | Sun Dec 13 2026 - 03:03 PM (MST)
+v1.1.0 | Sun Dec 13 2026 - 04:06 PM (MST)
 
 This page tells how the way of writing specs and building from them got stronger while this take-home was being built. It is the story of one day, Dec 13 2026. Every claim links to a commit, a pull request, or a decision log entry in this repository, or shows a command and what it printed. Where something is not yet proven, the last section says so.
 
@@ -94,7 +94,17 @@ budget ok: 8/12 tests, 14.65s/60.00s
 - **`A`**: `What The First Shows` -- all eight criteria of [module spec 100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#acceptance-criteria) have a full row in the evidence table, and no file under `backend/tests/acceptance` has changed since the red commit [`02bbd7f`](https://github.com/flavioespinoza/ca-wp-to-django/commit/02bbd7f). The seal held.
 - **`B`**: `What The Second Shows` -- 8 tests against a budget of 12, and the slowest green run on record, 14.65 seconds, against a budget of 60. The time was given to the gate by hand from [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands); the gate did not time a run here.
 
-For each build from module 200 on, the gates take the same inputs: the module's spec, its evidence file, its red commit, and its test folder. The order in which a build runs them is part of the build timeline, which is not yet written.
+For each build from module 200 on, the gates take the same inputs: the module's spec, its evidence file, its red commit, and its test folder. The order in which a build runs them is set in [the build timeline](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--build-timeline.md#what-every-build-must-pass), merged in pull request [#57](https://github.com/flavioespinoza/ca-wp-to-django/pull/57).
+
+## Two Directives: The Issue And Its Initial Prompt
+
+The spec method page says how a spec is written. Two more directive specs now say how the work around a spec is started. Both arrived in pull request [#60](https://github.com/flavioespinoza/ca-wp-to-django/pull/60), and the decision log entry behind them is [D37](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d37-two-directives-how-an-issue-is-written-and-the-initial-prompt-it-carries).
+
+- **`A`**: `How An Issue Is Written` -- [the issue-format directive](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--issue-format.md). Every change starts as an issue, lands on a branch named for it, and reaches `main` through a pull request. No change is too small for that, a misspelling included. When the lead asks for a small change without an issue, the agent says it needs one and stages the issue before touching a file. The directive also rules the title, the sections, and how people and agents are tagged.
+- **`B`**: `How An Initial Prompt Is Written` -- [the initial-prompt directive](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--initial-prompt.md). Every issue ends with a section named `Initial Prompt`, addressed to the agent who does the work. Its body opens with the words "Your task is" and holds four parts and nothing more: the task, tests first, the fences, and what to report.
+- **`C`**: `What Forced Them` -- the rule that work starts as an issue was already in force, and it left two gaps: an issue could be opened with no prompt for the agent who does the work, and a small change could be talked into skipping the issue ([D37](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d37-two-directives-how-an-issue-is-written-and-the-initial-prompt-it-carries)). A prompt kept in the issue sits on the public record beside the work it started.
+- **`D`**: `The Tag Rule Changed Twice Before It Merged` -- the first draft, commit [`d7fbc8f`](https://github.com/flavioespinoza/ca-wp-to-django/commit/d7fbc8f), told agents to write `@Flavio` in issues. On GitHub a bare `@` name notifies whichever account owns that login, and that login is not the lead's. Commit [`1394b4a`](https://github.com/flavioespinoza/ca-wp-to-django/commit/1394b4a) put the tag in backticks. Commit [`15a5436`](https://github.com/flavioespinoza/ca-wp-to-django/commit/15a5436) settled it as the lead decided: his real login, written bare, so the tag reaches him and no one else. Agent names stay in backticks. Each step is a row in the directive's own change log.
+- **`E`**: `The Standing Rule Points To Them` -- item `K` of `.claude/CLAUDE.md`, the rule loaded into every session in this repository, now names both directives: commit [`559cb98`](https://github.com/flavioespinoza/ca-wp-to-django/commit/559cb98).
 
 ## Where The Gates Came From
 
@@ -106,3 +116,4 @@ The four gates came out of a discussion the lead had with a colleague and friend
 - **`B`**: `Two Gates Not Yet Used Here` -- the blind reviewer and the retry gate pass their own tests in this repository. Neither has yet been used on a build here.
 - **`C`**: `Eleven Estimates` -- only module 100's run time is measured. The other eleven budgets are estimates, marked as estimates in each spec and in [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget), to be tuned after each build.
 - **`D`**: `Reading, Not A Gate` -- checking a new spec against the criteria of earlier specs was done by reading. It is not yet a rule on the method page, and no script does it.
+- **`E`**: `No Module Issue Carries Its Prompt Yet` -- as this version is written, 0 of the 11 module issues end with an `Initial Prompt` section. Each gains one before its build starts.
