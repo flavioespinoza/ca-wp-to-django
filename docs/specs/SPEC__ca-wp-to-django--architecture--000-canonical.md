@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v2 | Sun Dec 13 2026 - 09:00 AM (MST)
+v5 | Sun Dec 13 2026 - 09:55 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Architecture Spec
 **Created:** Dec 13 2026
 **Governs:** every module spec in `docs/specs/`
@@ -31,7 +31,7 @@ This spec holds every architecture decision `CHALLENGE.md` asks for: the eight d
 
 ## Decisions
 
-A row marked "log entry pending" has no audit finding behind it. It is a proposal until the lead settles it in review, and it then gets a decision log entry (see Unresolved Questions).
+Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`. The lead settled each one in review, and each links its decision log entry (D18 to D23).
 
 ### 0. Across The Whole Build
 
@@ -43,7 +43,7 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 | `0.4` Compose | The new services are added to the shipped `docker-compose.yml` and the shipped services are left as they are: `web` on port 8000 with its database `web-db`, and `auth` on port 8001 with its database `auth-db`. The app server listens on all interfaces, allowed hosts are set explicitly, and the PostgreSQL 18 volume is mounted at `/var/lib/postgresql`. The importer reaches MariaDB over the compose network. Lines are added to the shipped file; none is changed or removed. Reason: [D9][d9], [D15][d15], [finding `BA`][f-ba], [finding `BB`][f-bb], [finding `BC`][f-bc]. |
 | `0.5` Code conventions | A plain string method is used wherever it does the job of a regular expression. Front-end files are named in lowercase with dashes, and React hooks live in a `hooks/` folder. Reason: [D13][d13]. |
 | `0.6` Reasons in code | Every module, class, and function carries a doc comment that says what it does and why, with a `See:` line holding the full URL of the finding or log entry behind it. Reason: [D5][d5]. |
-| `0.7` Checks | Ruff lints and formats. pytest runs the tests, with pytest-django inside the two services. Reason: log entry pending. |
+| `0.7` Checks | Ruff lints and formats, as two commands that must both pass: `ruff check .` and `ruff format --check .`. pytest runs the tests, with pytest-django inside the two services. flake8 and black are not used; they come back only if Ruff misses something they would catch. Reason: [D18][d18]. |
 | `0.8` Time | `USE_TZ` is on and the time zone is UTC. WordPress `post_date_gmt` is read as UTC. Reason: [finding `F`][f-f]. |
 | `0.9` URLs | The site serves `/`, `/brand/<slug>/`, `/review/<slug>/`, `/api/brands/`, and `/api/brands/<slug>/`. `APPEND_SLASH` is on. A slug taken from a URL is lowercased before the lookup. Reason: [finding `AV`][f-av], [finding `Q`][f-q]. |
 
@@ -107,12 +107,12 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 
 | Decision | Value |
 |----------|-------|
-| `5.1` Where state lives | In the URL query string: `industry`, `ordering`, and `page`, the same names the API takes. The URL is the single source; a filter or sort change writes the URL and resets `page`. The component keeps only the state of the request in memory. Reason: [D12][d12]; log entry pending for the choice. |
-| `5.2` Fetching | One hook, `hooks/use-brand-list.ts`, calls the endpoint, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. No state library and no data library for one endpoint. Reason: log entry pending. |
+| `5.1` Where state lives | In the URL query string: `industry`, `ordering`, and `page`, the same names the API takes. The URL is the single source; a filter or sort change writes the URL and resets `page`. The component keeps only the state of the request in memory. Reason: [D19][d19], [D12][d12]. |
+| `5.2` Fetching | One hook, `hooks/use-brand-list.ts`, calls the endpoint, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. No state library and no data library for one endpoint. Reason: [D20][d20]. |
 | `5.3` Edges the endpoint forces | A `404` for a page past the end sends the component back to page 1. A null rating shows as not yet rated. A null top review shows no snippet. Reason: [finding `U`][f-u], [finding `X`][f-x]. |
-| `5.4` Language and mounting | TypeScript. The component is built to a static bundle and mounted on a page Django renders. Reason: log entry pending. |
-| `5.5` Styling | The component uses class names from the SCSS tree. One styling system serves the server-rendered pages and the component. Reason: log entry pending. |
-| `5.6` Accessibility | The results are a list of articles. Every control has a visible label. The result count is announced through a polite live region. Loading sets `aria-busy`. An error shows a message and a retry button. Everything works from the keyboard. Reason: log entry pending (`CHALLENGE.md` lines 67 to 69). |
+| `5.4` Language and mounting | TypeScript, for type checks against the API's data shape; it is this build's choice, and `CHALLENGE.md` names no language for the component. The component is built to a static bundle and mounted on a page Django renders. Reason: [D21][d21]. |
+| `5.5` Styling | The component uses class names from the SCSS tree. One styling system serves the server-rendered pages and the component. Reason: [D22][d22]. |
+| `5.6` Accessibility | The results are a list of articles. Every control has a visible label. The result count is announced through a polite live region. Loading sets `aria-busy`. An error shows a message and a retry button. Everything works from the keyboard. Reason: [D23][d23]. |
 
 ### 6. SCSS Architecture
 
@@ -199,16 +199,15 @@ MariaDB (read-only connection) --> import_wordpress
 - **`E`**: `A Hasher For WordPress Passwords` -- rejected: more security code to defend, for the benefit of carrying known seeded passwords across ([finding `AF`][f-af]).
 - **`F`**: `Import From REST Or The Dump` -- rejected under row `3.1`.
 
-## Unresolved Questions
-
-- **`A`**: `Rows With A Log Entry Pending` -- `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead agreed they are settled in the review of pull request #18, one decision log entry each; that pull request merged with the six rows unchanged, and the six entries are not yet written. My recommendation is that the lead confirms the six rows stand as written, and each then gets its entry. This spec stays `Draft` until they do.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the eight decisions of `CHALLENGE.md` and the cross-cutting choices, each linked to its reason. |
 | Dec 13 2026 | v2 | Two of the three unresolved questions are answered by the lead and recorded: additions to `docker-compose.yml` and `README.md` only (D15, row `0.4`), and the derived rating is built and waits on the company's sign-off (D16, row `1.3`). The third stays open: six rows still wait for their decision log entries, so the status stays Draft. |
+| Dec 13 2026 | v3 | Row `0.7` is settled by the lead and links D18: two Ruff commands are the gate, and flake8 and black return only if Ruff misses something. Five rows still wait. |
+| Dec 13 2026 | v4 | Row `5.1` is settled by the lead and links D19: the brand list keeps its state in the URL. Four rows still wait. |
+| Dec 13 2026 | v5 | Rows `5.2`, `5.4`, `5.5`, and `5.6` are settled by the lead and link D20 to D23. Row `5.4` now says TypeScript is this build's choice, not a requirement. No unresolved question remains, so the status is Active. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -283,4 +282,10 @@ MariaDB (read-only connection) --> import_wordpress
 [d13]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d13-two-code-conventions-for-this-repository
 [d14]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d20]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d20-the-brand-list-fetches-through-one-hook
+[d21]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d21-typescript-built-to-a-bundle-mounted-on-a-django-page
+[d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
+[d23]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d23-the-accessibility-floor-for-the-brand-list
+[d19]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url
+[d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
 [d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off

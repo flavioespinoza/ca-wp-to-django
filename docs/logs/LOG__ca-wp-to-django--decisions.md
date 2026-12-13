@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v9 | Updated: Sun Dec 13 2026 - 09:00 AM (MST)
+v12 | Updated: Sun Dec 13 2026 - 09:55 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -154,3 +154,51 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** gunicorn 27 opens a control socket by default, under the home folder of the user it runs as. The app runs as a user with no home folder, so the default cannot be created. Nothing in this build uses that socket, and it can change the worker count and shut the server down, so the smaller surface is the better one. The Blacksmith found this during the module 100 build and the Architect accepted it in review.
 - **Proof:** `backend/entrypoint.sh` holds the flag ([the file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/backend/entrypoint.sh)). Checked through Context7 at tag `27.0.1` of `benoitc/gunicorn` on Sun Dec 13 2026: `gunicorn/config.py` line 3371 defines `--no-control-socket`, line 3322 builds the default path under the home folder, and lines 3337 to 3338 describe the socket's commands as "adjusting worker count, and graceful reload/shutdown".
 - **Session point:** the Architect's review of the module 100 build, pull request #22.
+
+## D18. Ruff Is The Gate, pytest Runs The Tests
+
+- **Time:** Sun Dec 13 2026 - 09:45 AM (MST)
+- **What:** two Ruff commands are the lint and format gate, and both must pass: `ruff check .` and `ruff format --check .`. pytest runs the tests, with pytest-django inside the two Django services. flake8 and black are not used. They come back only if Ruff misses something they would catch.
+- **Why:** the lead, on row `0.7` of spec 000: "We are fine to go with your way." And: "Keep both commands as the gate. I would like to avoid complexity, but coverage is more important: if Ruff ever misses something flake8 and black would catch, we add them back." One tool does the work of three, so there is one configuration to read and one version to pin. It is also what ConsumerAffairs' newest public library does: it gates on the same two commands, and no `black` configuration appears in any of their repositories that were read.
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676213912), items l1, l4, and l5. Both commands already ran clean on the first build: [the module 100 evidence, Commands, item D](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records `ruff check .` printing `All checks passed!` and `ruff format --check .` printing `7 files already formatted`. [Sherlock's report](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/reports/REPORT__ca-wp-to-django--how-consumeraffairs-builds-with-django--sherlock--2026-12-12.md), item f1, records `ruff==0.11.0` with both commands as a `tox` environment in `django-eventlog-ca`, and item f3 records no `black` configuration. The versions pinned here are `ruff==0.17.7`, `pytest==9.2.0`, and `pytest-django==4.14.0`, in `backend/requirements-dev.txt`.
+- **Session point:** issue #23, the lead's answers on spec 000, row `0.7`. His question in item l2, how a proof Delta already holds is brought into this repository, is answered on that issue and is not settled by this entry.
+
+## D19. The Brand List Keeps Its State In The URL
+
+- **Time:** Sun Dec 13 2026 - 09:51 AM (MST)
+- **What:** the `<BrandList />` component keeps its filter, sort, and page in the URL query string, under the same names the API takes: `industry`, `ordering`, and `page`. The URL is the single source. A filter or sort change writes the URL and resets `page`. The component keeps in memory only the state of the request: loading, failed, or done.
+- **Why:** the lead: "Yes on row 5.1, URL state as written: the filter, sort, and page live in the address bar with the API's own names, a filter or sort change resets to page 1, and the component keeps only whether a request is loading, failed, or done. A reload, a shared link, and the Back button all keep the view." `CHALLENGE.md` line 108 asks where the state lives and how filter and sort state stays in step with the URL. With one source there is nothing to keep in step. Using the API's names means a caller reads, filters, and sorts with one vocabulary ([finding `AB`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ab)). Resetting the page matters because a page past the end answers `404` ([finding `U`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-u)), and a narrower filter can leave the old page number past the end.
+- **Proof:** [the lead's answer on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676302147). Not yet proven on this build: that a reload, a shared link, and the Back button keep the view. Each becomes an acceptance criterion with a planted fault in the component's module spec.
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.1`.
+
+## D20. The Brand List Fetches Through One Hook
+
+- **Time:** Sun Dec 13 2026 - 09:54 AM (MST)
+- **What:** one hook, `hooks/use-brand-list.ts`, calls `GET /api/brands/`, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. The component uses no state library and no data-fetching library.
+- **Why:** the lead: "yes on row 5.2, one fetch hook as written." `CHALLENGE.md` line 67 asks for loading, empty, and error states, and one hook that names all four states leaves no state unhandled. Cancelling matters because a visitor who changes a filter twice quickly would otherwise see the older answer land on top of the newer one. A data-fetching library earns its place with caching and shared requests across many consumers; this build has one endpoint and one consumer, so it would be a dependency to pin and defend for problems the component does not have. The trade-off: if a second consumer or a cache is ever needed, that library is the answer, and it gets its own entry here.
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item A. Not yet proven on this build: the four states and the cancelled request each become an acceptance criterion with a planted fault in the component's module spec.
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.2`.
+
+## D21. TypeScript, Built To A Bundle, Mounted On A Django Page
+
+- **Time:** Sun Dec 13 2026 - 09:54 AM (MST)
+- **What:** the `<BrandList />` component is written in TypeScript, built to a static bundle, and mounted on a page that Django renders.
+- **Why:** the lead: "yes on row 5.4, TypeScript mounted on a Django page." TypeScript is this build's choice, not a requirement: `CHALLENGE.md` names no language for the component (`grep -c -i typescript CHALLENGE.md` returns `0`). The reason is type checks against the API's data shape. A row from `GET /api/brands/` has two fields that can be null, the average rating and the top review ([finding `X`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-x), [spec 000, row `4.5`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract)), and its numbers are numbers, not strings ([finding `AC`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ac)). With the row typed once, the compiler refuses code that forgets a null. Mounting on a Django page keeps one site on one origin: the pages are server-rendered (`CHALLENGE.md` line 46), so the component needs no second server and no cross-origin setup. The trade-off is a build step, which the README has to explain once the component exists (`CHALLENGE.md` line 159 asks for it).
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item B. The build tool is not chosen here: the component's module spec names it after a check through Context7.
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.4`.
+
+## D22. The Component Uses The SCSS Tree's Class Names
+
+- **Time:** Sun Dec 13 2026 - 09:54 AM (MST)
+- **What:** the `<BrandList />` component is styled with class names from `frontend/scss/`. It uses no CSS-in-JS, no CSS modules, and no utility framework. One styling system serves the server-rendered pages and the component.
+- **Why:** the lead: "yes on row 5.5, SCSS class names as written." `CHALLENGE.md` line 71 leaves the styling choice open and asks that it be defended, and lines 73 to 79 already require an SCSS source tree. With one system, a brand card on a server-rendered page and a brand card in the component are styled by the same partial, and every color and length comes from one set of tokens; the old stylesheet shows what happens otherwise, with the same values hard-coded in many places ([finding `AY`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ay)). The trade-off is that class names are global, so the block, element, modifier naming of spec 000, row `6.4`, does the scoping ([finding `AZ`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az)).
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item C.
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.5`.
+
+## D23. The Accessibility Floor For The Brand List
+
+- **Time:** Sun Dec 13 2026 - 09:54 AM (MST)
+- **What:** the `<BrandList />` component meets this floor: the results are a list of articles; every control has a visible label; the result count is announced through a polite live region; loading sets `aria-busy`; an error shows a message and a retry button; everything works from the keyboard.
+- **Why:** the lead: "yes on row 5.6, accessibility as written." `CHALLENGE.md` line 68 asks for a component that is "Keyboard accessible; semantic markup; meets basic a11y expectations." Each item in the floor is a thing a test can find on the page, so "basic expectations" becomes a list that can pass or fail. It is a floor, not a ceiling: the Designer may go further inside it ([D12](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look)).
+- **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676351329), item D. Not yet proven on this build: each item becomes an acceptance criterion with a planted fault in the component's module spec. Color contrast is not in this floor; the audit measured the old theme at one width only (Not Required, item `L`).
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.6`.
