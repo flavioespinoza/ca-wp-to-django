@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v14 | Updated: Sun Dec 13 2026 - 11:41 AM (MST)
+v15 | Updated: Sun Dec 13 2026 - 11:52 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -218,3 +218,19 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead, reviewing pull request #38: "Moving forward on future specs, include a fallback Option B for any unverified tool or boundary choice so we have a second option ready if the first one does not work." And on D24: "I have had trouble with PostCSS in the past, so I am fine trying it here, but let us make sure we have a backup plan before we build". A second choice picked calmly before the build costs one table row; picked in the middle of a failing build it costs the build.
 - **Proof:** the lead's review comments on pull request #38: [on the decision log](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905462364) and [on module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/pull/38#discussion_r4905473769). The two fallbacks are in [module spec 400, Option B](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#option-b). Not yet proven: neither Option A nor Option B has run in this repository, and `css-tree` has not been read or pinned; the build confirms it before using it.
 - **Session point:** the review of pull request #38, the lead's inline comments on D24 and on module spec 400.
+
+## D26. The Brand List Lives At /brand/
+
+- **Time:** Sun Dec 13 2026 - 11:02 AM (MST)
+- **What:** the React `<BrandList />` component lives on a page at `/brand/`. Module `420` adds that page, spec 000 row `0.9` gains the address in the same pull request, and the navigation gains a Brands link then. Until module 420 is built, the pages of module `410` carry one navigation link, Home.
+- **Why:** the lead: "Yes: the React brand list lives at `/brand/`, the listing the old site had (`wp-content/mu-plugins/cpt.php` line 24). Module 420 adds the page, spec 000 row 0.9 gains it, and the navigation gains a Brands link." The old site listed its brands at that address, so links to it keep working, and the address sits one step above `/brand/<slug>/`, where a visitor would look for it. Spec 000 had listed no listing page, so the component had nowhere to be mounted.
+- **Proof:** [the lead's answer on issue #30](https://github.com/flavioespinoza/ca-wp-to-django/issues/30#issuecomment-7677398618). `wp-content/mu-plugins/cpt.php` line 24 reads `'has_archive'   => true,` under the post type whose rewrite slug, on line 25, is `brand`.
+- **Session point:** module spec 410, Unresolved Questions, item A.
+
+## D27. One Function Cuts Text To Words
+
+- **Time:** Sun Dec 13 2026 - 11:41 AM (MST)
+- **What:** every place that shows the start of a text cuts it with the one snippet function that module `210` defines: the top review snippet in the API, the review cards on the pages of module `410`, both at 24 words, and the short description the import fills, at 22. The cut ends in the one character `…` when words were left out.
+- **Why:** the lead: "yes: spec 410's review cards use the snippet function of spec 210 (decision 210.5), so every place cuts text to 24 words the same way". Two cuts written twice drift apart: one adds a space before the ending, the other does not, and the same review reads differently on a card and in the API.
+- **Proof:** [the lead's answers on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item A. Module spec 210, which defines the function in its decision `210.5`, is in pull request #40 as this is written. Not yet proven: the function does not exist yet; module 210's criteria `I37-AC15` and `I37-AC16` prove it when it is built.
+- **Session point:** module spec 210, Unresolved Questions, item A, and module spec 410, decision `410.5`.

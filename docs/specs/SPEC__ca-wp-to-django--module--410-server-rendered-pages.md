@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v1 | Sun Dec 13 2026 - 10:59 AM (MST)
+v2 | Sun Dec 13 2026 - 11:52 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
@@ -38,7 +38,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.2` The addresses | `/`, `/brand/<slug>/`, and `/review/<slug>/`, and no other page. An unknown slug answers `404` on a page that still carries the site header. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av]. |
 | `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase address, the way a missing trailing slash already is. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
 | `410.4` The rating on a page | The average and the count come from the same query code the endpoint uses, rounded the same way. Full stars are the average rounded down, as the old theme drew them. A brand with no reviews shows five empty stars and the words "Not yet rated". Reason: [finding `A`][f-a], [finding `X`][f-x], [module spec 200, decisions][s200-decisions]. |
-| `410.5` The homepage | The hero; then Featured Brands, the six best by average with unrated brands last and ties broken by id; then Recent Reviews, the six newest. A brand card shows its industry, name, stars, headquarters, and short description. A review card shows its brand, title, stars, the first 24 words of its plain text, and its byline. Reason: [spec 000, row `1.2`][s000-1], [finding `AS`][f-as]. |
+| `410.5` The homepage | The hero; then Featured Brands, the six best by average with unrated brands last and ties broken by id; then Recent Reviews, the six newest. A brand card shows its industry, name, stars, headquarters, and short description. A review card shows its brand, title, stars, the first 24 words of its plain text, and its byline. The 24 words are cut by the snippet function of module spec 210 (its decision `210.5`), so a cut text ends in `…` here exactly as it does in the API. Reason: [spec 000, row `1.2`][s000-1], [finding `AS`][f-as], [D27][d27]. |
 | `410.6` The brand page | The industry, name, stars, and review count; headquarters, founding year, and website; the body; then the brand's reviews, newest first, 20 to a page, with `?page=`. The count comes from a count query, never from the length of the list on the page. A page past the end answers `404`. Reason: [spec 000, row `1.13`][s000-1], [finding `AT`][f-at]. |
 | `410.7` The review page | A link back to the brand, the title, stars, the byline with the date, and the body. The old line "Posted by" is dropped: it printed the author's display name, which the byline already shows. Reason: [spec 000, row `1.5`][s000-1], [finding `C`][f-c]. |
 | `410.8` Bodies are cleaned when printed | A body passes through the `nh3` library with an allow-list: the tags `p`, `br`, `strong`, `em`, `b`, `i`, `ul`, `ol`, `li`, `blockquote`, and `a`; on `a` only `href`, with the schemes `http`, `https`, and `mailto`. Everything else is removed, and a `script` or `style` element is removed with its contents. One template filter does this, and it is the only place in the templates where text is marked safe. Reason: [spec 000, row `1.9`][s000-1], [finding `I`][f-i], [finding `BE`][f-be]. |
@@ -47,7 +47,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.11` The head | One `h1` on every page; the site name in the header is not a heading. On a brand page the title and the meta description come from the stored SEO fields when they are set. Reason: [finding `AU`][f-au], [finding `AW`][f-aw]. |
 | `410.12` Class names | Every class in the markup is one from the Class Map of module spec 400, and no element has a `style` attribute. Reason: [D22][d22], [finding `AZ`][f-az]. |
 | `410.13` Serving the stylesheet | The `web` image compiles the SCSS in a build stage and collects it while the image is built. WhiteNoise serves it from the app, under a file name that carries a hash of its contents. Reason: [finding `BB`][f-bb], [finding `AR`][f-ar]. |
-| `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Reason: [finding `AU`][f-au]. |
+| `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Module `420` adds a Brands link when it adds the page at `/brand/`. Reason: [finding `AU`][f-au], [D26][d26]. |
 | `410.15` Dates | Shown in UTC as `May 19, 2026`, inside a `time` element that also carries the full timestamp. Reason: [finding `F`][f-f]. |
 | `410.16` New packages | `nh3` and `whitenoise==6.12.0` are added to `backend/requirements.txt`, with what they bring in. Reason: [spec 000, row `0.2`][s000-0]. |
 | `410.17` The site name | One setting, read from `SITE_NAME`, with the default `Brand Reviews Challenge`, the old site's title. Reason: [finding `AU`][f-au]. |
@@ -79,6 +79,19 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 - **`A`**: `Top` -- `.review-hero` with `.review-hero__brand-link` linking to the brand page, the title as the `h1` in `.review-hero__title`, `.stars` with the value, and the byline with the date.
 - **`B`**: `Body` -- `.brand-body__content` with the cleaned body.
+
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| Cleaning a body (decision `410.8`) | `nh3` with the allow-list | print `body_text`, the plain text, with no HTML at all | `nh3` cannot be confirmed or has no ready-built wheel for the pinned image |
+| Serving the stylesheet (decision `410.13`) | WhiteNoise, with a hash in the file name | WhiteNoise with the plain file name | collecting the files fails on the hashed names |
+| Compiling the stylesheet for the `web` image (decision `410.13`) | a build stage inside the `web` image | the image copies `frontend/dist/main.css`, compiled first with module 400's command | the build stage cannot reach `frontend/` from the repository-root context |
+| A slug with a capital letter (decision `410.3`) | a `301` to the lowercase address | answer `200` on the lowercase match, as WordPress did | the redirect collides with the redirects module `220` records |
+
+With Option B for cleaning, `I30-AC14` to `I30-AC16` still hold: no `script` element can appear where no HTML is printed, and the text they look for is printed in a plain paragraph. `I30-AC17` holds in part: no hostile attribute or address can appear, and the link it expects to be kept is lost with every other link. The evidence file says so if Option B is taken.
 
 ### What Waits On Module 220
 
@@ -164,16 +177,12 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`D`**: `Keep "Posted by"` -- rejected under decision `410.7`.
 - **`E`**: `Let The App Server Serve Files Itself, Or Add A Web Server` -- the first does not work ([finding `BB`][f-bb]); the second is one more container for one stylesheet.
 
-## Unresolved Questions
-
-- **`A`**: `Where The Brand List Component Lives` -- spec 000, row `0.9`, lists no listing page, and the old site had one at `/brand/`. My recommendation is that module `420` adds `/brand/` as the page that holds `<BrandList />`, that row `0.9` gains it then, and that the navigation gains a Brands link at the same time. Until then the navigation has Home only.
-- **`B`**: `Merge Order` -- decision `410.12` and `I30-AC25` rest on the Class Map in module spec 400, which is in pull request #38 as this is written. My recommendation is to merge #38 first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: three pages, seventeen decisions, twenty-six criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -198,4 +207,6 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 [f-az]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az
 [f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
 [f-be]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-be
+[d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
+[d27]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d27-one-function-cuts-text-to-words
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
