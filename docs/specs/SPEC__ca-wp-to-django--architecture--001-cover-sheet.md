@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v14 | Sun Dec 13 2026 - 01:21 PM (MST)
+v15 | Sun Dec 13 2026 - 01:57 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -32,6 +32,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `330` | [`SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md) | Protected Write Endpoint | Active |
 | `400` | [`SPEC__ca-wp-to-django--module--400-scss-source-tree.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | SCSS Source Tree | Active |
 | `410` | [`SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | Server-Rendered Pages | Active |
+| `420` | [`SPEC__ca-wp-to-django--module--420-brandlist-component.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) | BrandList Component | Active |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -53,3 +54,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v12 | Added module spec `310`, Auth Service, Active. |
 | Dec 13 2026 | v13 | Added module spec `320`, Account Import, Active. |
 | Dec 13 2026 | v14 | Added module spec `330`, Protected Write Endpoint, Active. |
+| Dec 13 2026 | v15 | Added module spec `420`, BrandList Component, Active. |

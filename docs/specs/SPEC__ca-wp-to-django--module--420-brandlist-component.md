@@ -2,12 +2,12 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v1 | Sun Dec 13 2026 - 12:11 PM (MST)
+v2 | Sun Dec 13 2026 - 01:57 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
-**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--400-scss-source-tree.md`, `SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
+**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--210-top-review-snippet.md`, `SPEC__ca-wp-to-django--module--400-scss-source-tree.md`, `SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
 ---
 
@@ -44,12 +44,13 @@ The React `<BrandList />` component and the page it lives on, `/brand/`. `CHALLE
 | `420.8` The four states | Loading: the results region is marked busy and says "Loading brands". Empty: "No brands match these filters." and a Clear filters button. Error: "Could not load brands." and a Retry button. Ready: the list. Reason: [D20][d20], [D23][d23]. |
 | `420.9` The filter | A group of checkboxes, one for each industry, under the legend "Industry". More than one may be checked; a brand shows when its industry is any of them. The industries are written into the page by Django, so the component needs no second endpoint. Reason: [module spec 200, decisions][s200-decisions], [finding `AA`][f-aa]. |
 | `420.10` The sort | One labelled select, "Sort by", with four choices: Best rated, Lowest rated, Most reviews, Fewest reviews. Choosing one asks the API again; rows are never re-sorted in the browser. Reason: [finding `AB`][f-ab]. |
-| `420.11` A card | An `article` in a list item: the industry, the name linked to the brand's page, the stars and rating or "Not yet rated", the review count, the short description, and, when the brand has a top review, its snippet with the reviewer's name, linked to the review. Reason: [spec 000, row `5.3`][s000-5], [finding `X`][f-x]. |
+| `420.11` A card | An `article` in a list item: the industry, the name linked to the brand's page, the stars and rating or "Not yet rated", the review count, the short description, and, when the brand has a top review, its snippet with the reviewer's name, linked to the review. Reason: [spec 000, row `5.3`][s000-5], [module spec 210, decision `210.4`][s210], [finding `X`][f-x]. |
 | `420.12` Paging | Previous and Next buttons and the text "Page 2 of 5". A button that leads nowhere is disabled. After a page change, focus moves to the results heading. Reason: [D23][d23]. |
 | `420.13` Announcing | One polite live region says how many brands were found after each load. Reason: [D23][d23]. |
 | `420.14` Class names | The classes of module spec 400's Class Map, and the new ones listed in this spec, each in a new partial or as a new element of an existing block. No inline style. Reason: [D22][d22]. |
-| `420.15` The checks | The criteria are run in a real headless browser against the running stack, from a container. Pure functions, such as reading and writing the URL's values, also have tests on Node's built-in runner. Reason: [D24][d24]; log entry pending for the browser (see Unresolved Questions). |
+| `420.15` The checks | The criteria are run in a real headless browser against the running stack, from a container. Pure functions, such as reading and writing the URL's values, also have tests on Node's built-in runner. Reason: [D31][d31], [D24][d24]. |
 | `420.16` Two earlier specs are amended | Spec 000 row `0.9` gains `/brand/`. Module spec 400's `I31-AC8` is reworded so that it holds when this module adds classes to the stylesheet. Reason: [D26][d26]. |
+| `420.17` One way to run it | The component is built into the `web` image and runs as part of the stack, at `/brand/`. There is no development server of its own. Reason: [D32][d32]. |
 
 ## Design
 
@@ -92,6 +93,8 @@ main
 - **`E`**: `Every Control Has A Name` -- each control MUST have a visible label a screen reader also reads.
 - **`F`**: `Focus Is Never Lost` -- after any update the focused element MUST still exist, or focus MUST be moved to the results heading.
 - **`G`**: `Real Controls` -- checkboxes, a select, and buttons MUST be the native elements, not styled generic ones.
+- **`H`**: `The Script Stays On Its Page` -- the script element, and the data Django writes into the page for it, MUST be on `/brand/` only. The homepage, a brand page, and a review page MUST hold no `script` element: criteria `I30-AC14` to `I30-AC16` of [module spec 410][s410-ac] read those pages for one.
+- **`J`**: `The Brands Link Brings No New Class` -- the Brands link MUST carry `.site-nav__link`, the class the Home link has, so the three pages of module `410` still hold no class outside the Class Map (`I30-AC25`).
 
 ### Option B
 
@@ -170,6 +173,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`I29-AC23`**: Given the source, When the type check command is run, Then it exits `0`. Planted fault: a component reads the top review's snippet without checking that there is a top review. Prior proof: none.
 - **`I29-AC24`**: Given `frontend/package.json`, When its run-time dependencies are read, Then they are `react` and `react-dom` and nothing else. Planted fault: a data-fetching library is added. Prior proof: none.
 - **`I29-AC25`**: Given the files under `frontend/src/`, When their names are listed, Then each is lowercase with dashes, every file whose name starts with `use-` is in `hooks/`, and `hooks/` holds no other file. Planted fault: the component file is named `BrandList.tsx`. Prior proof: none.
+- **`I29-AC26`**: Given one brand with one review, When `/`, the brand's page, the review's page, and `/brand/` are read, Then the first three hold no `script` element and `/brand/` holds one with a `src`. Planted fault: the script is loaded from the base template, so every page carries it. Prior proof: none.
 
 ## Not Proven
 
@@ -177,7 +181,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`B`**: `Other Browsers` -- one headless browser is used. Others are not tried.
 - **`C`**: `Contrast And The Look` -- the Designer's, and not measured here.
 - **`D`**: `Slow Networks` -- one held-back answer is tested. Timeouts and retries on a poor connection are not.
-- **`E`**: `The Component On Its Own` -- `CHALLENGE.md` asks how to run the component locally. It runs as part of the stack at `/brand/`; a separate development server is not specified.
+- **`E`**: `The Component On Its Own` -- `CHALLENGE.md` asks how to run the component locally. By decision `420.17` it runs as part of the stack at `/brand/` and nowhere else, so nothing here shows it running alone, and there is no hot reload.
 - **`F`**: `Many Brands` -- thirteen brands make two pages. Hundreds of pages are not tried.
 - **`G`**: `The Audit` -- the challenge shipped no component, so the audit ran nothing against one ([Not Required][not-required], item `T`). Almost every Prior proof here is none.
 
@@ -190,22 +194,19 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`E`**: `Show An Error For A Bad Address` -- rejected: a visitor who mistypes a link should see brands, not a fault of ours.
 - **`F`**: `Test The Component Without A Browser Only` -- kept as Option B: it cannot show the Back button, real focus, or layout.
 
-## Unresolved Questions
-
-- **`A`**: `A Browser For The Checks` -- D24 chose Node's test runner for front-end checks and left open whether this module needs a browser. Decision `420.15` says it does: the Back button, focus, the keyboard, and layout cannot be shown without one. My recommendation is to approve a headless browser run from its own container, with the simulated page as Option B.
-- **`B`**: `No Second Way To Run The Component` -- the component runs as part of the stack. My recommendation is that the README says so, and that no separate development server is specified unless the lead wants one for the live session.
-- **`C`**: `Merge Order` -- this spec leans on module spec 210 for the top review, in pull request #40 as this is written. My recommendation is to merge #40 first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the page at `/brand/`, sixteen decisions, the added classes, an Option B table, twenty-five criteria run in a browser; spec 000 row `0.9` and module spec 400's `I31-AC8` amended. |
+| Dec 13 2026 | v2 | The lead approved a headless browser for the checks, with a simulated page as Option B (D31, decision `420.15`), and running the component as part of the stack with no development server of its own (D32, new decision `420.17`). Module spec 210 is merged, so decision `420.11` links it. Checked against module 410's criteria: two rules are added, `H` (the script stays on `/brand/`) and `J` (the Brands link brings no new class), with one new criterion, `I29-AC26`, so `I30-AC14` to `I30-AC16` and `I30-AC25` still pass once this module is built. The three unresolved questions are closed and the section is removed. Status is Active. Twenty-six criteria. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state
 [s100-rules]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#rules-for-the-build
 [s200-decisions]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
+[s210]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions
+[s410-ac]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#acceptance-criteria
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
 [f-u]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-u
 [f-x]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-x
@@ -219,4 +220,6 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
 [d23]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d23-the-accessibility-floor-for-the-brand-list
 [d24]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d24-front-end-checks-run-on-nodes-test-runner-and-postcss
+[d31]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d31-the-brand-list-is-checked-in-a-headless-browser
+[d32]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d32-the-component-runs-as-part-of-the-stack
 [d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
