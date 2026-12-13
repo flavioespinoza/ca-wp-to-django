@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v10 | Updated: Sun Dec 13 2026 - 09:47 AM (MST)
+v11 | Updated: Sun Dec 13 2026 - 09:52 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -162,3 +162,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead, on row `0.7` of spec 000: "We are fine to go with your way." And: "Keep both commands as the gate. I would like to avoid complexity, but coverage is more important: if Ruff ever misses something flake8 and black would catch, we add them back." One tool does the work of three, so there is one configuration to read and one version to pin. It is also what ConsumerAffairs' newest public library does: it gates on the same two commands, and no `black` configuration appears in any of their repositories that were read.
 - **Proof:** [the lead's answers on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676213912), items l1, l4, and l5. Both commands already ran clean on the first build: [the module 100 evidence, Commands, item D](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records `ruff check .` printing `All checks passed!` and `ruff format --check .` printing `7 files already formatted`. [Sherlock's report](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/reports/REPORT__ca-wp-to-django--how-consumeraffairs-builds-with-django--sherlock--2026-12-12.md), item f1, records `ruff==0.11.0` with both commands as a `tox` environment in `django-eventlog-ca`, and item f3 records no `black` configuration. The versions pinned here are `ruff==0.17.7`, `pytest==9.2.0`, and `pytest-django==4.14.0`, in `backend/requirements-dev.txt`.
 - **Session point:** issue #23, the lead's answers on spec 000, row `0.7`. His question in item l2, how a proof Delta already holds is brought into this repository, is answered on that issue and is not settled by this entry.
+
+## D19. The Brand List Keeps Its State In The URL
+
+- **Time:** Sun Dec 13 2026 - 09:51 AM (MST)
+- **What:** the `<BrandList />` component keeps its filter, sort, and page in the URL query string, under the same names the API takes: `industry`, `ordering`, and `page`. The URL is the single source. A filter or sort change writes the URL and resets `page`. The component keeps in memory only the state of the request: loading, failed, or done.
+- **Why:** the lead: "Yes on row 5.1, URL state as written: the filter, sort, and page live in the address bar with the API's own names, a filter or sort change resets to page 1, and the component keeps only whether a request is loading, failed, or done. A reload, a shared link, and the Back button all keep the view." `CHALLENGE.md` line 108 asks where the state lives and how filter and sort state stays in step with the URL. With one source there is nothing to keep in step. Using the API's names means a caller reads, filters, and sorts with one vocabulary ([finding `AB`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ab)). Resetting the page matters because a page past the end answers `404` ([finding `U`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-u)), and a narrower filter can leave the old page number past the end.
+- **Proof:** [the lead's answer on issue #23](https://github.com/flavioespinoza/ca-wp-to-django/issues/23#issuecomment-7676302147). Not yet proven on this build: that a reload, a shared link, and the Back button keep the view. Each becomes an acceptance criterion with a planted fault in the component's module spec.
+- **Session point:** issue #23, the lead's answer on spec 000, row `5.1`.

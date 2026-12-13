@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v3 | Sun Dec 13 2026 - 09:47 AM (MST)
+v4 | Sun Dec 13 2026 - 09:52 AM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -107,7 +107,7 @@ A row marked "log entry pending" has no audit finding behind it. It is a proposa
 
 | Decision | Value |
 |----------|-------|
-| `5.1` Where state lives | In the URL query string: `industry`, `ordering`, and `page`, the same names the API takes. The URL is the single source; a filter or sort change writes the URL and resets `page`. The component keeps only the state of the request in memory. Reason: [D12][d12]; log entry pending for the choice. |
+| `5.1` Where state lives | In the URL query string: `industry`, `ordering`, and `page`, the same names the API takes. The URL is the single source; a filter or sort change writes the URL and resets `page`. The component keeps only the state of the request in memory. Reason: [D19][d19], [D12][d12]. |
 | `5.2` Fetching | One hook, `hooks/use-brand-list.ts`, calls the endpoint, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. No state library and no data library for one endpoint. Reason: log entry pending. |
 | `5.3` Edges the endpoint forces | A `404` for a page past the end sends the component back to page 1. A null rating shows as not yet rated. A null top review shows no snippet. Reason: [finding `U`][f-u], [finding `X`][f-x]. |
 | `5.4` Language and mounting | TypeScript. The component is built to a static bundle and mounted on a page Django renders. Reason: log entry pending. |
@@ -201,7 +201,7 @@ MariaDB (read-only connection) --> import_wordpress
 
 ## Unresolved Questions
 
-- **`A`**: `Rows With A Log Entry Pending` -- `5.1`, `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead is settling the pending rows one at a time on issue #23, and each gets a decision log entry when he does; row `0.7` is settled (D18). This spec stays `Draft` until the last of them is.
+- **`A`**: `Rows With A Log Entry Pending` -- `5.2`, `5.4`, `5.5`, and `5.6` rest on no audit finding. The lead is settling the pending rows one at a time on issue #23, and each gets a decision log entry when he does; rows `0.7` and `5.1` are settled (D18, D19). This spec stays `Draft` until the last of them is.
 
 ## Change Log
 
@@ -210,6 +210,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 13 2026 | v1 | Initial draft: the eight decisions of `CHALLENGE.md` and the cross-cutting choices, each linked to its reason. |
 | Dec 13 2026 | v2 | Two of the three unresolved questions are answered by the lead and recorded: additions to `docker-compose.yml` and `README.md` only (D15, row `0.4`), and the derived rating is built and waits on the company's sign-off (D16, row `1.3`). The third stays open: six rows still wait for their decision log entries, so the status stays Draft. |
 | Dec 13 2026 | v3 | Row `0.7` is settled by the lead and links D18: two Ruff commands are the gate, and flake8 and black return only if Ruff misses something. Five rows still wait. |
+| Dec 13 2026 | v4 | Row `5.1` is settled by the lead and links D19: the brand list keeps its state in the URL. Four rows still wait. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -284,5 +285,6 @@ MariaDB (read-only connection) --> import_wordpress
 [d13]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d13-two-code-conventions-for-this-repository
 [d14]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d19]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url
 [d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
 [d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off
