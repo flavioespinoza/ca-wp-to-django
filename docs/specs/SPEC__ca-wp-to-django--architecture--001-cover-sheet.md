@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v6 | Sun Dec 13 2026 - 10:32 AM (MST)
+v7 | Sun Dec 13 2026 - 11:01 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -24,6 +24,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
 | `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Active |
 | `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Active |
+| `400` | [`SPEC__ca-wp-to-django--module--400-scss-source-tree.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | SCSS Source Tree | Active |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -37,3 +38,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v4 | Spec `000` is Active: its last pending rows are settled. |
 | Dec 13 2026 | v5 | Added module spec `200`, Catalog Models And Brand List Endpoint. |
 | Dec 13 2026 | v6 | Module spec `200` is Active. |
+| Dec 13 2026 | v7 | Added module spec `400`, SCSS Source Tree, Active. |
