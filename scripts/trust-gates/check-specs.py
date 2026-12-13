@@ -187,6 +187,25 @@ def check_links_and_text(rel, lines, root, cache):
     return errors
 
 
+def extract_criteria_map(text):
+    """Return list of (cid, body) from Acceptance Criteria, excluding Planted fault."""
+    out = []
+    in_ac = False
+    for line in text.splitlines():
+        if re.match(r"^##\s+Acceptance Criteria\b", line):
+            in_ac = True
+            continue
+        if in_ac and re.match(r"^##\s+", line):
+            break
+        if not in_ac:
+            continue
+        m = CRIT_RE.match(line)
+        if m:
+            body = re.sub(r"Planted fault:.*$", "", m.group(2))
+            out.append((m.group(1), body))
+    return out
+
+
 def strip_changelog_and_faults(text):
     out = []
     for line in text.splitlines():
@@ -202,31 +221,37 @@ def check_cross_spec(rel, text, root):
     if not os.path.isdir(specs_dir):
         return errors
     clean_text = strip_changelog_and_faults(text)
+    design_only = clean_text.split("## Acceptance Criteria", 1)[0]
     others = {}
     for name in sorted(os.listdir(specs_dir)):
         if name.startswith("SPEC__") and name.endswith(".md"):
             full = os.path.join(specs_dir, name)
             orel = os.path.relpath(full, root).replace(os.sep, "/")
             if orel != rel:
-                others[orel] = strip_changelog_and_faults(open(full, "r", encoding="utf-8", errors="replace").read())
+                others[orel] = open(full, "r", encoding="utf-8", errors="replace").read()
 
-    # 1. Closed CSS class map vs newly added CSS classes
-    if "Classes This Module Adds" in clean_text:
-        for orel, otext in others.items():
-            if "I31-AC8" in otext and re.search(r"no class outside|every class appears in the New class column", otext, re.I):
-                errors.append(f"{rel}: cross-spec conflict with {orel} (I31-AC8 forbids classes outside Class Map)")
+    for orel, otext in others.items():
+        for cid, cbody in extract_criteria_map(otext):
+            # 1. Forbidden-element invariant: "hold(s) no `<elem>` element"
+            for fm in re.finditer(r"holds?\s+no\s+`([a-z0-9_-]+)`\s+element", cbody, re.I):
+                elem = fm.group(1).lower()
+                introduces = re.search(rf"<{re.escape(elem)}\b|\badds?\s+(?:an?\s+)?`?{re.escape(elem)}`?\s+element", design_only, re.I)
+                preserves = re.search(rf"hold\s+no\s+`?{re.escape(elem)}`?", clean_text, re.I)
+                if introduces and not preserves:
+                    errors.append(f"{rel}: cross-spec conflict with {orel} ({cid} forbids <{elem}> element)")
 
-    # 2. Closed brand list key count vs added key
-    if re.search(r"adds? .*`top_review`|seventh key", clean_text, re.I):
-        for orel, otext in others.items():
-            if "I26-AC3" in otext and re.search(r"keys are only|no extra keys|the six keys only", otext, re.I):
-                errors.append(f"{rel}: cross-spec conflict with {orel} (I26-AC3 asserts closed key list)")
+            # 2. Closed-set invariant: "no <noun> outside ..." or "every <noun> appears in ..."
+            cm = re.search(r"(?:no\s+([a-z]+)\s+outside|every\s+([a-z]+)\s+appears\s+in)", cbody, re.I)
+            if cm:
+                noun = (cm.group(1) or cm.group(2)).lower()
+                adds_noun = re.search(rf"###\s+{re.escape(noun)}(?:es|s)?\s+this\s+module\s+adds|\badds?\s+new\s+{re.escape(noun)}", design_only, re.I)
+                if adds_noun:
+                    errors.append(f"{rel}: cross-spec conflict with {orel} ({cid} asserts closed set of {noun})")
 
-    # 3. Forbidden script element on earlier pages
-    if "base.html" in clean_text and re.search(r"<script\b|loads? (?:the )?script", clean_text, re.I) and not re.search(r"on `/brand/` only|hold no `script`", clean_text):
-        for orel, otext in others.items():
-            if re.search(r"hold no `script` element|no `script` element", otext, re.I):
-                errors.append(f"{rel}: cross-spec conflict with {orel} (script tag on base.html breaks page checks)")
+            # 3. Closed-key invariant: "keys are only ..." / "no extra keys"
+            if re.search(r"keys\s+are\s+only|no\s+extra\s+keys", cbody, re.I):
+                if re.search(r"\badds?\s+(?:a\s+)?(?:new\s+)?key\b|\bseventh\s+key\b", design_only, re.I):
+                    errors.append(f"{rel}: cross-spec conflict with {orel} ({cid} asserts closed key list)")
 
     return errors
 
