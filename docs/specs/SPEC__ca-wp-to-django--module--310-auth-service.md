@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v2 | Sun Dec 13 2026 - 12:53 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -135,6 +135,15 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I34-AC17`**: Given an editor's access token, When `rotate_keys` is run and the editor logs in again, Then the old token is refused by the verifier with the new public key, reason `bad_signature`, and the new token passes. Planted fault: the service goes on signing with the key it loaded at start. Prior proof: none.
 - **`I34-AC18`**: Given the built `auth` image, When its installed packages are listed, Then `service-auth` is there at the version `authservice/requirements.txt` pins; and Given that pin changed to a version the wheel is not, When the image is built, Then the build fails. Planted fault: the requirements file names the library with no version. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 27 |
+| `runtime_seconds_max` | 270 |
+
+- **`A`**: `Where The Numbers Come From` -- 18 criteria, with half again as headroom, rounded up, gives 27 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that run operator commands in the `auth` container, and one that builds an image, is 270 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `Guessing Passwords` -- nothing limits login attempts. It is out of this module's scope and would be the first thing to add before real use.
@@ -160,6 +169,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the account, login and refresh, the keys, fourteen decisions, an Option B table, eighteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 27 tests, and at most 270 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach

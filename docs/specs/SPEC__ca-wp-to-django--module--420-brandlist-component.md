@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v2 | Sun Dec 13 2026 - 01:57 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -175,6 +175,15 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`I29-AC25`**: Given the files under `frontend/src/`, When their names are listed, Then each is lowercase with dashes, every file whose name starts with `use-` is in `hooks/`, and `hooks/` holds no other file. Planted fault: the component file is named `BrandList.tsx`. Prior proof: none.
 - **`I29-AC26`**: Given one brand with one review, When `/`, the brand's page, the review's page, and `/brand/` are read, Then the first three hold no `script` element and `/brand/` holds one with a `src`. Planted fault: the script is loaded from the base template, so every page carries it. Prior proof: none.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 39 |
+| `runtime_seconds_max` | 390 |
+
+- **`A`**: `Where The Numbers Come From` -- 26 criteria, with half again as headroom, rounded up, gives 39 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that drive a headless browser, is 390 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `A Screen Reader Itself` -- names, roles, and the live region are checked. Nobody listens to the page with a screen reader.
@@ -200,6 +209,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the page at `/brand/`, sixteen decisions, the added classes, an Option B table, twenty-five criteria run in a browser; spec 000 row `0.9` and module spec 400's `I31-AC8` amended. |
 | Dec 13 2026 | v2 | The lead approved a headless browser for the checks, with a simulated page as Option B (D31, decision `420.15`), and running the component as part of the stack with no development server of its own (D32, new decision `420.17`). Module spec 210 is merged, so decision `420.11` links it. Checked against module 410's criteria: two rules are added, `H` (the script stays on `/brand/`) and `J` (the Brands link brings no new class), with one new criterion, `I29-AC26`, so `I30-AC14` to `I30-AC16` and `I30-AC25` still pass once this module is built. The three unresolved questions are closed and the section is removed. Status is Active. Twenty-six criteria. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 390 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state

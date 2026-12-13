@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`
 
-v2 | Sun Dec 13 2026 - 12:30 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -163,6 +163,15 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 - **`I35-AC20`**: Given the package installed from its wheel, When `service_auth.__version__` and the installed distribution's version are read, Then both are `1.0.0`. Planted fault: the package holds a version written by hand that differs from `pyproject.toml`. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
 - **`I35-AC21`**: Given a fresh clone with only Docker installed, When the commands in the README section on the shared library are run, Then each exits `0`, the core group reports its tests passed in an environment whose package list holds no Django, and the adapter group reports its tests passed. Planted fault: the README names a target the `Dockerfile` does not define. Prior proof: finding `AN` (run 4 F70, F71; run 5 F58; run 6 F40; run 7 D33; run 8 A18 in part, A19, N07).
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 33 |
+| `runtime_seconds_max` | 330 |
+
+- **`A`**: `Where The Numbers Come From` -- 22 criteria, with half again as headroom, rounded up, gives 33 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that run in two images of their own, is 330 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `A Symmetric Token Passed Off As Asymmetric` -- the classic attack signs a token with the public key as a shared secret. The audit found the library underneath refuses it ([Disproven][disproven], item `F`), so no honest fault of ours can open that door and no criterion holds it.
@@ -188,6 +197,7 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the public interface, sixteen decisions, an Option B table, twenty-one criteria checked through function calls, with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved semantic versioning for what ships (D29, decision `300.12`). The adapter takes the public key as text or as a function that returns it, called for each token checked (decision `300.10`, new rule `F` under Rules, new criterion `I35-AC22`); module `330` needs it to pick up a rotated key without a restart. The Option B section stands as the spec method page now requires it (item `f1`, D25). Both unresolved questions are closed and the section is removed. Status is Active. Twenty-two criteria. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 330 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary

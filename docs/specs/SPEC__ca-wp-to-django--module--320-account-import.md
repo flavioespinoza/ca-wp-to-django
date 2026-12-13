@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`
 
-v2 | Sun Dec 13 2026 - 01:08 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -115,6 +115,15 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I33-AC14`**: Given the scratch source imported, a password set for `kenji_o`, and user 9 then deleted from the scratch source, When the import is run again and `kenji_o` logs in, Then the last line reads missing `1`, and the login answers `200`. Planted fault: the import deletes an account whose WordPress user is gone. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
 - **`I33-AC15`**: Given the scratch source imported and a tenth user then added to it with the role `subscriber`, When the import is run again, Then the last line reads `created 1, existing 9`. Planted fault: the import refuses to run once any account exists. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 23 |
+| `runtime_seconds_max` | 360 |
+
+- **`A`**: `Where The Numbers Come From` -- 15 criteria, with half again as headroom, rounded up, gives 23 tests. The run time is an estimate, not a measurement: 15 seconds a test, for tests that build and drop a scratch database and run the import, is 345 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `Every WordPress Role` -- one unknown role is planted. A user holding two roles at once is not.
@@ -137,6 +146,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the command, thirteen decisions, an Option B table, fifteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Decision `320.12` links D28, now merged. Module specs 220 and 310 are merged, so decisions `320.2`, `320.5`, `320.8`, and `320.12` link them. The Option B table gains a fourth row, for where a changed source lives in tests, with the same fallback as module `220`. Build rule `A` gains `flush` in the `auth` service, which each Given needs to start with no accounts. The one unresolved question is closed and the section is removed. Status is Active. No criterion changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 23 tests, and at most 360 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

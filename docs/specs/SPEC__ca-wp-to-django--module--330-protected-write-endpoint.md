@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v2 | Sun Dec 13 2026 - 01:21 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -132,6 +132,15 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`I32-AC18`**: Given the stack up, When the key folder inside `web` is listed and a file is written to it, Then it holds one public key file and no file with the words `PRIVATE KEY`, and the write is refused. Planted fault: `web` mounts the auth service's private key volume. Prior proof: finding `BD` (run 4 F63; run 6 F32; run 7 D31).
 - **`I32-AC19`**: Given the built `web` image, When its installed packages are listed, Then `service-auth` is there at the version `backend/requirements.txt` pins; and Given that pin changed to a version the wheel is not, When the image is built, Then the build fails. Planted fault: the requirements file names the library with no version. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 29 |
+| `runtime_seconds_max` | 300 |
+
+- **`A`**: `Where The Numbers Come From` -- 19 criteria, with half again as headroom, rounded up, gives 29 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that log in to the auth service, and three that stop it, rotate its keys, or build an image, is 290 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `One Column` -- decision `330.9` cannot be seen from outside when one request runs alone. The build shows the `UPDATE` statement of one request in the evidence file.
@@ -156,6 +165,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the endpoint, fifteen decisions, an Option B table, nineteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract

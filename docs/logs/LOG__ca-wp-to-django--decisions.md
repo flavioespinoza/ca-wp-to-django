@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v20 | Updated: Sun Dec 13 2026 - 02:20 PM (MST)
+v21 | Updated: Sun Dec 13 2026 - 02:31 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -301,3 +301,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead approved this. `CHALLENGE.md` line 163 asks for "any places you deliberately chose AI's default over your own preference (and why)". A preference is the person's own: only he can say what his was and why he let it go. A paragraph drafted by the build would be the tool describing its own defaults in his voice. Line 16 of the same file says "Use AI freely; own the result."
 - **Proof:** [the lead's approval on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678540639), item C. The rule is decision `500.10` and rule `D` of [module spec 500](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions). Not yet proven: the part is not written. Criterion `I28-AC11` of that spec fails while it is a placeholder.
 - **Session point:** module spec 500, Unresolved Questions, item C.
+
+## D36. Every Module Spec Declares A Test Budget
+
+- **Time:** Sun Dec 13 2026 - 02:31 PM (MST)
+- **What:** every module spec carries a `Budget` section straight after its criteria, with two numbers. `test_count_max` is the most tests the module may have: its criteria count plus half again, rounded up, and never below the criteria count. `runtime_seconds_max` is the longest one green run of the module's tests may take. A build that goes over either one stops and is looked at; a number is raised only in a new version of the spec that says why. The spec method page carries the rule (version 5, item `g1`), and all twelve module specs carry the section. The numbers, tests then seconds: `100` 12 and 60, `200` 33 and 180, `210` 29 and 150, `220` 35 and 540, `300` 33 and 330, `310` 27 and 270, `320` 23 and 360, `330` 29 and 300, `400` 20 and 120, `410` 39 and 210, `420` 39 and 390, `500` 21 and 3600.
+- **Why:** the lead approved a test budget for every module, asked for in issue #48. A suite can go bad with every test green: it grows until nobody reads it, when each doubt is answered with one more test, or it slows until nobody runs it. A ceiling on each makes that visible on the day it happens. The ceiling sits above the criteria count on purpose: every criterion keeps its test, so the budget can never be met by deleting one. Only one run time here is measured: the 8 tests of module 100 ran green in 14.43, 14.65, and 14.50 seconds. Every other run time is an estimate, marked as one in its spec, and is tuned after that module's build.
+- **Proof:** [issue #48](https://github.com/flavioespinoza/ca-wp-to-django/issues/48), the item on the method page's fifth version. The rule is item `g1` of [the spec method page](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md#the-sections). The measured runs are in [the module 100 evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands). Not yet proven: the check that reads the two numbers is not in this repository as this entry is written, and eleven of the twelve run times are estimates.
+- **Session point:** issue #48, the item named "Method Page v5: A Test Budget Per Module".

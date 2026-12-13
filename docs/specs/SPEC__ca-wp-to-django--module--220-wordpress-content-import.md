@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v2 | Sun Dec 13 2026 - 12:15 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -176,6 +176,15 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`I36-AC22`**: Given the scratch source imported and the slug of brand 7 then changed in it to `acme-insurance-group`, When the import is run again and `/brand/acme-insurance/` is read without following redirects, Then the list shows the slug `acme-insurance-group`, and the old address answers `301` with a `Location` ending in `/brand/acme-insurance-group/`. Planted fault: the slug is updated and no redirect is recorded. Prior proof: finding `M` (run 4 F32; run 5 F15; run 6 F18).
 - **`I36-AC23`**: Given `WP_DB_HOST` set to a host that does not exist, When the import is run, Then the exit code is `2` within 30 seconds, the output is one line with no stack trace, and the list still shows `count` equal to `0`. Planted fault: the connection error is not caught. Prior proof: none.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 35 |
+| `runtime_seconds_max` | 540 |
+
+- **`A`**: `Where The Numbers Come From` -- 23 criteria, with half again as headroom, rounded up, gives 35 tests. The run time is an estimate, not a measurement: 15 seconds a test, for tests that build and drop a scratch database and run the import, is 525 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `The Batch Path` -- the plan for 100 times the data is a design. Nothing here runs it.
@@ -201,6 +210,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the command, eighteen decisions, the plan for 100 times the data, twenty-three criteria with planted faults and prior proofs, the first proof ported from the audit. |
 | Dec 13 2026 | v2 | The lead approved the scratch database for tests (D28, decision `220.17`). An Option B section names five fallbacks (D25); the build rule that stopped the build when MariaDB refused the snapshot is replaced by a fallback and the rule that taking one is reported. Status is Active; this spec merges after module spec 210, whose snippet function decision `220.8` uses. No criterion changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
