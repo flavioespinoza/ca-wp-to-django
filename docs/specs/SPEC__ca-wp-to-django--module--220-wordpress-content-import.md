@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v1 | Sun Dec 13 2026 - 11:09 AM (MST)
+v2 | Sun Dec 13 2026 - 12:15 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
@@ -51,7 +51,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.14` Deletes | A row that is gone from the source, or no longer published, is left in the catalog and counted as missing. `--prune` deletes such rows. `--prune` refuses, with exit code `2` and nothing deleted, when the source returns no row at all of a type the catalog holds. Reason: [finding `L`][f-l], [spec 000, row `3.6`][s000-3]. |
 | `220.15` Renamed slugs | When the slug of a known brand or review changes in the source, the import updates the slug and records a permanent redirect from the old address to the new one, with `django.contrib.redirects`. That app needs `django.contrib.sites`; both are installed, with one site. Reason: [finding `M`][f-m], [spec 000, row `3.7`][s000-3]. |
 | `220.16` One new package | `PyMySQL==1.2.4` is added to `backend/requirements.txt`. It is pure Python, so the image needs no compiler. Reason: [spec 000, row `0.2`][s000-0]. |
-| `220.17` Tests never write to the shipped data | A test that needs a changed source builds a scratch database inside the `db` container, as a copy of the six tables the import reads, changes the copy, points the import at it with `WP_DB_NAME`, and drops it afterwards. The shipped `wp` database is only read. Reason: [finding `P`][f-p]. |
+| `220.17` Tests never write to the shipped data | A test that needs a changed source builds a scratch database inside the `db` container, as a copy of the six tables the import reads, changes the copy, points the import at it with `WP_DB_NAME`, and drops it afterwards. The shipped `wp` database is only read. Reason: [D28][d28], [finding `P`][f-p]. |
 | `220.18` The ported proof | The audit's probe of the stored average against the reviews (run 1 N01), printed in the audit with its output, is run by a test against the source, and its numbers are compared with what the API returns after the import. Reason: [the audit, Decision 1, the probe][d1-d6], [Open Items][open-items]. |
 
 ## Design
@@ -104,6 +104,18 @@ Not built. Written so the answer is ready and the row-by-row code is not mistake
 
 Reason for every item: [finding `R`][f-r], [finding `J`][f-j], [finding `N`][f-n].
 
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| The driver (decision `220.2`) | PyMySQL, pure Python | `mysqlclient`, with its build tools added to the image | PyMySQL cannot log in to the pinned MariaDB or cannot read a column correctly |
+| One moment of the source (decision `220.2`) | a read-only transaction with a consistent snapshot | a read-only transaction without the snapshot, and the evidence file says the source could move during a run | the pinned MariaDB refuses the snapshot together with read-only |
+| Making the plain text (decision `220.9`) | the standard library's HTML parser | `nh3` with every tag removed, then the standard library's decoder for character references | the parser mishandles a body the source holds |
+| Old addresses (decision `220.15`) | `django.contrib.redirects`, with `django.contrib.sites` | one small table of old and new paths, and a few lines that answer `301` from it | the redirects app cannot run without `django.contrib.auth` installed |
+| Where a changed source lives in tests (decision `220.17`) | a scratch database in the shipped `db` container | a second MariaDB container under a compose profile, for tests only | the shipped container's root account cannot create or grant on a new database |
+
 ### Files
 
 ```txt
@@ -128,7 +140,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`A`**: `What A Test May Run` -- inside `web`: `import_wordpress`, `flush`, `dumpdata`, and one `shell -c` line that sets one field. Inside `db`, as root: creating, filling, changing, and dropping the scratch database, and `SELECT` and `CHECKSUM TABLE` on `wp`. A test MUST NOT run a statement that writes to `wp`.
 - **`B`**: `Clean Up` -- a test that makes a scratch database MUST drop it, pass or fail.
 - **`C`**: `The Pin Confirmed` -- PyMySQL 1.2.4 was read on its main branch, where the package version is 1.2.4. The tag MUST be confirmed before pinning.
-- **`D`**: `If MariaDB Refuses The Transaction` -- if the pinned MariaDB will not open a read-only transaction with a consistent snapshot, the build stops and reports.
+- **`D`**: `Option B Is Reported` -- taking any Option B is written in the evidence file, with what failed.
 - **`E`**: `Earlier Modules Stay Green` -- the sealed tests of modules 100, 200, and 210 MUST still pass, unchanged.
 
 ## Acceptance Criteria
@@ -183,16 +195,12 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`E`**: `Mirror Deletes By Default` -- rejected: an empty or half-loaded source would empty the catalog ([finding `L`][f-l]).
 - **`F`**: `Test Against The Shipped Database By Changing It And Changing It Back` -- rejected: a test that fails halfway would leave the shipped data changed, and every other proof reads that data.
 
-## Unresolved Questions
-
-- **`A`**: `A Scratch Database In The Shipped db Container` -- decision `220.17` has the tests create and drop a database of their own inside the shipped `db` service, as its root user. No shipped file and no shipped row changes. My recommendation is to approve it; the other way is a second MariaDB container only for tests.
-- **`B`**: `Merge Order` -- decision `220.8` uses the function module spec 210 defines, which is in pull request #40 as this is written. My recommendation is to merge #40 first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the command, eighteen decisions, the plan for 100 times the data, twenty-three criteria with planted faults and prior proofs, the first proof ported from the audit. |
+| Dec 13 2026 | v2 | The lead approved the scratch database for tests (D28, decision `220.17`). An Option B section names five fallbacks (D25); the build rule that stopped the build when MariaDB refused the snapshot is replaced by a fallback and the rule that taking one is reported. Status is Active; this spec merges after module spec 210, whose snippet function decision `220.8` uses. No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -219,4 +227,5 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [f-s]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-s
 [f-aw]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-aw
 [f-ba]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ba
+[d28]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d28-import-tests-use-a-scratch-database-never-the-shipped-one
 [d11]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row
