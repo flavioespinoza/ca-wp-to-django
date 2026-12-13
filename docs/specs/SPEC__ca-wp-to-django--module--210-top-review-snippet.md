@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md`
 
-v1 | Sun Dec 13 2026 - 11:03 AM (MST)
+v2 | Sun Dec 13 2026 - 12:14 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
@@ -37,7 +37,7 @@ Each row of `GET /api/brands/` gains `top_review`: the one review that stands fo
 | `210.2` Detailed | A review is detailed when its `body_text`, with spaces trimmed from both ends, is at least 200 characters long. Exactly 200 counts. The length is counted on the plain text, never on the HTML. Reason: [the definition, step one][top-d1]. |
 | `210.3` The order | Publish date, newest first; then length of the trimmed plain text, longest first; then rating, highest first; then title, A to Z; then reviewer name, A to Z; then record id, lowest first. Reason: [the definition, step two][top-d2], [finding `W`][f-w]. |
 | `210.4` The field | Each row gains `top_review`: null, or an object with exactly `title`, `snippet`, `rating`, `reviewer_name`, `published_at`, and `slug`. `rating` is a JSON whole number. `published_at` is an ISO 8601 time in UTC. Reason: [spec 000, row `4.5`][s000-4], [finding `AC`][f-ac]. |
-| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces. When the text has more than 24 words, the snippet ends with the one character `…` straight after the last word; otherwise it is the whole text. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac]. |
+| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces. When the text has more than 24 words, the snippet ends with the one character `…` straight after the last word; otherwise it is the whole text. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac], [D27][d27]. |
 | `210.6` Computed with the page | The pick is made in the database, in the query that fetches the page or in one more query, never one query per brand. It is made without joining the reviews a second time, so the average and the count are untouched. Reason: [finding `Y`][f-y], [finding `Z`][f-z]. |
 | `210.7` A to Z | Titles and names are ordered by the database's own collation. The order matters only when date, length, and rating are all equal, and the record id still settles what is left. Reason: [finding `W`][f-w]. |
 | `210.8` Module spec 200 is amended | Its row rule now reads "these six keys, plus `top_review`, and no other", so its sealed test for the row's keys still passes when this module is built. Reason: [module spec 200, decisions][s200-decisions]. |
@@ -75,6 +75,16 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 }
 ```
 
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| Counting a review's length (decision `210.2`) | counted in the query, on the trimmed plain text | one stored column holding that length, filled whenever a review is saved or imported | the query cannot count the trimmed length, or the count makes the list slow |
+| Picking the review (decision `210.6`) | inside the query that fetches the page | one more query for the brands of the page, never one per brand | the pick cannot sit in that query without changing the average or the count |
+| A to Z (decision `210.7`) | the database's own collation | one collation named in the query | two machines order the same titles differently |
+
 ### Files
 
 ```txt
@@ -94,6 +104,7 @@ The rules of [module spec 200][s200-rules] hold here unchanged, with the eight o
 - **`A`**: `Planted Rows Only` -- every test plants its own reviews. No test MAY lean on the shipped data, where no tie exists.
 - **`B`**: `No New Package, No New Column` -- this module adds neither. If the build finds it needs one, it stops and reports.
 - **`C`**: `Earlier Modules Stay Green` -- the sealed tests of modules 100 and 200 MUST still pass, unchanged.
+- **`D`**: `Option B Is Reported` -- taking any Option B is written in the evidence file, with what failed.
 
 ## Acceptance Criteria
 
@@ -135,15 +146,12 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 - **`C`**: `Cut The Snippet In The Template And In The Serializer` -- rejected: two cuts drift. Decision `210.5` keeps one.
 - **`D`**: `A Whole-Body Snippet` -- rejected: the old site trimmed review cards to 24 words, and a card has room for no more.
 
-## Unresolved Questions
-
-- **`A`**: `One Line For Module Spec 410` -- its review cards print "the first 24 words of the plain text" and do not say how. My recommendation is one line added to it, in its own pull request: the cards use the function of decision `210.5`.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the rule restated as eight decisions, nineteen criteria with planted faults and prior proofs; module spec 200 amended so a row may carry `top_review`. |
+| Dec 13 2026 | v2 | The one unresolved question is closed: the lead approved one snippet function for the API and the pages (D27, decision `210.5`). An Option B section names three fallbacks (D25). Status is Active. No criterion changed. |
 
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s200-nongoals]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#non-goals
@@ -158,4 +166,5 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 [f-w]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-w
 [f-y]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-y
 [f-z]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-z
+[d27]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d27-one-function-cuts-text-to-words
 [f-ac]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ac
