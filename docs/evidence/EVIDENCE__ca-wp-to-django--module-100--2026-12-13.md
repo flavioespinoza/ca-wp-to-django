@@ -40,9 +40,11 @@ Red output for every criterion was a failed assertion, never a test error: `I19-
 ## Observed, Not A Criterion
 
 - **`K`**: `Not Root` -- `docker compose exec web id` printed `uid=999(app) gid=999(app) groups=999(app)`.
-- **`L`**: `The Pins` -- `docker compose exec web pip freeze` printed `asgiref==3.13.0`, `Django==6.1.4`, `gunicorn==27.0.1`, `psycopg==3.3.10`, `psycopg-binary==3.3.10`, `sqlparse==0.6.1`; `python --version` printed `Python 3.13.18`.
+- **`L`**: `The Pins` -- `docker compose exec web pip freeze` printed `asgiref==3.13.0`, `Django==6.1.4`, `gunicorn==27.0.1`, `psycopg==3.3.10`, `psycopg-binary==3.3.10`, `sqlparse==0.6.1` (all six now pinned in `backend/requirements.txt`; the dev venv `pip freeze` adds `iniconfig==2.3.1`, `packaging==26.4`, `pluggy==1.7.0`, `Pygments==2.21.0`, `pytest==9.2.0`, `pytest-django==4.14.0`, `ruff==0.17.7`, all pinned in `backend/requirements-dev.txt`); `python --version` printed `Python 3.13.18`. After the pin commit the image was rebuilt and the suite printed `8 passed in 14.50s`.
 - **`M`**: `Contract C And D` -- `curl -I` on `/healthz/` gave `HTTP/1.1 200 OK`; `PUT` gave `405`; the response carries `Cache-Control: no-store`.
 - **`N`**: `Database Down By Hand` -- with `web-db` stopped, `curl` gave `{"status": "unavailable", "database": "unavailable"} 503 0.006754s`.
+- **`U`**: `I19-AC2, A Second Fault The Spec Did Not Declare` -- `ALLOWED_HOSTS = ["*"]` added to `backend/config/settings.py` after the start guard, so the app starts. Rebuilt (`docker compose up -d --build web`), ran `backend/.venv/bin/pytest -q backend/tests/acceptance -k ac2`: `1 failed, 7 deselected`, failing line `assert 200 == 400` (`test_i19_ac2_unknown_host_header_gets_400`, reply body `{"status": "ok", "database": "ok"}`). Restored with `git checkout -- backend/config/settings.py`, `git diff` empty, rebuilt, AC2 `1 passed`. The declared run in the table above stays as recorded.
+- **`V`**: `Tool Versions Confirmed` -- ruff 0.17.7, pytest 9.2.0, and pytest-django 4.14.0 were confirmed with Context7 at their tags: ruff `pyproject.toml` line 7 reads `version = "0.17.7"`; the pytest changelog lists `pytest 9.2.0 (2026-10-27)`; the pytest-django changelog lists `v4.14.0 (2026-08-10)`.
 
 ## Not Proven
 
@@ -50,5 +52,5 @@ Red output for every criterion was a failed assertion, never a test error: `I19-
 - **`P`**: `The 60 Seconds` -- the polls allow 60 seconds; the green runs answered within seconds, and no run measured a first image build on a cold machine.
 - **`Q`**: `Contract E, Nothing Leaks` -- no criterion checks the body for a version, host name, or database error; the body is two fixed words by construction.
 - **`R`**: `HEAD And Cache-Control` -- seen by hand (item `M`), not held by a criterion.
-- **`S`**: `Transitive Pins` -- `asgiref` and `sqlparse` arrive through Django and are not pinned in `backend/requirements.txt`, which holds only the three packages row `100.2` names.
+- **`S`**: `A Silent Database Host` -- a database host that does not answer at all was not tested; only a stopped database, which refuses at once, was (item `N`).
 - **`T`**: `Concurrency, Static Files, The Import Path` -- one sync worker; no static files; `web` reaching MariaDB is not tested (spec Not Proven `D` and `F`).
