@@ -9,7 +9,7 @@ import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DEFAULT_MODEL_CMD = "claude -p --model claude-sonnet-4-6"
+DEFAULT_MODEL_CMD = "claude -p --model claude-opus-5-5"
 ALLOWED_PREFIXES = (
     "backend/",
     "frontend/",
@@ -99,13 +99,13 @@ def run_checks(repo, changed):
     return check_lines, findings
 
 
-def run_model_review(ws, specs, model_cmd, explicit):
+def run_model_review(ws, specs, model_cmd):
     cmd_str = model_cmd or os.environ.get("BLIND_READER_CMD") or DEFAULT_MODEL_CMD
     parts = shlex.split(cmd_str)
     if not parts:
         return False, "(empty model command)"
-    if not explicit and shutil.which(parts[0]) is None:
-        return True, f"(model CLI `{parts[0]}` not on PATH; skipped)"
+    if shutil.which(parts[0]) is None:
+        return False, f"model CLI `{parts[0]}` not found on PATH"
 
     prompt = (
         "You are the blind first reader for this pull request. "
@@ -118,14 +118,10 @@ def run_model_review(ws, specs, model_cmd, explicit):
     try:
         r = subprocess.run(parts, cwd=ws, input=prompt, env=env, capture_output=True, text=True, timeout=60)
     except Exception as exc:
-        if explicit:
-            return False, f"model command failed: {exc}"
-        return True, f"(model CLI unavailable: {exc})"
+        return False, f"model command failed: {exc}"
     if r.returncode != 0:
         err = (r.stderr or r.stdout or "").strip()
-        if explicit:
-            return False, f"model command exited {r.returncode}: {err}"
-        return True, f"(model CLI exited {r.returncode}: {err})"
+        return False, f"model command exited {r.returncode}: {err}"
     return True, (r.stdout.strip() or "(no model findings)")
 
 
@@ -146,7 +142,7 @@ def main(argv=None):
     issue_text = load_issue_text(repo, args.issue, args.issue_file)
     changed, copied = assemble_workspace(repo, args.base, args.spec, issue_text, ws)
     check_lines, findings = run_checks(repo, changed)
-    ok_model, model_output = run_model_review(ws, args.spec, args.model_cmd, explicit=bool(args.model_cmd))
+    ok_model, model_output = run_model_review(ws, args.spec, args.model_cmd)
 
     out_path = os.path.abspath(args.out) if args.out else os.path.join(ws, "FINDINGS.md")
     report = "\n".join([
