@@ -1,10 +1,25 @@
 {
   "permissions": {
-    "deny": ["Read(./.env)"],
+    "deny": [
+      "Read(./.env)"
+    ],
     "ask": [
       "Bash(git push *)",
       "Bash(make reset *)",
       "Bash(docker compose down -v *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/scripts/trust-gates/blind-review-guard.py\"",
+            "timeout": 5
+          }
+        ]
+      }
     ]
   }
 }
