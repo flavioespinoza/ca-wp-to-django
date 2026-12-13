@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v1 | Sun Dec 13 2026 - 10:29 AM (MST)
+v2 | Sun Dec 13 2026 - 10:32 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
 **See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
@@ -203,15 +203,12 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 - **`C`**: `A Status Column` -- rejected under Non-Goals, item `E`: it would be a column with one value and no test.
 - **`D`**: `A Test-Only Endpoint For Planting Rows` -- rejected: it would ship a write path into the app to serve its tests. The two management commands already exist.
 
-## Unresolved Questions
-
-- **`A`**: `Prior Proof Is Not On The Spec Method Page` -- the criteria here carry a Prior proof field, as the lead agreed on issue #23, and the page that says how specs are written does not name that field yet. My recommendation is one line added to that page under Acceptance Criteria.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: four models, the brand list contract, fourteen decisions, twenty-two criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | The one unresolved question is closed: the spec method page now names the Prior proof field (its v2). Status is Active. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md`
 
-v1 | Sun Dec 13 2026 - 07:49 AM (MST)
+v2 | Sun Dec 13 2026 - 10:32 AM (MST)
 
 **Status:** Active
 **Type:** Decision Record
@@ -55,6 +55,7 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 - **`B`**: `An ID` -- every criterion has an ID made of the issue number and a criterion number, such as `I12-AC3`. Test names carry it: `test_i12_ac3_...`. One ID follows a criterion from the spec to its test.
 - **`C`**: `A Planted Fault` -- every criterion declares one fault that its test must catch, for example "the endpoint returns 200 for a bad token". The fault is declared in the spec before any code is written.
 - **`D`**: `Example` -- `I12-AC3`: Given a request with a valid token and no editor role, When it calls the protected endpoint, Then the response status is `403`. Planted fault: the endpoint answers `200`.
+- **`E`**: `A Prior Proof` -- every criterion ends with `Prior proof:` and names the audit finding, with the run and claim ids from its Proof column, that already covers the same behavior, or says `none`. A named proof is asked for before the test is written and is ported where it can be used; it counts for this build only after it runs here, through the same gate as a new test.
 
 ### Link The Reason
 
@@ -72,3 +73,4 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial spec: the numbered set, header and sections, acceptance criteria with planted faults, linked reasons, and one pull request per module spec. |
+| Dec 13 2026 | v2 | Acceptance Criteria gains item `E`, the Prior proof field, approved by the lead; module spec 200 is the first to carry it. |
