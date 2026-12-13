@@ -2,12 +2,14 @@
 """blind-first-reader.py -- Blind AI first reader on every PR, specs and code alike (issue #49, C)."""
 import argparse
 import os
+import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_MODEL_CMD = "claude -p --model claude-sonnet-4-6"
 ALLOWED_PREFIXES = (
     "backend/",
     "frontend/",
@@ -93,21 +95,50 @@ def run_checks(repo, changed):
     if not check_lines:
         check_lines.append("- No spec or service Python files changed in diff.")
     if not findings:
-        findings.append("- No automated blind-review issues found.")
+        findings.append("- No automated gate issues found.")
     return check_lines, findings
 
 
+def run_model_review(ws, specs, model_cmd, explicit):
+    cmd_str = model_cmd or os.environ.get("BLIND_READER_CMD") or DEFAULT_MODEL_CMD
+    parts = shlex.split(cmd_str)
+    if not parts:
+        return False, "(empty model command)"
+    if not explicit and shutil.which(parts[0]) is None:
+        return True, f"(model CLI `{parts[0]}` not on PATH; skipped)"
+
+    prompt = (
+        "You are the blind first reader for this pull request. "
+        "Read ISSUE.md, DIFF.patch, and the spec/code files in this clean workspace "
+        f"(specs: {', '.join(specs) if specs else 'none'}). "
+        "Report concrete gaps, missing criteria, or spec-vs-diff mismatches as short bullet points.\n"
+    )
+    env = dict(os.environ)
+    env["TRUST_GATE_ROLE"] = "blind-reviewer"
+    try:
+        r = subprocess.run(parts, cwd=ws, input=prompt, env=env, capture_output=True, text=True, timeout=60)
+    except Exception as exc:
+        if explicit:
+            return False, f"model command failed: {exc}"
+        return True, f"(model CLI unavailable: {exc})"
+    if r.returncode != 0:
+        err = (r.stderr or r.stdout or "").strip()
+        if explicit:
+            return False, f"model command exited {r.returncode}: {err}"
+        return True, f"(model CLI exited {r.returncode}: {err})"
+    return True, (r.stdout.strip() or "(no model findings)")
+
+
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="Run blind first reader on a PR.")
+    ap = argparse.ArgumentParser(description="Run blind first reader in a clean worktree and write findings to a local file.")
     ap.add_argument("--repo", required=True, help="Git repository root")
     ap.add_argument("--base", default="main", help="Base branch or commit")
     ap.add_argument("--spec", action="append", default=[], help="Spec path relative to repo root")
     ap.add_argument("--issue", type=int, default=None, help="Issue number to fetch")
     ap.add_argument("--issue-file", default=None, help="Local issue markdown file")
     ap.add_argument("--worktree-out", default=None, help="Clean review folder (default: mkdtemp)")
-    ap.add_argument("--out", default=None, help="Write report markdown to this path")
-    ap.add_argument("--pr", type=int, default=None, help="Pull request number to comment on")
-    ap.add_argument("--post", action="store_true", help="Post findings on --pr with gh pr comment")
+    ap.add_argument("--out", default=None, help="Write findings markdown to this local file (default: <worktree>/FINDINGS.md)")
+    ap.add_argument("--model-cmd", default=None, help=f"Model command to run in clean worktree (default: '{DEFAULT_MODEL_CMD}')")
     args = ap.parse_args(argv)
 
     repo = os.path.abspath(args.repo)
@@ -115,7 +146,9 @@ def main(argv=None):
     issue_text = load_issue_text(repo, args.issue, args.issue_file)
     changed, copied = assemble_workspace(repo, args.base, args.spec, issue_text, ws)
     check_lines, findings = run_checks(repo, changed)
+    ok_model, model_output = run_model_review(ws, args.spec, args.model_cmd, explicit=bool(args.model_cmd))
 
+    out_path = os.path.abspath(args.out) if args.out else os.path.join(ws, "FINDINGS.md")
     report = "\n".join([
         "# Blind First Reader",
         "",
@@ -130,24 +163,16 @@ def main(argv=None):
         "## Findings",
         *findings,
         "",
+        "## Model Review",
+        model_output,
+        "",
     ])
 
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as f:
-            f.write(report)
-    else:
-        print(report)
-
-    if args.post and args.pr:
-        r = subprocess.run(
-            ["gh", "pr", "comment", str(args.pr), "--body", report],
-            cwd=repo, capture_output=True, text=True, timeout=15,
-        )
-        if r.returncode != 0:
-            sys.stderr.write(r.stderr)
-            return r.returncode
-
-    return 0
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        f.write(report)
+    print(out_path)
+    return 0 if ok_model else 1
 
 
 if __name__ == "__main__":
