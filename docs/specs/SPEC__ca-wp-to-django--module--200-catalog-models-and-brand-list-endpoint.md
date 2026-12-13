@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v2 | Sun Dec 13 2026 - 10:32 AM (MST)
+v3 | Sun Dec 13 2026 - 11:03 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -44,7 +44,7 @@ The four models of the catalog (industry, reviewer, brand, review) and the one r
 | `200.8` Sort | `ordering` takes one of `average_rating`, `-average_rating`, `review_count`, `-review_count`. With no `ordering` the list is sorted as `-average_rating`. Every sort ends in the record id, ascending. A null average sorts last in both directions. Reason: [finding `W`][f-w], [finding `X`][f-x]. |
 | `200.9` An unknown `ordering` answers `400` | The framework's default drops an unknown sort field and answers `200` in some other order, with no sign that the request was not honored. A caller that asked for one order and silently got another has a bug it cannot see. The page's own component sends only the four known values, so a `400` can only mean a mistake, and a mistake should be loud. Reason: [finding `U`][f-u], [finding `AB`][f-ab]. |
 | `200.10` Unknown parameter names | Ignored. Proxies and browsers add parameters of their own, and refusing them would break callers that did nothing wrong. Only the three known parameters are checked. Reason: [finding `AA`][f-aa]. |
-| `200.11` A row | Exactly six keys: `name`, `slug`, `industry` (an object with `name` and `slug`), `average_rating`, `review_count`, `short_description`. No WordPress id, no stored rating, no timestamps. Numbers are JSON numbers. Reason: [finding `AC`][f-ac], [finding `AB`][f-ab]. |
+| `200.11` A row | Six keys: `name`, `slug`, `industry` (an object with `name` and `slug`), `average_rating`, `review_count`, `short_description`. Module `210` adds a seventh, `top_review`. A row holds no other key: no WordPress id, no stored rating, no timestamps. Numbers are JSON numbers. Reason: [finding `AC`][f-ac], [finding `AB`][f-ab]. |
 | `200.12` Rounding | `average_rating` is rounded to one decimal in the database, halves away from zero, so 3.25 reads `3.3`. Sorting uses the unrounded average. Reason: [finding `A`][f-a]. |
 | `200.13` One query for the rows | The average and the count are computed in the same query that fetches the page, with one more query for the total. No query runs per brand. Reason: [finding `Z`][f-z], [Not Required, item `D`][not-required]. |
 | `200.14` How tests plant rows | A test empties the catalog with `manage.py flush` and loads its rows with `manage.py loaddata --format=json -`, both run inside the `web` container, with the rows sent on standard input. Reason: [module spec 100, Rule B][s100-rules]. |
@@ -98,7 +98,7 @@ Every model lives in the app `catalog`. Every text field that the table marks "m
 ### Contract
 
 - **`A`**: `The Envelope` -- `GET /api/brands/` MUST answer `200` with a JSON object holding `count` (all brands that match the filter), `next` and `previous` (a URL or null), and `results` (the rows of this page).
-- **`B`**: `A Row` -- each row MUST hold exactly the six keys of decision `200.11`. `average_rating` MUST be a JSON number with at most one decimal, or null when the brand has no reviews. `review_count` MUST be a JSON whole number.
+- **`B`**: `A Row` -- each row MUST hold the six keys of decision `200.11`, MAY hold `top_review`, and MUST NOT hold any other key. `average_rating` MUST be a JSON number with at most one decimal, or null when the brand has no reviews. `review_count` MUST be a JSON whole number.
 - **`C`**: `Sorting` -- the list MUST be sorted as decision `200.8` says. The sort MUST use the unrounded average.
 - **`D`**: `Errors` -- a `400` MUST carry a JSON object with a key named for the parameter at fault (`ordering`, `industry`, or `page_size`). A `404` for a missing page MUST carry `{"detail": "Invalid page."}`.
 - **`E`**: `Methods` -- the endpoint MUST accept `GET`, `HEAD`, and `OPTIONS` only. Any other method MUST get `405`.
@@ -164,7 +164,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 
 - **`I26-AC1`**: Given an empty catalog, When `GET /api/brands/` is called, Then the status is `200` and the body is `{"count": 0, "next": null, "previous": null, "results": []}`. Planted fault: no pagination class is set, so the body is a bare list. Prior proof: finding `T` (run 4 F50; run 5 F40; run 9 B14, N01).
 - **`I26-AC2`**: Given one brand whose `wp_average_rating` is 4.2 and whose twelve reviews add up to 47, When the list is read, Then its row has `average_rating` equal to `3.9` and `review_count` equal to `12`. Planted fault: the row returns the stored `wp_average_rating`. Prior proof: finding `A` (run 1 N01; run 4 F11; run 5 F19; run 6 F02; run 7 S01, S02).
-- **`I26-AC3`**: Given one brand with one review, When the list is read, Then its row has exactly the keys `name`, `slug`, `industry`, `average_rating`, `review_count`, and `short_description`, and `industry` is an object with exactly the keys `name` and `slug`. Planted fault: the serializer exposes every model field. Prior proof: finding `AB` (run 4 F52; run 9 B11).
+- **`I26-AC3`**: Given one brand with one review, When the list is read, Then its row has the keys `name`, `slug`, `industry`, `average_rating`, `review_count`, and `short_description`, has no other key except `top_review`, and `industry` is an object with exactly the keys `name` and `slug`. Planted fault: the serializer exposes every model field. Prior proof: finding `AB` (run 4 F52; run 9 B11).
 - **`I26-AC4`**: Given one brand with one review rated 4, When the raw body is read, Then `average_rating` appears as the JSON number `4.0` and not as a quoted string. Planted fault: the average is rendered as a decimal string, the framework's default. Prior proof: finding `AC` (run 4 F57; run 5 F08; run 6 F30 in part; run 7 S28).
 - **`I26-AC5`**: Given one brand with no reviews, When the list is read, Then its row has `average_rating` equal to null and `review_count` equal to `0`. Planted fault: a missing average is replaced with zero. Prior proof: finding `X` (run 4 F53; run 5 F41; run 6 F29; run 7 D24; run 9 B03).
 - **`I26-AC6`**: Given one brand whose four reviews are rated 3, 3, 3, and 4, When the list is read, Then `average_rating` is `3.3`. Planted fault: the average is rounded in Python with `round()`, which gives `3.2`. Prior proof: none.
@@ -209,6 +209,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: four models, the brand list contract, fourteen decisions, twenty-two criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The one unresolved question is closed: the spec method page now names the Prior proof field (its v2). Status is Active. No decision and no criterion changed. |
+| Dec 13 2026 | v3 | Decision `200.11`, Contract item `B`, and `I26-AC3` now let a row carry `top_review`, which module `210` adds. As first written, the test for the row's keys would have failed the day module 210 was built. Its planted fault and prior proof are unchanged. Nothing is built yet, so no sealed test is touched. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
