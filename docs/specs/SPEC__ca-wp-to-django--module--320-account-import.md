@@ -2,12 +2,12 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`
 
-v1 | Sun Dec 13 2026 - 12:02 PM (MST)
+v2 | Sun Dec 13 2026 - 01:08 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 13 2026
-**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
+**See-Also:** `SPEC__ca-wp-to-django--architecture--000-canonical.md`, `SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`, `SPEC__ca-wp-to-django--module--310-auth-service.md`
 
 ---
 
@@ -34,17 +34,17 @@ One command in the auth service, `manage.py import_wp_users`, that creates an ac
 | Decision | Value |
 |----------|-------|
 | `320.1` The command | `manage.py import_wp_users`, in the app `authservice/accounts/`. It takes no option. Reason: [spec 000, row `3.2`][s000-3]. |
-| `320.2` The source | The WordPress database, read as the content import reads it: PyMySQL, a plain connection, one read-only transaction. The auth service has its own small reader; the few lines are written twice, once in each service. Reason: [spec 000, row `3.1`][s000-3], [finding `P`][f-p]. |
+| `320.2` The source | The WordPress database, read as the content import reads it: PyMySQL, a plain connection, one read-only transaction. The auth service has its own small reader; the few lines are written twice, once in each service. Reason: [spec 000, row `3.1`][s000-3], [module spec 220, decision `220.2`][s220], [finding `P`][f-p]. |
 | `320.3` The switch | The command runs only when `WP_IMPORT_ENABLED` is `1`, as the content import does. Reason: [D11][d11]. |
 | `320.4` What is read | Every row of the users table, and for each user the one usermeta row that holds its WordPress roles. The password column is not read at all. Reason: [finding `AG`][f-ag], [finding `AF`][f-af]. |
-| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. Reason: [spec 000, row `7.3`][s000-7], [finding `AH`][f-ah]. |
+| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. Reason: [spec 000, row `7.3`][s000-7], [module spec 310, decision `310.3`][s310], [finding `AH`][f-ah]. |
 | `320.6` The roles | WordPress `administrator` becomes `editor`. WordPress `subscriber` becomes `reader`. A user with any other WordPress role, or none, is rejected and named, so nobody is given a role by a guess. The role is found with a plain text check, not a parser. Reason: [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag], [D13][d13]. |
 | `320.7` Create only | An account whose `wp_user_id` is already in the auth service is left exactly as it is: no field is written. Reason: [spec 000, row `3.9`][s000-3], [finding `AI`][f-ai]. |
-| `320.8` Passwords | Every imported account is made with no usable password. An operator sets one with `set_password`. Reason: [spec 000, row `3.10`][s000-3], [finding `AF`][f-af]. |
+| `320.8` Passwords | Every imported account is made with no usable password. An operator sets one with `set_password`. Reason: [spec 000, row `3.10`][s000-3], [module spec 310, decision `310.10`][s310], [finding `AF`][f-af]. |
 | `320.9` A name already taken | When an account with the same `username` exists and is not this WordPress user, the WordPress user is rejected and named. The existing account is not touched and is not taken over. Reason: [finding `AH`][f-ah]. |
 | `320.10` Gone from the source | An account whose WordPress user no longer exists is kept and counted as missing. The import never deletes an account. Reason: [finding `AI`][f-ai]. |
 | `320.11` Output and exit codes | For each rejected user, one line: `rejected account wp_user_id=3:` and the reason. Last, one line: `accounts: created 9, existing 0, rejected 0, missing 0`. Exit code `0` when nothing was rejected, `1` when a user was, `2` when the run refused to start or could not read the source and wrote nothing. Reason: [finding `N`][f-n]. |
-| `320.12` Tests never write to the shipped data | A test that needs a changed source uses a scratch database it builds and drops inside the `db` container, as the content import's tests do. The lead approved this; its decision log entry arrives with module spec 220. Reason: [finding `P`][f-p]. |
+| `320.12` Tests never write to the shipped data | A test that needs a changed source uses a scratch database it builds and drops inside the `db` container, as the content import's tests do. Reason: [D28][d28], [module spec 220, decision `220.17`][s220], [finding `P`][f-p]. |
 | `320.13` One new package | `PyMySQL==1.2.4` is added to `authservice/requirements.txt`. Reason: [spec 000, row `0.2`][s000-0]. |
 
 ## Design
@@ -69,6 +69,7 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 | Finding the WordPress role (decision `320.6`) | a plain text check for the quoted role name in the stored value | a small library that reads PHP's serialized format | a stored value holds a role name inside another word, or nests in a way the text check cannot tell apart |
 | Reading the source (decision `320.2`) | PyMySQL | `mysqlclient`, with its build tools added to the image | PyMySQL cannot log in to the pinned MariaDB |
 | The reader's code (decision `320.2`) | written once in each service | none: a second shared package is not made for a migration that runs once | does not apply |
+| Where a changed source lives in tests (decision `320.12`) | a scratch database in the shipped `db` container | a second MariaDB container under a compose profile, for tests only, the same fallback as module `220` | the build of module `220` took its Option B for this choice, or the root account cannot create a database |
 
 ### Files
 
@@ -89,7 +90,7 @@ docs/evidence/                             the evidence file for this module's b
 
 The eight rules of [module spec 100][s100-rules] hold here, read for this service. These are added.
 
-- **`A`**: `What A Test May Use` -- the login endpoint over HTTP; `import_wp_users`, `dumpdata`, and the operator commands of module `310`, through `docker compose exec`; and, inside `db` as root, the scratch database, and `SELECT` and `CHECKSUM TABLE` on `wp`. A test MUST NOT write to `wp` and MUST drop its scratch database, pass or fail.
+- **`A`**: `What A Test May Use` -- the login endpoint over HTTP; `import_wp_users`, `flush`, `dumpdata`, and the operator commands of module `310`, through `docker compose exec` in the `auth` service; and, inside `db` as root, the scratch database, and `SELECT` and `CHECKSUM TABLE` on `wp`. A test MUST NOT write to `wp` and MUST drop its scratch database, pass or fail.
 - **`B`**: `Prior Proofs First` -- the probes named in each criterion's Prior proof are asked for before a test is written, and ported where usable.
 - **`C`**: `Option B Is Reported` -- taking any Option B is written in the evidence file, with what failed.
 - **`D`**: `Earlier Modules Stay Green` -- every sealed test of an earlier module MUST still pass, unchanged.
@@ -130,15 +131,12 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`D`**: `Read Users From The REST API` -- rejected: it hides users with no published post and leaves out email, login, and roles ([finding `AG`][f-ag]).
 - **`E`**: `Give An Unknown Role The Least Power` -- considered: making an unknown role a `reader` is safe. Rejected for a migration: a person silently downgraded is found late; a rejected row is found at once.
 
-## Unresolved Questions
-
-- **`A`**: `Merge Order` -- this spec uses the `Account` model and the operator commands of module spec 310, in pull request #43 as this is written. My recommendation is to merge #43 first.
-
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the command, thirteen decisions, an Option B table, fifteen criteria with planted faults and prior proofs. |
+| Dec 13 2026 | v2 | Decision `320.12` links D28, now merged. Module specs 220 and 310 are merged, so decisions `320.2`, `320.5`, `320.8`, and `320.12` link them. The Option B table gains a fourth row, for where a changed source lives in tests, with the same fallback as module `220`. Build rule `A` gains `flush` in the `auth` service, which each Given needs to start with no accounts. The one unresolved question is closed and the section is removed. Status is Active. No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -151,5 +149,8 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [f-ag]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ag
 [f-ah]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ah
 [f-ai]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ai
+[s220]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+[s310]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+[d28]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d28-import-tests-use-a-scratch-database-never-the-shipped-one
 [d11]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row
 [d13]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d13-two-code-conventions-for-this-repository
