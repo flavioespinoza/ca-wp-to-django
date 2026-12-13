@@ -1,0 +1,32 @@
+# SPEC: Architecture -- 001 Cover Sheet
+
+**File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
+
+v1 | Sun Dec 13 2026 - 08:11 AM (MST)
+
+**Status:** Active
+**Type:** Architecture Spec
+**Created:** Dec 13 2026
+**See-Also:** `SPEC__ca-wp-to-django--directive--spec-format.md`
+
+---
+
+## Summary
+
+The list of every spec in this repository, one line each, with its number, title, and status. It changes whenever the set changes.
+
+## Design
+
+| Number | Spec | Title | Status |
+|--------|------|-------|--------|
+| none | [`SPEC__ca-wp-to-django--directive--spec-format.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md) | How Specs Are Written In This Repository | Active |
+| `000` | [`SPEC__ca-wp-to-django--architecture--000-canonical.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) | Canonical Architecture | Draft |
+| `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
+
+Module specs are numbered from `100` in build order and are added here as each one is written.
+
+## Change Log
+
+| Date | Version | Change |
+|------|---------|--------|
+| Dec 13 2026 | v1 | Initial cover sheet: the directive, the canonical spec, and this sheet. |
