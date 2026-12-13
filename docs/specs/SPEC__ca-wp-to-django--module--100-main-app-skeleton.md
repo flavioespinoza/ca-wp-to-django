@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Sun Dec 13 2026 - 02:59 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -97,14 +97,14 @@ docs/evidence/             the evidence file for this module's build
 
 Each test starts from the stack as `docker compose up -d` leaves it, unless its Given says otherwise.
 
-- **`I19-AC1`**: Given a fresh clone with `.env` copied from `.env.example` and `docker compose up -d` run, When `GET http://localhost:8000/healthz/` is called from the host within 60 seconds, Then the status is `200` and the JSON body has `status` equal to `ok` and `database` equal to `ok`. Planted fault: gunicorn is started with no bind address, so it listens on `127.0.0.1` inside the container.
-- **`I19-AC2`**: Given the stack is up, When `GET /healthz/` is called with the header `Host: not-this-site.example`, Then the status is `400`. Planted fault: `DJANGO_ALLOWED_HOSTS` is set to `*`.
-- **`I19-AC3`**: Given the stack is up with `DJANGO_DEBUG` unset, When `GET /no-such-page/` is called, Then the status is `404` and the body does not contain the text `DEBUG = True`. Planted fault: debug mode is on by default.
-- **`I19-AC4`**: Given the stack is up and `web-db` is then stopped, When `GET /healthz/` is called, Then the status is `503`, the JSON body has `database` equal to `unavailable`, and the answer arrives within 5 seconds. Planted fault: the view answers `200` without running a query.
-- **`I19-AC5`**: Given the stack is up, When `GET /healthz` is called with no trailing slash and redirects are not followed, Then the status is `301` and the `Location` header ends in `/healthz/`. Planted fault: `APPEND_SLASH` is set to `False`.
-- **`I19-AC6`**: Given the stack is up, When `POST /healthz/` is called, Then the status is `405`. Planted fault: the view answers every method.
-- **`I19-AC7`**: Given the stack was brought up, then taken down with `docker compose down` (volumes kept), then brought up again, When `GET /healthz/` is called within 60 seconds, Then the status is `200`. Planted fault: the `web-db` volume is mounted at `/var/lib/postgresql/data`, where PostgreSQL 18 cannot start.
-- **`I19-AC8`**: Given the stack is up, When `GET http://localhost:8080/` is called, Then the status is `200`: the WordPress site still answers. Planted fault: the `web` service is published on host port `8080`.
+- **`I19-AC1`**: Given a fresh clone with `.env` copied from `.env.example` and `docker compose up -d` run, When `GET http://localhost:8000/healthz/` is called from the host within 60 seconds, Then the status is `200` and the JSON body has `status` equal to `ok` and `database` equal to `ok`. Planted fault: gunicorn is started with no bind address, so it listens on `127.0.0.1` inside the container. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
+- **`I19-AC2`**: Given the stack is up, When `GET /healthz/` is called with the header `Host: not-this-site.example`, Then the status is `400`. Planted fault: `DJANGO_ALLOWED_HOSTS` is set to `*`. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
+- **`I19-AC3`**: Given the stack is up with `DJANGO_DEBUG` unset, When `GET /no-such-page/` is called, Then the status is `404` and the body does not contain the text `DEBUG = True`. Planted fault: debug mode is on by default. Prior proof: none.
+- **`I19-AC4`**: Given the stack is up and `web-db` is then stopped, When `GET /healthz/` is called, Then the status is `503`, the JSON body has `database` equal to `unavailable`, and the answer arrives within 5 seconds. Planted fault: the view answers `200` without running a query. Prior proof: none.
+- **`I19-AC5`**: Given the stack is up, When `GET /healthz` is called with no trailing slash and redirects are not followed, Then the status is `301` and the `Location` header ends in `/healthz/`. Planted fault: `APPEND_SLASH` is set to `False`. Prior proof: finding `AV` (run 4 F22; run 5 F14, F44; run 6 F12, F31; run 7 S29).
+- **`I19-AC6`**: Given the stack is up, When `POST /healthz/` is called, Then the status is `405`. Planted fault: the view answers every method. Prior proof: none.
+- **`I19-AC7`**: Given the stack was brought up, then taken down with `docker compose down` (volumes kept), then brought up again, When `GET /healthz/` is called within 60 seconds, Then the status is `200`. Planted fault: the `web-db` volume is mounted at `/var/lib/postgresql/data`, where PostgreSQL 18 cannot start. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
+- **`I19-AC8`**: Given the stack is up, When `GET http://localhost:8080/` is called, Then the status is `200`: the WordPress site still answers. Planted fault: the `web` service is published on host port `8080`. Prior proof: Not Required item `M` (run 4 F04; run 5 F01, F05; run 6 F01; run 7 S13 to S15).
 
 ## Budget
 
@@ -133,6 +133,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 | Dec 13 2026 | v1 | Initial draft: the main app skeleton, ten decisions, eight criteria with planted faults. |
 | Dec 13 2026 | v2 | Brought in line with the build (pull request #22). Row `100.2` said "and nothing else", which clashed with spec 000 row `0.2`; it now names the three direct packages and pins every package they bring in, and row `100.3` does the same for the check packages. Row `100.5` gains the control socket flag the build needed (D17). The file list gains `backend/.gitignore`, `backend/Dockerfile.dockerignore`, and `docs/evidence/`. Row `100.6` and Rule G link D15. Two Not Proven items come from the build's evidence. Both unresolved questions are closed: the README now tells readers to use `docker compose up -d`, and D15 records the lead's word on shipped files. Status is Active. No criterion and no planted fault changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 12 tests, and at most 60 seconds for one green run. The run time rests on three measured green runs. No decision and no criterion changed. |
+| Dec 13 2026 | v4 | Each of the eight criteria gains its `Prior proof` field, which the spec method page has required since its second version: five name an audit finding with its run and claim ids, three say none. Nothing else in a criterion changed, word for word, so the sealed tests of this module are untouched. This module was built before the field existed, so its eight tests were written new and none was ported from the audit. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts
