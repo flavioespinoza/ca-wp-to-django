@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md`
 
-v2 | Sun Dec 13 2026 - 12:14 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -130,6 +130,15 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 - **`I37-AC18`**: Given three brands, each with two reviews of its own, When the list is read, Then each row's top review is one of that brand's own reviews. Planted fault: the pick is not tied to the row's brand, so every row gets the same review. Prior proof: finding `Y` (run 4 F56; run 5 F43; run 6 F14; run 9 B15, B17 in part).
 - **`I37-AC19`**: Given a brand whose twelve reviews add up to 47, When the list is read, Then `review_count` is `12`, `average_rating` is `3.9`, and `top_review` is not null. Planted fault: the top review is fetched by joining the reviews a second time, which multiplies the count. Prior proof: finding `Z` (run 9 B01, B02, B05).
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 29 |
+| `runtime_seconds_max` | 150 |
+
+- **`A`**: `Where The Numbers Come From` -- 19 criteria, with half again as headroom, rounded up, gives 29 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read the answer over HTTP, is 145 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `Queries Per Request` -- decision `210.6` cannot be seen from outside. The build shows the SQL for one request with three brands and one with thirty, in the evidence file, to show the count of queries does not grow.
@@ -152,6 +161,7 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the rule restated as eight decisions, nineteen criteria with planted faults and prior proofs; module spec 200 amended so a row may carry `top_review`. |
 | Dec 13 2026 | v2 | The one unresolved question is closed: the lead approved one snippet function for the API and the pages (D27, decision `210.5`). An Option B section names three fallbacks (D25). Status is Active. No criterion changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 150 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s200-nongoals]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#non-goals

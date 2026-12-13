@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v2 | Sun Dec 13 2026 - 09:00 AM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -106,6 +106,15 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 - **`I19-AC7`**: Given the stack was brought up, then taken down with `docker compose down` (volumes kept), then brought up again, When `GET /healthz/` is called within 60 seconds, Then the status is `200`. Planted fault: the `web-db` volume is mounted at `/var/lib/postgresql/data`, where PostgreSQL 18 cannot start.
 - **`I19-AC8`**: Given the stack is up, When `GET http://localhost:8080/` is called, Then the status is `200`: the WordPress site still answers. Planted fault: the `web` service is published on host port `8080`.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 12 |
+| `runtime_seconds_max` | 60 |
+
+- **`A`**: `Where The Numbers Come From` -- 8 criteria, with half again as headroom, rounded up, gives 12 tests. The run time is measured: [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records green runs of the 8 tests in 14.43, 14.65, and 14.50 seconds. 60 seconds is about four times the slowest, to leave room for a slower machine. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `The Pins` -- no criterion reads a version, because the endpoint shows none on purpose. The pins are shown by the output of `pip freeze` inside the built image, pasted into the build pull request.
@@ -123,6 +132,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the main app skeleton, ten decisions, eight criteria with planted faults. |
 | Dec 13 2026 | v2 | Brought in line with the build (pull request #22). Row `100.2` said "and nothing else", which clashed with spec 000 row `0.2`; it now names the three direct packages and pins every package they bring in, and row `100.3` does the same for the check packages. Row `100.5` gains the control socket flag the build needed (D17). The file list gains `backend/.gitignore`, `backend/Dockerfile.dockerignore`, and `docs/evidence/`. Row `100.6` and Rule G link D15. Two Not Proven items come from the build's evidence. Both unresolved questions are closed: the README now tells readers to use `docker compose up -d`, and D15 records the lead's word on shipped files. Status is Active. No criterion and no planted fault changed. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 12 tests, and at most 60 seconds for one green run. The run time rests on three measured green runs. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts

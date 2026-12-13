@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md`
 
-v2 | Sun Dec 13 2026 - 02:20 PM (MST)
+v3 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -122,6 +122,15 @@ The eight rules of [module spec 100][s100-rules] hold here, read for a document.
 - **`I28-AC14`**: Given the section, When its text is searched, Then it holds no private key, no token, and no password written out; every password is a shell variable the reader sets. Planted fault: a login example carries a real password. Prior proof: Not Required item `S` (run 1 N18; run 6 F43).
 - **`I28-AC15`**: Given the working stack before the run, When the run of `I28-AC1` has ended, Then the working stack answers again on its three ports, its volumes are the ones it had, and no container or volume of the fresh clone is left. Planted fault: the clean-up removes the working stack's volumes. Prior proof: none.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 21 |
+| `runtime_seconds_max` | 3600 |
+
+- **`A`**: `Where The Numbers Come From` -- 14 criteria, with half again as headroom, rounded up, gives 21 tests. The run time is an estimate, not a measurement: one run happens on a fresh clone, builds every image, and runs every other module's checks, so it is the sum of the other eleven budgets, 2,910 seconds, rounded up to the hour. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `Another Machine` -- the fresh clone is made on the machine that built the code. A different operating system or an older Docker is not tried.
@@ -144,6 +153,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for a document.
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: twelve README sections in a fixed order, twelve decisions, an Option B table, fifteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved three things. The fresh-clone test removes only its own throwaway project (D33, decision `500.4`). The three facts about the shipped notes are findings in the decision log and not a README section (D34): decision `500.9`, its section, and criterion `I28-AC10` are withdrawn, their numbers are not used again, and the section has eleven parts. The lead writes his own part of Decisions when the module is built (D35, decision `500.10`). Module spec 420 is merged, so the pages section says the component runs as part of the stack. Checked against earlier modules: rule `F` and a sentence in decision `500.2` keep the headings and commands their sealed tests read. The four unresolved questions are closed and the section is removed. Status is Active. Eleven decisions, fourteen criteria. |
+| Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 21 tests, and at most 3600 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#8-shared-library

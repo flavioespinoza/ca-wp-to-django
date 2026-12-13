@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v3 | Sun Dec 13 2026 - 11:03 AM (MST)
+v4 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -185,6 +185,15 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 - **`I26-AC21`**: Given one brand and one reviewer, with two reviews by that reviewer for that brand, When the list is read, Then the brand's `review_count` is `2`. Planted fault: a uniqueness rule on brand and reviewer together, so the second review cannot be loaded. Prior proof: finding `B` (run 1 N06; run 4 F16; run 7 S06, D17).
 - **`I26-AC22`**: Given one brand, When `POST /api/brands/` is called with a JSON body, Then the status is `405`. Planted fault: the view also allows creating a brand. Prior proof: none.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 33 |
+| `runtime_seconds_max` | 180 |
+
+- **`A`**: `Where The Numbers Come From` -- 22 criteria, with half again as headroom, rounded up, gives 33 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read the answer over HTTP, is 165 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `One Query For The Rows` -- decision `200.13` cannot be seen from outside. The build shows it with the SQL the endpoint ran for one request, pasted into the evidence file.
@@ -210,6 +219,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 13 2026 | v1 | Initial draft: four models, the brand list contract, fourteen decisions, twenty-two criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The one unresolved question is closed: the spec method page now names the Prior proof field (its v2). Status is Active. No decision and no criterion changed. |
 | Dec 13 2026 | v3 | Decision `200.11`, Contract item `B`, and `I26-AC3` now let a row carry `top_review`, which module `210` adds. As first written, the test for the row's keys would have failed the day module 210 was built. Its planted fault and prior proof are unchanged. Nothing is built yet, so no sealed test is touched. |
+| Dec 13 2026 | v4 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 180 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

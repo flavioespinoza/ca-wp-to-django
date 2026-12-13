@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v4 | Sun Dec 13 2026 - 12:11 PM (MST)
+v5 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -218,6 +218,15 @@ The compile command is the one printed in the README section Compile The SCSS. E
 - **`I31-AC12`**: Given the source files, When every file under `frontend/scss/` is read as text and the compile command is run, Then no file holds `@import` and the compile prints nothing to standard error. Planted fault: `main.scss` loads one partial with `@import`. Prior proof: none.
 - **`I31-AC13`**: Given a stack that is down, When `docker compose up -d` is run, Then `docker compose ps --all` lists no `frontend` container. Planted fault: the `frontend` service is declared without a profile. Prior proof: none.
 
+## Budget
+
+| Budget | Value |
+|--------|-------|
+| `test_count_max` | 20 |
+| `runtime_seconds_max` | 120 |
+
+- **`A`**: `Where The Numbers Come From` -- 13 criteria, with half again as headroom, rounded up, gives 20 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that compile the stylesheet and read it, is 100 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+
 ## Not Proven
 
 - **`A`**: `What A Browser Draws` -- the check compares what the two stylesheets declare. It does not render a page and compare computed styles. The audit says its own browser probes of the stylesheet cannot be re-run ([Open Items][open-items], item `B`), so the Prior proofs named above may come back with no usable probe.
@@ -243,6 +252,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the lead approved the front-end check tools (D24, decision `400.12`), and the spec method page now allows checks that are not HTTP (its v3, on main). Status is Active. No decision and no criterion changed. |
 | Dec 13 2026 | v3 | From the lead's review of pull request #38 (D25). An Option B section names a fallback for the media query and for `postcss`. Decision `400.3` and `I31-AC1` say how the compiled file reaches the host. `I31-AC5` reads files with comments removed. `I31-AC11` runs on a temporary copy, so a failed run leaves nothing behind. No decision's Option A changed. |
 | Dec 13 2026 | v4 | `I31-AC8` reworded. As first written it required the stylesheet to hold no class outside the Class Map, so its sealed test would have failed the day module 420 added its own classes. It now requires every mapped class to be present and every replaced old class to be absent. Its planted fault and prior proof are unchanged. Nothing is built yet, so no sealed test is touched. |
+| Dec 13 2026 | v5 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 20 tests, and at most 120 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required

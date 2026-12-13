@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md`
 
-v4 | Sun Dec 13 2026 - 11:42 AM (MST)
+v5 | Sun Dec 13 2026 - 02:31 PM (MST)
 
 **Status:** Active
 **Type:** Decision Record
@@ -44,6 +44,7 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 - **`F`**: `Design` -- required. Rules, contracts, data flow, storage. Use H3 headings as needed. A module spec uses the words `MUST`, `MUST NOT`, `SHOULD`, `SHOULD NOT`, and `MAY` as RFC 2119 defines them, and says so in one line at the top of this section.
   - **`f1`**: `Option B` -- inside Design, under an H3 named `Option B`: a table with one row for every choice that rests on a tool or a boundary not yet run in this repository, giving the first choice, the fallback, and what would send the build to the fallback. Required whenever such a choice exists. Taking an Option B is written in the build's evidence, with what failed ([D25](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400); [the lead's answer on issue #9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9#issuecomment-7678037981), item D).
 - **`G`**: `Acceptance Criteria` -- required in every module spec. See the next part.
+  - **`g1`**: `Budget` -- required in every module spec, as an H2 named `Budget` straight after Acceptance Criteria: a table with the two rows `test_count_max` and `runtime_seconds_max`, and one line saying where each number comes from. The first is the most tests the module may have: its own criteria count plus half again, rounded up, and never below the criteria count. The second is the longest one green run of the module's tests may take, in seconds, as the test runner reports it: measured where a build exists, and until then an estimate that is marked as one and tuned in a new version of the spec after the build. The budget is there to catch a suite that grows or slows without a reason. It is never met by cutting a criterion's test, and a number is raised only in a new version of the spec that says why ([D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget)).
 - **`H`**: `Not Proven` -- required in every module spec. What the criteria and their tests do not show, written plainly. Nothing is hidden here to make the spec look finished.
 - **`I`**: `Drawbacks` and `Alternatives Considered` -- honest trade-offs, and the other designs weighed and why they lost.
 - **`J`**: `Unresolved Questions` -- open items that must be settled before the status becomes `Active`.
@@ -78,3 +79,4 @@ Sections are unnumbered H2 headings, in this order. Leave out a section only whe
 | Dec 13 2026 | v2 | Acceptance Criteria gains item `E`, the Prior proof field, approved by the lead; module spec 200 is the first to carry it. |
 | Dec 13 2026 | v3 | Acceptance Criteria gains item `F`: where a module's public interface is not HTTP, a criterion may be checked through a function call and its result, or a command with its exit code and printed summary. Approved by the lead for the shared library and the two imports. |
 | Dec 13 2026 | v4 | The Sections gains item `f1`: every spec names an Option B for any choice that rests on a tool or boundary not yet run here. Approved by the lead (D25). |
+| Dec 13 2026 | v5 | The Sections gains item `g1`: every module spec declares a budget, the most tests it may have and the longest one green run may take. Approved by the lead (D36). All twelve module specs carry the section. |
