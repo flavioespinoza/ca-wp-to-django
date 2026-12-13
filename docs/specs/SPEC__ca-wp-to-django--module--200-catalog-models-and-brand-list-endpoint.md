@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v4 | Sun Dec 13 2026 - 02:31 PM (MST)
+v5 | Sun Dec 13 2026 - 04:26 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -126,6 +126,24 @@ docker compose exec -T web python manage.py loaddata --format=json -   < rows on
 [{"model": "catalog.industry", "pk": 1, "fields": {"wp_term_id": 2, "name": "Insurance", "slug": "insurance"}}, ...]
 ```
 
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed ([D25](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400)). Django REST Framework 3.18.3 and django-filter 26.2 were read at their tags and have not yet run in this repository.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| The framework with no accounts (decision `200.3`) | Django REST Framework, told it has no authentication classes and no user class | the build stops and reports, as build rule `D` says. The fallback the lead then decides on is the same endpoint written as plain Django views that return JSON, with the same contract and the same criteria | the framework cannot serve the endpoint unless `django.contrib.auth` is installed, or does not run on Django 6.1.4 |
+| The industry filter (decision `200.7`) | a filter class from django-filter | the filter written in the view: read every `industry` value, check each against the stored slugs, answer `400` for one that is unknown | django-filter does not install or load on Django 6.1.4, or cannot both take a repeated value and refuse an unknown one |
+| Refusing an unknown `ordering` (decision `200.9`) | the framework's ordering filter, extended so it answers `400` where the stock one drops the value | the sort read and checked in the view, against the four allowed values | the stock filter cannot be made to refuse a value without copying its inner code |
+| Refusing a bad `page_size` (decision `200.6`) | the framework's page-number pagination, extended so a size that is not a whole number from 1 to 100 answers `400` | the pages cut in the view with Django's own paginator, with the same envelope and the same `404` body | the stock class cannot be made to refuse a size without copying its inner code |
+| Rounding in the database (decision `200.12`) | the ORM's rounding of the average, to one decimal | the average cast to a decimal in the query before it is rounded | `I26-AC6` reads `3.2`, or PostgreSQL refuses the call |
+| Planting rows in a test (decision `200.14`) | `loaddata --format=json -`, with the rows on standard input through `docker compose exec -T` | the rows written to a file inside the `web` container and loaded by its path | the command does not read standard input through `docker compose exec -T` |
+
+- **`A`**: `The First Row Is The Lead's To Take` -- module `330` and the shared library's adapter lean on the same framework, so leaving it is a change to spec 000 and not a choice for one build. `CHALLENGE.md` line 58 allows it: "Stack choice (DRF, Django Ninja, plain views returning JSON) is yours."
+- **`B`**: `If The Filter Falls Back` -- django-filter is not added, and decision `200.2` is corrected in a new version of this spec after the build.
+- **`C`**: `The Planted Faults Still Apply` -- where a fallback replaces a framework class, a fault worded as "the framework's default" is planted as the same behavior in the code that replaced it, and the evidence file says so.
+- **`D`**: `Later Modules Plant Rows The Same Way` -- modules `210`, `330`, `410`, and `420` plant rows as this module does. If the last row falls back here, they follow it.
+
 ### Files
 
 ```txt
@@ -220,6 +238,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 13 2026 | v2 | The one unresolved question is closed: the spec method page now names the Prior proof field (its v2). Status is Active. No decision and no criterion changed. |
 | Dec 13 2026 | v3 | Decision `200.11`, Contract item `B`, and `I26-AC3` now let a row carry `top_review`, which module `210` adds. As first written, the test for the row's keys would have failed the day module 210 was built. Its planted fault and prior proof are unchanged. Nothing is built yet, so no sealed test is touched. |
 | Dec 13 2026 | v4 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 180 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 13 2026 | v5 | Added an Option B section, which this spec did not have because it was written before D25: six rows, for the framework with no accounts, the industry filter, the two refusals, the rounding, and how tests plant rows. No decision, no criterion, no build rule, and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
