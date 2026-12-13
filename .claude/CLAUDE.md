@@ -2,7 +2,7 @@ Lead: Flavio Espinoza
 
 # ca-wp-to-django
 
-**File:** `CLAUDE.md`
+**File:** `.claude/CLAUDE.md`
 
 - **`A`**: `What This Repo Is` -- the ConsumerAffairs take-home, cloned at f9a0e4d. CHALLENGE.md is the brief and the source of truth; read it before any design or code.
 - **`B`**: `Who Decides` -- the lead's word governs. Every agent reports to Helper - MacBook Pro (adbf8def), and the Helper reports to the lead.

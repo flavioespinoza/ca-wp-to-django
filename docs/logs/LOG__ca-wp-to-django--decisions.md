@@ -1,10 +1,10 @@
 # Decision Log
 
-**File:** `LOG__ca-wp-to-django--decisions.md`
+**File:** `docs/logs/LOG__ca-wp-to-django--decisions.md`
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v5 | Updated: Sat Dec 12 2026 - 03:23 PM (MST)
+v6 | Updated: Sat Dec 12 2026 - 04:27 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -56,5 +56,5 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Time:** Sat Dec 12 2026 - 03:23 PM (MST)
 - **What:** Delta's report became the Delta Live-Fire Audit (`docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md`), with its diagrams in `docs/img/`, a page on how it was reworked (`docs/DOC__ca-wp-to-django--how-the-audit-was-reworked--2026-12-12.md`), and pages on how the Gemini models were briefed (`docs/gemini/`). From here on, every spec and every module, class, and function links to the reason it exists, as a full URL with its anchor, in Python on a `See:` line in the docstring.
 - **Why:** the lead's review rule: "The issue is not that the doc is too long. It's that it's not human consumable, so let's get it that way." A finding nobody can read is a finding nobody acts on, and code that links to its reason can be defended line by line.
-- **Proof:** the lead's first review was recorded by the Wispr Flow Notetaker from 12:18:58 PM to 12:34:46 PM (`docs/DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`). Two independent layouts were checked by script against the original: all 58 finding ids, all 290 run and claim references, and all 15 key numbers kept.
+- **Proof:** the lead's first review was recorded by the Wispr Flow Notetaker from 12:18:58 PM to 12:34:46 PM (`docs/DOC__ca-wp-to-django--issue-2-review-part-1--2026-12-12.md`). Two independent layouts were checked by script against the original: all 58 finding ids of the original document (the audit as it stands counts 57 findings that force a decision), all 290 run and claim references, and all 15 key numbers kept.
 - **Session point:** the record resumes after the offline review; see the process page.

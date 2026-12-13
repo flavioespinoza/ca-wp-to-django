@@ -2,9 +2,9 @@
 
 **File:** `docs/gemini/DOC__ca-wp-to-django--how-we-used-gemini--2026-12-12.md`
 
-v1.0.0 | Sat Dec 12 2026 - 03:22 PM (MST)
+v1.0.1 | Sat Dec 12 2026 - 04:27 PM (MST)
 
-The Gemini models (Gemini 4 Neon, Hydrogen, and Carbon) worked in bundles: one slice of the challenge's source files per run, each with its own prompt. Their answers were leads only. Each lead was proved or dropped later on the running WordPress stack by the Docker operator lanes. Every prompt is shown word for word on the pages below, so a reviewer sees exactly how each model was briefed.
+The Gemini models (Gemini 4 Neon, Hydrogen, and Carbon) worked in bundles: one slice of the challenge's source files per run, each with its own prompt. Their answers were leads only. Only Neon's leads were proved on the running WordPress stack, by the Docker operator lanes; the Hydrogen and Carbon leads were scored against the record, and none of them counts as a finding. Every prompt is shown word for word on the pages below, so a reviewer sees exactly how each model was briefed.
 
 Neon ran in the Gemini app, which was more cost-effective for a by-hand review. Hydrogen and Carbon ran through the Antigravity command line in read-only plan mode, each on one bundle of files.
 

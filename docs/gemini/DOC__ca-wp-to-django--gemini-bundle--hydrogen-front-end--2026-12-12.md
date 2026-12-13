@@ -2,7 +2,7 @@
 
 **File:** `docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-front-end--2026-12-12.md`
 
-v1.0.0 | Sat Dec 12 2026 - 03:22 PM (MST)
+v1.0.1 | Sat Dec 12 2026 - 04:27 PM (MST)
 
 This bundle covered the front end: the React `<BrandList />` component and the SCSS source tree. Gemini 4 Hydrogen received the brief, the compiled stylesheet, the two card templates, the theme `functions.php`, and two earlier read-only reviews of the same code. It was asked to lay out options and costs, not to write code or pick a design. Its answer is a lead only.
 
@@ -38,6 +38,6 @@ Rules:
 - Numbered list, most important first. No praise, no summary of the brief back to me.
 ```
 
-No private paths appeared in this prompt, so nothing was replaced. The word count is by whitespace-separated tokens.
+The first line, "NEON -- Front End", was sent to Hydrogen as written and is shown as written. No private paths appeared in this prompt, so nothing was replaced. The word count is by whitespace-separated tokens.
 
 </details>
