@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v2 | Sun Dec 13 2026 - 11:01 AM (MST)
+v3 | Sun Dec 13 2026 - 11:41 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -37,16 +37,16 @@ The SCSS source files that compile to CSS equivalent to `reference/theme.css`, t
 |----------|-------|
 | `400.1` Where it lives | Source in `frontend/scss/`. The compiled file is `frontend/dist/main.css`; it is built, not committed. Reason: [spec 000, row `6.1`][s000-6]. |
 | `400.2` The compiler | Dart Sass, the `sass` package, pinned to one exact version in `frontend/package.json` with a lock file. Files load each other with `@use` and `@forward` only; `@import` is not used anywhere. Reason: [spec 000, rows `0.2` and `6.1`][s000-6]. |
-| `400.3` Docker only | One service, `frontend`, is added to `docker-compose.yml` under a profile, so `docker compose up -d` never starts it. Its image is built from a Node image pinned to one exact tag, with the packages installed while the image is built. One command compiles the stylesheet. Reason: [D15][d15], [finding `AR`][f-ar]. |
+| `400.3` Docker only | One service, `frontend`, is added to `docker-compose.yml` under a profile, so `docker compose up -d` never starts it. Its image is built from a Node image pinned to one exact tag, with the packages installed while the image is built. One command compiles the stylesheet. The service mounts `./frontend/dist` from the host at the folder it writes to, so the compiled file lands on the host at `frontend/dist/main.css`. Module `410` does not read that file: the `web` image compiles its own copy in a build stage. Reason: [D15][d15], [finding `AR`][f-ar]. |
 | `400.4` The folders | `abstracts/` holds tokens, functions, and mixins, and emits no CSS. `base/` holds the custom properties, the reset, and the bare element rules. `layout/` holds blocks that arrange other blocks. `components/` holds blocks used on more than one page. `pages/` holds blocks that exist on one kind of page. `main.scss` only loads the others. Reason: [spec 000, row `6.1`][s000-6], [finding `AY`][f-ay]. |
 | `400.5` One block per partial | A partial in `layout/`, `components/`, or `pages/` is named for its block (`_card.scss` for `card`) and emits only classes that start with that name. Reason: [spec 000, row `6.4`][s000-6], [finding `AZ`][f-az]. |
 | `400.6` Colors | Every color in the stylesheet is a named token, written out once as a CSS custom property in `:root`, and used through `color(name)`. The reference's nine hard-coded whites and its other hard-coded colors each get a name by role. `--color-accent`, which duplicated `--color-star` and was never used, is not carried. Reason: [finding `AY`][f-ay]. |
 | `400.7` Lengths | Every length comes from a scale in `abstracts/`: spacing, font size, radius, border width, letter spacing, and fixed sizes. The scales hold exactly the values the reference uses, so the first build moves nothing by a pixel. Reason: [finding `AY`][f-ay], [D12][d12]. |
-| `400.8` One breakpoint | One breakpoint, named `wide`, at 640 pixels, reached through one mixin. The source is mobile-first: base rules are the narrow layout, and the mixin adds the wide one with `@media (width > 640px)`, the exact opposite of the reference's `(max-width: 640px)`, so no width falls between the two. Reason: [spec 000, row `6.3`][s000-6], [finding `AX`][f-ax]. |
+| `400.8` One breakpoint | One breakpoint, named `wide`, at 640 pixels, reached through one mixin. The source is mobile-first: base rules are the narrow layout, and the mixin adds the wide one with `@media (width > 640px)`, the exact opposite of the reference's `(max-width: 640px)`, so no width falls between the two. A fallback is named under Option B. Reason: [spec 000, row `6.3`][s000-6], [finding `AX`][f-ax], [D25][d25]. |
 | `400.9` Naming | Block, element, modifier: `card`, `card__title`, `pagination__item--current`. Outside the bare element rules in `base/`, every selector in the compiled file is one class, with at most a state such as `:hover`. No selector names a heading or depends on nesting. Reason: [spec 000, row `6.4`][s000-6], [finding `AZ`][f-az]. |
 | `400.10` The class names are a contract | The Class Map in the Design section gives every old selector its new class. Modules `410` and `420` use those names and no others. Reason: [D22][d22]. |
 | `400.11` What equivalent means | For every row of the Class Map, at every viewport width, the new classes carry the same declarations with the same values as the old selectors did. Names, file layout, and the direction of the media query differ; what a browser is told to draw does not. Reason: [spec 000, row `6.1`][s000-6], [Not Required, item `K`][not-required]. |
-| `400.12` The checks | The tests run on Node's built-in test runner and read CSS with `postcss`; both versions are pinned. No style linter is added: the criteria below check tokens, naming, and layout directly. Reason: [D24][d24]. |
+| `400.12` The checks | The tests run on Node's built-in test runner and read CSS with `postcss`; both versions are pinned. No style linter is added: the criteria below check tokens, naming, and layout directly. A fallback for `postcss` is named under Option B. Reason: [D24][d24], [D25][d25]. |
 
 ## Design
 
@@ -178,6 +178,17 @@ Bare element rules (`:root`, `*`, `html, body`, `a`, `a:hover`, `img`) keep thei
 - **`C`**: `Four Widths` -- 320, 640, 641, and 1280 pixels. 640 and 641 sit on either side of the one breakpoint.
 - **`D`**: `Values Resolved` -- every `var(--name)` is replaced by the value `:root` gives it in that file, and values are compared after trimming spaces and lowering case. A row passes when the two sets of declarations are the same.
 
+### Option B
+
+Option A is what the decisions say. Option B is taken only if A fails in the build, and taking it is written in the evidence file with what failed.
+
+| Choice | Option A | Option B | What would send us to B |
+|--------|----------|----------|-------------------------|
+| The breakpoint's media query (decision `400.8`) | `@media (width > 640px)` | `@media not all and (max-width: 640px)`, which says the same thing in the older syntax | the compiler, the CSS reader in the tests, or a browser we must support does not accept the range syntax |
+| Reading CSS in the tests (decision `400.12`) | `postcss` | `css-tree` | `postcss` fails to parse the compiled file, or will not load as the tests import it |
+
+With Option B for the media query, the condition `I31-AC4` and `I31-AC11` look for is the Option B text.
+
 ### Rules For The Build
 
 The eight rules of module spec 100 hold here, read for a front-end module: tests first and sealed, tests from outside, test names carry the criterion, every fault planted, doc comments with a `See:` line, tags confirmed before pinning, shipped files, and no secret. These are added.
@@ -193,17 +204,17 @@ The eight rules of module spec 100 hold here, read for a front-end module: tests
 
 The compile command is the one printed in the README section Compile The SCSS. Each planted fault is applied, caught, and removed.
 
-- **`I31-AC1`**: Given a fresh clone with only Docker installed, When the compile command from the README is run, Then it exits `0` and `frontend/dist/main.css` exists and is not empty. Planted fault: the README names a script that `frontend/package.json` does not define. Prior proof: none.
+- **`I31-AC1`**: Given a fresh clone with only Docker installed, When the compile command from the README is run, Then it exits `0` and `frontend/dist/main.css` exists on the host, through the mount of decision `400.3`, and is not empty. Planted fault: the README names a script that `frontend/package.json` does not define. Prior proof: none.
 - **`I31-AC2`**: Given the compiled stylesheet, When each row of the Class Map and each bare element rule is checked at 1280 pixels, Then every row carries the same declarations and values as the reference. Planted fault: the spacing scale's value for `22` is changed to `24px`. Prior proof: Not Required item `K` (run 2 E6; run 3 C1).
 - **`I31-AC3`**: Given the compiled stylesheet, When the same check is made at 320, 640, and 641 pixels, Then every row matches the reference at each width. Planted fault: the breakpoint mixin writes `(min-width: 640px)`, so the wide layout also applies at exactly 640 pixels. Prior proof: finding `AX` (run 2 E5; run 3 C2).
 - **`I31-AC4`**: Given the compiled stylesheet, When its media queries are listed, Then every one has the condition `(width > 640px)` and no other condition appears. Planted fault: one partial writes its own `@media (min-width: 768px)` in place of the mixin. Prior proof: finding `AX` (run 2 E5; run 3 C2).
-- **`I31-AC5`**: Given the source files, When every file under `frontend/scss/` outside `abstracts/` is read as text, Then none holds a color written as a hex code or a color function, and none holds a number with the unit `px`, `rem`, or `em`. Planted fault: `components/_card.scss` sets `color: #374151` directly. Prior proof: finding `AY` (run 2 E1 to E4; run 3 C3 to C5).
+- **`I31-AC5`**: Given the source files, When every file under `frontend/scss/` outside `abstracts/` is read as text with its comments removed, Then none holds a color written as a hex code or a color function, and none holds a number with the unit `px`, `rem`, or `em`. Planted fault: `components/_card.scss` sets `color: #374151` directly. Prior proof: finding `AY` (run 2 E1 to E4; run 3 C3 to C5).
 - **`I31-AC6`**: Given the compiled stylesheet, When its custom properties are listed, Then each is defined exactly once, each is used at least once, every `var()` names one that is defined, and none is named `--color-accent`. Planted fault: `--color-accent` is left defined and unused. Prior proof: finding `AY` (run 2 E1 to E4; run 3 C3 to C5).
 - **`I31-AC7`**: Given the compiled stylesheet, When every selector outside the bare element rules is read, Then each is a single class in block, element, modifier form, with at most one state such as `:hover`. Planted fault: the card title is written as `.card h3`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I31-AC8`**: Given the compiled stylesheet, When its classes are listed, Then every class appears in the New class column of the Class Map, and every class in that column appears in the stylesheet. Planted fault: a rule for the WordPress class `.page-numbers` is carried over. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I31-AC9`**: Given each partial in `layout/`, `components/`, and `pages/`, When it is compiled alone, Then every class it emits starts with the block its file is named for. Planted fault: the `.badge` rule is placed in `components/_card.scss`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I31-AC10`**: Given `abstracts/_index.scss`, When it is compiled alone, Then the output holds no CSS rule. Planted fault: the `:root` block is written inside `abstracts/_tokens.scss`. Prior proof: none.
-- **`I31-AC11`**: Given a new file `components/_example.scss` holding `@use "../abstracts" as *;` and one rule, `.example`, that uses `color(primary)`, `space(22)`, and `@include from(wide)`, and one line added to `main.scss`, When the compile command is run, Then it exits `0`, the compiled file holds `.example` with `22px` and inside a `(width > 640px)` query, and no other source file was changed. Planted fault: `abstracts/_index.scss` does not forward the mixins. Prior proof: none.
+- **`I31-AC11`**: Given a temporary copy of `frontend/scss/`, and in that copy a new file `components/_example.scss` holding `@use "../abstracts" as *;` and one rule, `.example`, that uses `color(primary)`, `space(22)`, and `@include from(wide)`, and one line added to `main.scss`, When the copy is compiled, Then the compile exits `0`, its output holds `.example` with `22px` and inside a `(width > 640px)` query, no other file of the copy was changed, and the working tree is left as it was, pass or fail. Planted fault: `abstracts/_index.scss` does not forward the mixins. Prior proof: none.
 - **`I31-AC12`**: Given the source files, When every file under `frontend/scss/` is read as text and the compile command is run, Then no file holds `@import` and the compile prints nothing to standard error. Planted fault: `main.scss` loads one partial with `@import`. Prior proof: none.
 - **`I31-AC13`**: Given a stack that is down, When `docker compose up -d` is run, Then `docker compose ps --all` lists no `frontend` container. Planted fault: the `frontend` service is declared without a profile. Prior proof: none.
 
@@ -230,6 +241,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 |------|---------|--------|
 | Dec 13 2026 | v1 | Initial draft: the folders, the token interface, eighteen colors, the Class Map of 52 rows, twelve decisions, thirteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the lead approved the front-end check tools (D24, decision `400.12`), and the spec method page now allows checks that are not HTTP (its v3, on main). Status is Active. No decision and no criterion changed. |
+| Dec 13 2026 | v3 | From the lead's review of pull request #38 (D25). An Option B section names a fallback for the media query and for `postcss`. Decision `400.3` and `I31-AC1` say how the compiled file reaches the host. `I31-AC5` reads files with comments removed. `I31-AC11` runs on a temporary copy, so a failed run leaves nothing behind. No decision's Option A changed. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
@@ -240,5 +252,6 @@ The compile command is the one printed in the README section Compile The SCSS. E
 [f-az]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az
 [d12]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d12-the-canonical-spec-sets-the-front-end-boundaries-the-designer-decides-the-look
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
+[d25]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400
 [d24]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d24-front-end-checks-run-on-nodes-test-runner-and-postcss
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
