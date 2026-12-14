@@ -1,11 +1,16 @@
-"""The row of the brand list: six keys, numbers as JSON numbers (decision 200.11).
+"""The row of the brand list: six keys and `top_review`, numbers as JSON numbers (decisions 200.11 and 210.4).
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#contract
 """
 
+from django.utils.dateparse import parse_datetime
 from rest_framework import serializers
 
 from catalog.models import Brand, Industry
+from catalog.snippets import cut_words
+
+# Renders a time as ISO 8601 in UTC ending in `Z`, the framework's own format (decision 210.4).
+UTC_TIME = serializers.DateTimeField()
 
 
 class IndustryInRowSerializer(serializers.ModelSerializer):
@@ -24,6 +29,31 @@ class IndustryInRowSerializer(serializers.ModelSerializer):
         fields = ["name", "slug"]
 
 
+class TopReviewField(serializers.Field):
+    """The `top_review` of a row: null, or exactly six keys (decision 210.4).
+
+    The view hands over the picked review as one JSON object from the page
+    query. The snippet is cut here from the plain text with the one shared
+    function; the body, the WordPress id, and the location are never shown.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#contract
+    """
+
+    def to_representation(self, value):
+        """Return the six keys of the picked review, `rating` as a whole number and `published_at` ending in `Z`.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions
+        """
+        return {
+            "title": value["title"],
+            "snippet": cut_words(value["body_text"]),
+            "rating": int(value["rating"]),
+            "reviewer_name": value["reviewer_name"],
+            "published_at": UTC_TIME.to_representation(parse_datetime(value["published_at"])),
+            "slug": value["slug"],
+        }
+
+
 class BrandRowSerializer(serializers.ModelSerializer):
     """One row of `GET /api/brands/`: no WordPress id, no stored rating, no timestamps.
 
@@ -37,12 +67,13 @@ class BrandRowSerializer(serializers.ModelSerializer):
     industry = IndustryInRowSerializer(read_only=True)
     average_rating = serializers.FloatField(read_only=True, allow_null=True)
     review_count = serializers.IntegerField(read_only=True)
+    top_review = TopReviewField(read_only=True)
 
     class Meta:
-        """The six keys of decision 200.11, in order.
+        """The six keys of decision 200.11, in order, and `top_review` of decision 210.4.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
 
         model = Brand
-        fields = ["name", "slug", "industry", "average_rating", "review_count", "short_description"]
+        fields = ["name", "slug", "industry", "average_rating", "review_count", "short_description", "top_review"]
