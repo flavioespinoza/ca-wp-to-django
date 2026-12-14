@@ -131,3 +131,17 @@ SIMPLE_JWT = {
     "JTI_CLAIM": "jti",
     "AUTH_TOKEN_CLASSES": ("accounts.tokens.ServiceAccessToken",),
 }
+
+# The WordPress source of `manage.py import_wp_users` (module 320), read the way
+# the main app's content import reads it. The import runs only when
+# WP_IMPORT_ENABLED is exactly 1; compose leaves it unset (decision 320.3, D11).
+# See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#decisions
+WP_IMPORT_ENABLED = os.environ.get("WP_IMPORT_ENABLED", "") == "1"
+WP_SOURCE = {
+    "HOST": os.environ.get("WP_DB_HOST", "db"),
+    "PORT": os.environ.get("WP_DB_PORT", "3306"),
+    "NAME": os.environ.get("WP_DB_NAME", "wp"),
+    "USER": os.environ.get("WP_DB_USER", "wp"),
+    "PASSWORD": os.environ.get("WP_DB_PASSWORD", ""),
+    "TABLE_PREFIX": os.environ.get("WP_TABLE_PREFIX", "wp_"),
+}
