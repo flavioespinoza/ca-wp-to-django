@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""blind-review-guard.py -- Allowlist PreToolUse hook for blind-reviewer sessions (issue #24, A)."""
+"""blind-review-guard.py -- Allowlist PreToolUse hook for blind-reviewer sessions (issue #48, A)."""
 import json
 import os
 import re

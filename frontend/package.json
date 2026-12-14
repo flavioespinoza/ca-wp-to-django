@@ -1,0 +1,12 @@
+{
+  "name": "ca-wp-to-django-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "build:css": "sass --no-source-map scss/main.scss dist/main.css"
+  },
+  "devDependencies": {
+    "postcss": "8.5.35",
+    "sass": "1.109.0"
+  }
+}

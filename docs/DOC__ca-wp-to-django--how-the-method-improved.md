@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-method-improved.md`
 
-v1.2.0 | Sun Dec 13 2026 - 05:05 PM (MST)
+v1.3.0 | Sun Dec 13 2026 - 10:29 PM (MST)
 
 This page tells how the way of writing specs and building from them got stronger while this take-home was being built. It is the story of one day, Dec 13 2026. Every claim links to a commit, a pull request, or a decision log entry in this repository, or shows a command and what it printed. Where something is not yet proven, the last section says so.
 
@@ -130,6 +130,31 @@ $ zsh scripts/trust-gates/test-trust-gates.sh
 (27 lines, each starting PASS)
 trust-gates tests: 27 passed, 0 failed
 ```
+
+## Credit, Drawn As A Tree
+
+Since Dec 12 2026 every commit has credited the agents who worked on it as a tree ([D4](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d4-every-commit-credits-its-agents-as-a-tree)). On Dec 13 2026 the same tree began to close pull request bodies and reviews: whoever directed the work at the root, and under it each agent who helped, by name, short id, and model. The format settled in three steps, each of which can still be seen.
+
+- **`A`**: `First On A Pull Request` -- the bodies of pull requests [#67](https://github.com/flavioespinoza/ca-wp-to-django/pull/67) and [#68](https://github.com/flavioespinoza/ca-wp-to-django/pull/68), the builds of modules 200 and 210, end with a Credit section: the Helper at the root and the Blacksmith under it.
+- **`B`**: `The Lead At The Root Of A Review` -- reviews are posted from the lead's account. The reviews of [pull request #67](https://github.com/flavioespinoza/ca-wp-to-django/pull/67#pullrequestreview-6323936618) and [pull request #68](https://github.com/flavioespinoza/ca-wp-to-django/pull/68#pullrequestreview-6324162522) credit the reviewing agent alone. From [the first review of pull request #71](https://github.com/flavioespinoza/ca-wp-to-django/pull/71#pullrequestreview-6324293153) on, the lead stands at the root by his GitHub login, with the reviewing agent under him.
+- **`C`**: `Inside A Code Fence` -- [a comment on pull request #74](https://github.com/flavioespinoza/ca-wp-to-django/pull/74#issuecomment-7688046884) records why: outside a fence GitHub draws the tree in a proportional font and its branches drift apart, and inside a `txt` fence it keeps its shape. From that point the tree sits in a fence under a `Credit` heading: in both comments on pull request [#74](https://github.com/flavioespinoza/ca-wp-to-django/pull/74), and in the body and [the review](https://github.com/flavioespinoza/ca-wp-to-django/pull/75#pullrequestreview-6325108868) of pull request [#75](https://github.com/flavioespinoza/ca-wp-to-django/pull/75).
+- **`D`**: `Earlier Reviews Stay As Written` -- the three reviews on pull request [#62](https://github.com/flavioespinoza/ca-wp-to-django/pull/62) carry no Credit tree, and the first two steps above are still in the form they were posted in. None of them is edited to match: issue [#72](https://github.com/flavioespinoza/ca-wp-to-django/issues/72) says why, that editing them would rewrite what was posted.
+
+The tree as it now closes a review, from pull request [#75](https://github.com/flavioespinoza/ca-wp-to-django/pull/75):
+
+```txt
+@flavioespinoza
+└── Compass (daf04bfa), Gemini 4 Hydrogen
+```
+
+## The Proof Guard Caught Its Own Team
+
+The trust gates check what a build produces. One more check sits on the agents themselves. A hook reads every reply an agent is about to give. Each item that states a fact must carry its proof beside it: a command and what it printed, a file, a commit, a link, or a quote. An item with none is refused, and so is a link to a file that is not there. The agent answers again with the proof added, or marks the claim as unverified.
+
+- **`A`**: `It Caught The Architect` -- the Architect's own transcript of the build, which is not in this repository, holds 25 replies the guard refused. In 23 a statement had no proof beside it, and one of those also linked a file that did not exist where the reply said. One gave numbers that were not in the file cited beside them. One used the word "confirmed" with nothing to show for it. Among the 23: a note that a file had been updated, with no read-back of the file; a count with no command beside it; a heading over a draft with nothing to say where the draft was.
+- **`B`**: `It Caught The Helper Too` -- issue [#72](https://github.com/flavioespinoza/ca-wp-to-django/issues/72) records that the Helper was refused in the same way. This page holds no count for it.
+- **`C`**: `The Same Rule As For Code` -- a criterion counts here only when a test can fail on it. The guard puts the same weight on a sentence in a report: it counts only when the reader can check it. In a build where agents report to each other and to the lead, a sentence with no proof would otherwise travel as fact. The worked example above shows one such claim, a gate's finding, being checked before anyone acted on it.
+- **`D`**: `What It Does Not Do` -- as far as its refusals show, the guard checks that a proof is there, that a linked file exists, and that a number appears in the file cited beside it. It does not judge whether the proof is enough. That stays with the reader.
 
 ## Where The Gates Came From
 

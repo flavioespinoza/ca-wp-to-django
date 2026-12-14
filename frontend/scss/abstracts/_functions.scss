@@ -1,0 +1,50 @@
+// Token lookup functions returning named scale values or failing with the unknown name.
+// Enforces single-source tokens across all partials (Token Interface B and C).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-token-interface
+
+@use "sass:map";
+@use "tokens";
+
+@function _lookup($scale, $scale-name, $key) {
+  @if not map.has-key($scale, $key) {
+    @error "Unknown #{$scale-name} token: #{$key}";
+  }
+  @return map.get($scale, $key);
+}
+
+@function color($name) {
+  $resolved: _lookup(tokens.$colors, "color", $name);
+  @return var(--color-#{$name});
+}
+
+@function space($pixels) {
+  @return _lookup(tokens.$spaces, "space", $pixels);
+}
+
+@function font-size($step) {
+  @return _lookup(tokens.$font-sizes, "font-size", $step);
+}
+
+@function radius($name) {
+  @return _lookup(tokens.$radii, "radius", $name);
+}
+
+@function shadow($name) {
+  @return _lookup(tokens.$shadows, "shadow", $name);
+}
+
+@function border-width($name) {
+  @return _lookup(tokens.$border-widths, "border-width", $name);
+}
+
+@function tracking($name) {
+  @return _lookup(tokens.$trackings, "tracking", $name);
+}
+
+@function size($name) {
+  @return _lookup(tokens.$sizes, "size", $name);
+}
+
+@function font-family($name) {
+  @return _lookup(tokens.$font-families, "font-family", $name);
+}

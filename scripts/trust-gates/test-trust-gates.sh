@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Acceptance tests for the trust gates (issue #48; criteria I24-AC1 to I24-AC11 from their first build).
+# Acceptance tests for the trust gates (issue #48; criteria I48-AC1 to I48-AC11).
 # Sealed after the red gate: do not edit to fit the implementation.
 HERE="${0:A:h}"
 T=$(mktemp -d)
@@ -34,34 +34,34 @@ cat > "$T/spec.md" <<'MD'
 - **`I99-AC2`**: Given d, When e, Then f.
 MD
 
-# I24-AC1: test-budget.py passes at count<=max and fails at count>max
+# I48-AC1: test-budget.py passes at count<=max and fails at count>max
 if [ -x "$HERE/test-budget.py" ] && \
    python3 "$HERE/test-budget.py" --spec "$T/spec.md" --count 10 --seconds 4.9 >/dev/null 2>&1; then
   out=$(python3 "$HERE/test-budget.py" --spec "$T/spec.md" --count 11 --seconds 4.9 2>&1)
   rc=$?
   if [ "$rc" -eq 1 ]; then
-    ok "I24-AC1_test_budget_count"
+    ok "I48-AC1_test_budget_count"
   else
-    bad "I24-AC1_test_budget_count" "expected exit 1 on count=11, got $rc ($out)"
+    bad "I48-AC1_test_budget_count" "expected exit 1 on count=11, got $rc ($out)"
   fi
 else
-  bad "I24-AC1_test_budget_count" "test-budget.py missing or failed on count=10, seconds=4.9"
+  bad "I48-AC1_test_budget_count" "test-budget.py missing or failed on count=10, seconds=4.9"
 fi
 
-# I24-AC9: test-budget.py fails when runtime_seconds_max is exceeded even if count <= max
+# I48-AC9: test-budget.py fails when runtime_seconds_max is exceeded even if count <= max
 if [ -x "$HERE/test-budget.py" ]; then
   out=$(python3 "$HERE/test-budget.py" --spec "$T/spec.md" --count 5 --seconds 5.1 2>&1)
   rc=$?
   if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF "runtime_seconds_max"; then
-    ok "I24-AC9_test_budget_runtime"
+    ok "I48-AC9_test_budget_runtime"
   else
-    bad "I24-AC9_test_budget_runtime" "expected exit 1 naming runtime_seconds_max, got rc=$rc ($out)"
+    bad "I48-AC9_test_budget_runtime" "expected exit 1 naming runtime_seconds_max, got rc=$rc ($out)"
   fi
 else
-  bad "I24-AC9_test_budget_runtime" "test-budget.py missing"
+  bad "I48-AC9_test_budget_runtime" "test-budget.py missing"
 fi
 
-# I24-AC2: check-evidence.py fails when a spec criterion is missing from evidence
+# I48-AC2: check-evidence.py fails when a spec criterion is missing from evidence
 cat > "$T/ev-missing.md" <<'MD'
 # Evidence
 
@@ -76,15 +76,15 @@ if [ -x "$HERE/check-evidence.py" ]; then
   out=$(python3 "$HERE/check-evidence.py" --spec "$T/spec.md" --evidence "$T/ev-missing.md" 2>&1)
   rc=$?
   if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF "I99-AC2"; then
-    ok "I24-AC2_evidence_missing_criterion"
+    ok "I48-AC2_evidence_missing_criterion"
   else
-    bad "I24-AC2_evidence_missing_criterion" "expected exit 1 naming I99-AC2, got rc=$rc ($out)"
+    bad "I48-AC2_evidence_missing_criterion" "expected exit 1 naming I99-AC2, got rc=$rc ($out)"
   fi
 else
-  bad "I24-AC2_evidence_missing_criterion" "check-evidence.py missing"
+  bad "I48-AC2_evidence_missing_criterion" "check-evidence.py missing"
 fi
 
-# I24-AC3: check-evidence.py fails when Caught its fault is no and not in Not Proven
+# I48-AC3: check-evidence.py fails when Caught its fault is no and not in Not Proven
 cat > "$T/ev-no-fault.md" <<'MD'
 # Evidence
 
@@ -100,15 +100,15 @@ if [ -x "$HERE/check-evidence.py" ]; then
   out=$(python3 "$HERE/check-evidence.py" --spec "$T/spec.md" --evidence "$T/ev-no-fault.md" 2>&1)
   rc=$?
   if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF "I99-AC1"; then
-    ok "I24-AC3_evidence_uncaught_fault"
+    ok "I48-AC3_evidence_uncaught_fault"
   else
-    bad "I24-AC3_evidence_uncaught_fault" "expected exit 1 naming I99-AC1, got rc=$rc ($out)"
+    bad "I48-AC3_evidence_uncaught_fault" "expected exit 1 naming I99-AC1, got rc=$rc ($out)"
   fi
 else
-  bad "I24-AC3_evidence_uncaught_fault" "check-evidence.py missing"
+  bad "I48-AC3_evidence_uncaught_fault" "check-evidence.py missing"
 fi
 
-# I24-AC4: check-evidence.py catches sealed test edits after red commit
+# I48-AC4: check-evidence.py catches sealed test edits after red commit
 cat > "$T/ev-ok.md" <<'MD'
 # Evidence
 
@@ -137,66 +137,66 @@ if [ -x "$HERE/check-evidence.py" ]; then
   out=$(python3 "$HERE/check-evidence.py" --spec "$T/spec.md" --evidence "$T/ev-ok.md" --repo "$REPO" --red-commit "$RED_SHA" --test-dir tests 2>&1)
   rc=$?
   if [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF "tests/test_a.py"; then
-    ok "I24-AC4_seal_broken"
+    ok "I48-AC4_seal_broken"
   else
-    bad "I24-AC4_seal_broken" "expected exit 1 naming tests/test_a.py, got rc=$rc ($out)"
+    bad "I48-AC4_seal_broken" "expected exit 1 naming tests/test_a.py, got rc=$rc ($out)"
   fi
 else
-  bad "I24-AC4_seal_broken" "check-evidence.py missing"
+  bad "I48-AC4_seal_broken" "check-evidence.py missing"
 fi
 
-# I24-AC5: blind-review-guard.py denies Read of docs/evidence/...
+# I48-AC5: blind-review-guard.py denies Read of docs/evidence/...
 if [ -x "$HERE/blind-review-guard.py" ]; then
   dec=$(jq -n '{tool_name:"Read",tool_input:{file_path:"docs/evidence/EVIDENCE__m100.md"}}' | TRUST_GATE_ROLE=blind-reviewer python3 "$HERE/blind-review-guard.py" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "pass"' 2>/dev/null)
   if [ "$dec" = "deny" ]; then
-    ok "I24-AC5_blind_reviewer_denies_evidence_read"
+    ok "I48-AC5_blind_reviewer_denies_evidence_read"
   else
-    bad "I24-AC5_blind_reviewer_denies_evidence_read" "expected deny, got $dec"
+    bad "I48-AC5_blind_reviewer_denies_evidence_read" "expected deny, got $dec"
   fi
 else
-  bad "I24-AC5_blind_reviewer_denies_evidence_read" "blind-review-guard.py missing"
+  bad "I48-AC5_blind_reviewer_denies_evidence_read" "blind-review-guard.py missing"
 fi
 
-# I24-AC6: blind-review-guard.py allows Read of spec and Bash git diff
+# I48-AC6: blind-review-guard.py allows Read of spec and Bash git diff
 if [ -x "$HERE/blind-review-guard.py" ]; then
   dec1=$(jq -n '{tool_name:"Read",tool_input:{file_path:"docs/specs/SPEC__100.md"}}' | TRUST_GATE_ROLE=blind-reviewer python3 "$HERE/blind-review-guard.py" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "pass"' 2>/dev/null)
   [ -z "$dec1" ] && dec1="pass"
   dec2=$(jq -n '{tool_name:"Bash",tool_input:{command:"git diff main..HEAD"}}' | TRUST_GATE_ROLE=blind-reviewer python3 "$HERE/blind-review-guard.py" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "pass"' 2>/dev/null)
   [ -z "$dec2" ] && dec2="pass"
   if [ "$dec1" = "pass" ] && [ "$dec2" = "pass" ]; then
-    ok "I24-AC6_blind_reviewer_allows_spec_and_diff"
+    ok "I48-AC6_blind_reviewer_allows_spec_and_diff"
   else
-    bad "I24-AC6_blind_reviewer_allows_spec_and_diff" "expected pass/pass, got $dec1/$dec2"
+    bad "I48-AC6_blind_reviewer_allows_spec_and_diff" "expected pass/pass, got $dec1/$dec2"
   fi
 else
-  bad "I24-AC6_blind_reviewer_allows_spec_and_diff" "blind-review-guard.py missing"
+  bad "I48-AC6_blind_reviewer_allows_spec_and_diff" "blind-review-guard.py missing"
 fi
 
-# I24-AC10: blind-review-guard.py denies Bash cat docs/evidence/...
+# I48-AC10: blind-review-guard.py denies Bash cat docs/evidence/...
 if [ -x "$HERE/blind-review-guard.py" ]; then
   dec=$(jq -n '{tool_name:"Bash",tool_input:{command:"cat docs/evidence/EVIDENCE__m100.md"}}' | TRUST_GATE_ROLE=blind-reviewer python3 "$HERE/blind-review-guard.py" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "pass"' 2>/dev/null)
   if [ "$dec" = "deny" ]; then
-    ok "I24-AC10_blind_reviewer_denies_bash_cat"
+    ok "I48-AC10_blind_reviewer_denies_bash_cat"
   else
-    bad "I24-AC10_blind_reviewer_denies_bash_cat" "expected deny, got $dec"
+    bad "I48-AC10_blind_reviewer_denies_bash_cat" "expected deny, got $dec"
   fi
 else
-  bad "I24-AC10_blind_reviewer_denies_bash_cat" "blind-review-guard.py missing"
+  bad "I48-AC10_blind_reviewer_denies_bash_cat" "blind-review-guard.py missing"
 fi
 
-# I24-AC11: blind-review-guard.py denies git show HEAD:docs/evidence/...
+# I48-AC11: blind-review-guard.py denies git show HEAD:docs/evidence/...
 if [ -x "$HERE/blind-review-guard.py" ]; then
   dec=$(jq -n '{tool_name:"Bash",tool_input:{command:"git show HEAD:docs/evidence/EVIDENCE__m100.md"}}' | TRUST_GATE_ROLE=blind-reviewer python3 "$HERE/blind-review-guard.py" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision // "pass"' 2>/dev/null)
   if [ "$dec" = "deny" ]; then
-    ok "I24-AC11_blind_reviewer_denies_git_show_evidence"
+    ok "I48-AC11_blind_reviewer_denies_git_show_evidence"
   else
-    bad "I24-AC11_blind_reviewer_denies_git_show_evidence" "expected deny, got $dec"
+    bad "I48-AC11_blind_reviewer_denies_git_show_evidence" "expected deny, got $dec"
   fi
 else
-  bad "I24-AC11_blind_reviewer_denies_git_show_evidence" "blind-review-guard.py missing"
+  bad "I48-AC11_blind_reviewer_denies_git_show_evidence" "blind-review-guard.py missing"
 fi
 
-# I24-AC7: retry-gate.py exits 3 on first fail (retry), 1 on second fail (escalate)
+# I48-AC7: retry-gate.py exits 3 on first fail (retry), 1 on second fail (escalate)
 SDIR="$T/state"
 if [ -x "$HERE/retry-gate.py" ]; then
   TRUST_GATE_STATE_DIR="$SDIR" python3 "$HERE/retry-gate.py" --key k1 -- false >/dev/null 2>&1
@@ -206,27 +206,27 @@ if [ -x "$HERE/retry-gate.py" ]; then
   if [ "$rc1" -eq 3 ] && [ "$rc2" -eq 1 ] && \
      grep -qF '"retry"' "$SDIR/retries.jsonl" 2>/dev/null && \
      grep -qF '"escalate"' "$SDIR/retries.jsonl" 2>/dev/null; then
-    ok "I24-AC7_retry_then_escalate"
+    ok "I48-AC7_retry_then_escalate"
   else
-    bad "I24-AC7_retry_then_escalate" "expected rc1=3, rc2=1 with retry+escalate in retries.jsonl, got rc1=$rc1 rc2=$rc2"
+    bad "I48-AC7_retry_then_escalate" "expected rc1=3, rc2=1 with retry+escalate in retries.jsonl, got rc1=$rc1 rc2=$rc2"
   fi
 else
-  bad "I24-AC7_retry_then_escalate" "retry-gate.py missing"
+  bad "I48-AC7_retry_then_escalate" "retry-gate.py missing"
 fi
 
-# I24-AC8: retry-gate.py clears state on pass and logs pass
+# I48-AC8: retry-gate.py clears state on pass and logs pass
 if [ -x "$HERE/retry-gate.py" ]; then
   TRUST_GATE_STATE_DIR="$SDIR" python3 "$HERE/retry-gate.py" --key k2 -- false >/dev/null 2>&1
   TRUST_GATE_STATE_DIR="$SDIR" python3 "$HERE/retry-gate.py" --key k2 -- true >/dev/null 2>&1
   rc_pass=$?
   if [ "$rc_pass" -eq 0 ] && grep -qF '"pass"' "$SDIR/retries.jsonl" 2>/dev/null && \
      ! grep -qF '"k2"' "$SDIR/state.json" 2>/dev/null; then
-    ok "I24-AC8_pass_clears_state"
+    ok "I48-AC8_pass_clears_state"
   else
-    bad "I24-AC8_pass_clears_state" "expected rc=0, pass logged, and k2 cleared from state.json (rc=$rc_pass)"
+    bad "I48-AC8_pass_clears_state" "expected rc=0, pass logged, and k2 cleared from state.json (rc=$rc_pass)"
   fi
 else
-  bad "I24-AC8_pass_clears_state" "retry-gate.py missing"
+  bad "I48-AC8_pass_clears_state" "retry-gate.py missing"
 fi
 
 # I52-AC1 to I52-AC5: check-docstrings.py (issue #52)
@@ -704,6 +704,204 @@ EOF
   fi
 else
   bad "I49-AC11_blind_reader_fails_closed" "blind-first-reader.py missing"
+fi
+
+# I81-AC1..3: check-specs.py flags a spec adding a field to an existing model unless empty/default or named in earlier sealed tests
+if [ -x "$SPEC_GATE" ]; then
+  S11="$T/spec11"; setup_spec_repo "$S11"
+  mkdir -p "$S11/backend/tests/acceptance"
+  cat > "$S11/backend/tests/acceptance/test_i26_module_200.py" <<'EOF'
+def test_i26_ac1_brand_row():
+    Brand.objects.create(name="Acme", slug="acme")
+EOF
+  cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
+# SPEC: Module -- 220 Test
+
+Each imported row stores `extra_code`; one new migration adds that field to the four models.
+
+## Acceptance Criteria
+
+- **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && echo "$out" | grep -q "extra_code"; then
+    ok "I81-AC1_spec_adds_field_without_default_flagged"
+  else
+    bad "I81-AC1_spec_adds_field_without_default_flagged" "expected rc!=0 naming extra_code, got rc=$rc ($out)"
+  fi
+
+  cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
+# SPEC: Module -- 220 Test
+
+Each imported row stores `extra_code`; one new migration adds that field to the four models.
+
+## Acceptance Criteria
+
+- **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_fail=$?
+  cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
+# SPEC: Module -- 220 Test
+
+Each imported row stores `extra_code`; one new migration adds that field to the four models. The field is text, and it is empty on a row that did not come from the import.
+
+## Acceptance Criteria
+
+- **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out2=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_pass=$?
+  if [ "$rc_fail" -ne 0 ] && echo "$out" | grep -q "extra_code" && [ "$rc_pass" -eq 0 ]; then
+    ok "I81-AC2_spec_adds_field_empty_passes"
+  else
+    bad "I81-AC2_spec_adds_field_empty_passes" "expected rc_fail!=0 (got $rc_fail) and rc_pass=0 (got $rc_pass): $out / $out2"
+  fi
+
+  cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
+# SPEC: Module -- 220 Test
+
+Each imported row stores `extra_code`; one new migration adds that field to the four models.
+
+## Acceptance Criteria
+
+- **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_fail=$?
+  cat > "$S11/backend/tests/acceptance/test_i26_module_200.py" <<'EOF'
+def test_i26_ac1_brand_row():
+    Brand.objects.create(name="Acme", slug="acme", extra_code="x")
+EOF
+  out2=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_pass=$?
+  if [ "$rc_fail" -ne 0 ] && echo "$out" | grep -q "extra_code" && [ "$rc_pass" -eq 0 ]; then
+    ok "I81-AC3_spec_adds_field_named_in_sealed_tests_passes"
+  else
+    bad "I81-AC3_spec_adds_field_named_in_sealed_tests_passes" "expected rc_fail!=0 (got $rc_fail) and rc_pass=0 (got $rc_pass): $out / $out2"
+  fi
+fi
+
+# I58-AC1 to I58-AC6: SCSS and TypeScript doc-comment gate (issue #58)
+if [ -x "$DOC_GATE" ]; then
+  # I58-AC1: SCSS partial missing opening doc comment
+  F1="$T/scss1"; setup_doc_repo "$F1"; mkdir -p "$F1/frontend/scss/components"
+  cat > "$F1/frontend/scss/components/_card.scss" <<'EOF'
+.card { color: red; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F1" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/scss/components/_card.scss:1:"; then
+    ok "I58-AC1_scss_missing_doc_comment"
+  else
+    bad "I58-AC1_scss_missing_doc_comment" "expected rc!=0 naming frontend/scss/components/_card.scss:1:, got rc=$rc ($out)"
+  fi
+
+  # I58-AC2: SCSS See: anchor must exist in repository; valid block comment passes
+  F2="$T/scss2"; setup_doc_repo "$F2"; mkdir -p "$F2/frontend/scss/abstracts"
+  cat > "$F2/frontend/scss/abstracts/_tokens.scss" <<'EOF'
+/// Tokens.
+/// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#no-such-anchor
+$bg: #fff;
+EOF
+  out_bad=$(python3 "$DOC_GATE" --root "$F2" 2>&1); rc_bad=$?
+  F2_OK="$T/scss2_ok"; setup_doc_repo "$F2_OK"; mkdir -p "$F2_OK/frontend/scss/abstracts"
+  cat > "$F2_OK/frontend/scss/abstracts/_tokens.scss" <<'EOF'
+/* Tokens.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+$bg: #fff;
+EOF
+  out_ok=$(python3 "$DOC_GATE" --root "$F2_OK" 2>&1); rc_ok=$?
+  if [ "$rc_bad" -ne 0 ] && printf '%s' "$out_bad" | grep -qF "frontend/scss/abstracts/_tokens.scss:1:" && [ "$rc_ok" -eq 0 ] && printf '%s' "$out_ok" | grep -qF "docstrings ok: 1 files checked"; then
+    ok "I58-AC2_scss_bad_see_anchor_and_valid_pass"
+  else
+    bad "I58-AC2_scss_bad_see_anchor_and_valid_pass" "expected rc_bad!=0 and rc_ok=0 with 1 file checked, got rc_bad=$rc_bad ($out_bad) rc_ok=$rc_ok ($out_ok)"
+  fi
+
+  # I58-AC3: TypeScript file missing opening doc comment
+  F3="$T/ts3"; setup_doc_repo "$F3"; mkdir -p "$F3/frontend/src/types"
+  cat > "$F3/frontend/src/types/brand-types.ts" <<'EOF'
+export interface Brand { name: string; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F3" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/src/types/brand-types.ts:1:"; then
+    ok "I58-AC3_ts_missing_file_doc"
+  else
+    bad "I58-AC3_ts_missing_file_doc" "expected rc!=0 naming frontend/src/types/brand-types.ts:1:, got rc=$rc ($out)"
+  fi
+
+  # I58-AC4: TypeScript exported function missing JSDoc (line comment is not JSDoc)
+  F4="$T/ts4"; setup_doc_repo "$F4"; mkdir -p "$F4/frontend/src/utils"
+  cat > "$F4/frontend/src/utils/list-params.ts" <<'EOF'
+/** File doc.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+// line comment is not jsdoc
+export function readParams() { return {}; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F4" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/src/utils/list-params.ts:" && printf '%s' "$out" | grep -qF "readParams"; then
+    ok "I58-AC4_ts_export_function_missing_jsdoc"
+  else
+    bad "I58-AC4_ts_export_function_missing_jsdoc" "expected rc!=0 naming readParams, got rc=$rc ($out)"
+  fi
+
+  # I58-AC5: TSX exported component without See: and exported class with external See:
+  F5="$T/ts5"; setup_doc_repo "$F5"; mkdir -p "$F5/frontend/src/components"
+  cat > "$F5/frontend/src/components/brand-card.tsx" <<'EOF'
+/** File doc.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+/** Component doc without See. */
+export const BrandCard = () => <div />;
+
+/** Class doc.
+ * See: https://example.com/docs#real-section
+ */
+export class BrandStore {}
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F5" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "BrandCard" && printf '%s' "$out" | grep -qF "BrandStore"; then
+    ok "I58-AC5_tsx_export_component_and_class_bad_see"
+  else
+    bad "I58-AC5_tsx_export_component_and_class_bad_see" "expected rc!=0 naming BrandCard and BrandStore, got rc=$rc ($out)"
+  fi
+
+  # I58-AC6: valid SCSS, TS, and TSX pass (including plain exported constant and re-exported local hook)
+  F6="$T/ts6"; setup_doc_repo "$F6"; mkdir -p "$F6/frontend/scss" "$F6/frontend/src/components" "$F6/frontend/src/hooks"
+  cat > "$F6/frontend/scss/main.scss" <<'EOF'
+/// Entry stylesheet.
+/// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+@use "abstracts";
+EOF
+  cat > "$F6/frontend/src/components/brand-list.tsx" <<'EOF'
+/** Brand list component module.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+export const PAGE_SIZE = 10;
+
+/** BrandList renders the brand list.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+export default function BrandList() { return <div />; }
+EOF
+  cat > "$F6/frontend/src/hooks/use-brand-list.ts" <<'EOF'
+/** Brand list hook module.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+/** useBrandList loads brands from the API.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+const useBrandList = () => null;
+
+export { useBrandList };
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F6" 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qF "docstrings ok: 3 files checked"; then
+    ok "I58-AC6_valid_scss_ts_tsx_pass_with_plain_const_and_reexport"
+  else
+    bad "I58-AC6_valid_scss_ts_tsx_pass_with_plain_const_and_reexport" "expected rc=0 with 3 files checked, got rc=$rc ($out)"
+  fi
 fi
 
 print "trust-gates tests: $pass passed, $fail failed"

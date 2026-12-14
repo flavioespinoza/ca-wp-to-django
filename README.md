@@ -212,6 +212,22 @@ The first run prints `created 5`, `8`, `5`, and `60` on its four summary lines (
 
 The module 220 tests build a scratch copy of the WordPress tables in the `db` container for every test that changes the source, and drop it afterwards; the shipped `wp` database is only read.
 
+## The Shared Auth Library
+
+`shared/` holds `service-auth`, the Python package both Django services share: the token contract, the code that verifies an access token, the role check, and a thin adapter for Django REST Framework. The spec is `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`. Its tests run with Docker and nothing else, in two groups:
+
+```bash
+SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
+SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
+```
+
+Each command builds the package to a wheel, installs it from that wheel, prints the installed packages, and runs one group. The `core` group runs where Django is not installed, and its package list shows it; the `drf` group adds Django and Django REST Framework and configures Django inside the tests, with no accounts app. Neither needs either Django project. The service sits under a profile, so `docker compose up -d` never starts it.
+
+- **What Is In It** -- `service_auth.contract` (claim names, token types, roles, the token version, and `access_claims`, the one function that builds an access token's claims), `service_auth.verify` (`verify_access_token`), `service_auth.roles` (`has_role`), `service_auth.errors` (`InvalidToken`, with a reason code), and `service_auth.drf` (the adapter, behind the extra `drf`). Importing the package never imports the adapter.
+- **What Is Kept Out** -- signing and private keys, models, settings, HTTP clients, account lookups, and anything only one service uses.
+- **Versions** -- semantic versioning, from `1.0.0`. A patch fixes without changing what a caller sees, a minor adds, a major removes or changes. Every change to the package is a new version number: pip keeps old code under a version number that did not move.
+- **How A New Version Reaches Each Service** -- raise the version in `shared/pyproject.toml`, change the exact `service-auth==` pin in the service's requirements, and rebuild that service's image, which installs that version from the wheel. A breaking change to the token is staged: one release reads both the old and the new token version, the services move to it one at a time, and a later release drops the old one.
+
 ## Run The Proofs Yourself
 
 Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.
@@ -249,3 +265,18 @@ git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
 The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
 
 What each command proves, and why the tests are the proof, is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+
+### Compile The SCSS
+
+The SCSS source tree lives in `frontend/scss/` and compiles with Docker and nothing else:
+
+```bash
+docker compose --profile frontend run --rm --build frontend npm run build:css
+```
+
+The compiled stylesheet lands on the host at `frontend/dist/main.css` (built, not committed). Run the module `400` checks (host Compose tests and containerized SCSS tests):
+
+```bash
+node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
+FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
+```

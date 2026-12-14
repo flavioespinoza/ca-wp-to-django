@@ -1,0 +1,14 @@
+// Brand page customer reviews section (.reviews-section, .reviews-section__title).
+// Replaces .reviews-section and .reviews-section h2 from reference/theme.css lines 225-231.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.reviews-section {
+  padding: space(24) 0 space(64);
+}
+
+.reviews-section__title {
+  font-size: font-size(10);
+  margin: 0 0 space(18);
+}

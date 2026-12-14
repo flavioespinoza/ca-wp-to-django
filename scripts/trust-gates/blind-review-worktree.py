@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""blind-review-worktree.py -- Assemble a clean review worktree holding only spec, target files, and DIFF.patch (issue #24, A)."""
+"""blind-review-worktree.py -- Assemble a clean review worktree holding only spec, target files, and DIFF.patch (issue #48, A)."""
 import argparse
 import os
 import shutil

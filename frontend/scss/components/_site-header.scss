@@ -1,0 +1,36 @@
+// Site header component block (.site-header, .site-header__inner, .site-header__title, .site-header__title-link).
+// Mobile-first column flex layout switching to row layout above the wide breakpoint (decision 400.8).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.site-header {
+  background: color(surface);
+  border-bottom: border-width(thin) solid color(border);
+  padding: space(18) 0;
+}
+
+.site-header__inner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: space(12);
+
+  @include from(wide) {
+    flex-direction: row;
+    align-items: center;
+    gap: space(24);
+  }
+}
+
+.site-header__title {
+  font-size: font-size(9);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: tracking(tight);
+}
+
+.site-header__title-link {
+  color: color(text);
+}
