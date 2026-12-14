@@ -17,4 +17,4 @@ CMD ["npm", "run", "build:css"]
 FROM base AS test
 COPY reference/theme.css /repo/reference/theme.css
 COPY frontend/tests ./tests
-CMD ["node", "--test", "tests/acceptance/test-i31-module-400-scss.test.mjs"]
+CMD ["sh", "-c", "npm run build:css && node --test tests/acceptance/test-i31-module-400-scss.test.mjs"]
