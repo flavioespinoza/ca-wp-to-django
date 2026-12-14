@@ -5,11 +5,12 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 
 from django.urls import include, path
 
-from catalog.page_views import brand_detail, home, review_detail
+from catalog.page_views import brand_detail, brand_list, home, review_detail
 from config.health import healthz
 
 urlpatterns = [
     path("", home, name="home"),
+    path("brand/", brand_list, name="brand-list-page"),
     path("brand/<str:slug>/", brand_detail, name="brand-detail"),
     path("review/<str:slug>/", review_detail, name="review-detail"),
     path("healthz/", healthz, name="healthz"),

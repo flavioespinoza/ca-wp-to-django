@@ -8,7 +8,7 @@ from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import F
 from django.shortcuts import redirect, render
 
-from catalog.models import Review
+from catalog.models import Industry, Review
 from catalog.views import brand_list_queryset
 
 REVIEWS_PER_PAGE = 20
@@ -87,3 +87,14 @@ def page_not_found(request, exception=None):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
     """
     return render(request, "catalog/not_found.html", _base_context(), status=404)
+
+
+def brand_list(request):
+    """Render the `/brand/` mount page with serialized industries for `<BrandList />` (decisions 420.1, 420.9).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
+    """
+    industries = list(Industry.objects.order_by("name").values("slug", "name"))
+    ctx = _base_context()
+    ctx.update({"industries": industries})
+    return render(request, "catalog/brand_list.html", ctx)

@@ -1,0 +1,21 @@
+{% extends "catalog/base.html" %}
+{% load static %}
+
+{% block title %}Brands{% endblock %}
+
+{% block content %}
+<section class="page-body">
+  <div class="container">
+    <h1 class="page-body__title">Brands</h1>
+    <div id="brand-list-root"></div>
+    <noscript>
+      <p>The brand list needs JavaScript. Visit the <a href="/">homepage</a>.</p>
+    </noscript>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{{ industries|json_script:"brand-list-industries" }}
+<script src="{% static 'catalog/brand-list.js' %}"></script>
+{% endblock %}
