@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md`
 
-v1.0.0 | Sun Dec 13 2026 - 08:13 PM (MST)
+v1.1.0 | Sun Dec 13 2026 - 08:40 PM (MST)
 
 Every module in this repository is built against a spec whose acceptance criteria each carry an id, such as `I26-AC1`. This page says, once, what proves each criterion and where a reviewer finds that proof. Each build's pull request links here instead of repeating it. See: [issue #70](https://github.com/flavioespinoza/ca-wp-to-django/issues/70).
 
@@ -36,8 +36,45 @@ Each rule below holds for every built module and is checked by a command whose o
 - **`N`**: `Earlier Modules Stay Green` -- every build runs the whole suite, so a new module cannot break an old one. After modules 100 and 200, the suite printed `30 passed in 35.29s`.
 - **`P`**: `What No Test Can Show Is Listed` -- each evidence file ends with a Not Proven list, for things a passing test cannot show, such as the SQL a request runs, read and recorded by hand ([module 200's evidence](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md)).
 
+## Run It Yourself
+
+Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.
+
+Start the stack:
+
+```bash
+git clone https://github.com/flavioespinoza/ca-wp-to-django.git
+cd ca-wp-to-django
+cp .env.example .env
+make up
+```
+
+Run every acceptance test, one per criterion, against the running stack:
+
+```bash
+cd backend
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest tests/acceptance
+cd ..
+```
+
+Run the gates for one module, module 200 here (its red commit is `71525e4`):
+
+```bash
+python3 scripts/trust-gates/check-evidence.py \
+  --spec docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md \
+  --evidence docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md \
+  --repo . --red-commit 71525e4 --test-dir backend/tests/acceptance
+python3 scripts/trust-gates/check-docstrings.py
+git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
+```
+
+The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
+
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
+| Dec 13 2026 | v1.1.0 | A Run It Yourself section with the commands in code blocks (review on pull request #71). |
 | Dec 13 2026 | v1.0.0 | First version ([issue #70](https://github.com/flavioespinoza/ca-wp-to-django/issues/70)). |
