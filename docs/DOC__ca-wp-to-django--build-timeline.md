@@ -69,6 +69,8 @@ The order is the order of the spec numbers. The specs were numbered in build ord
 - **`B`**: `Chains Stay In Order` -- `200`, `210`, `220` in that order; `300`, `310`, `320`, `330` in that order; `400`, `410`, `420` in that order.
 - **`C`**: `Three Modules Wait On Two Series` -- `330` waits on `210` and `310`. `410` waits on `210` and `400`. `320` waits on `220` as well as `310`.
 - **`D`**: `The README Is Last` -- `500` is built after every other module is merged, and the lead writes his own part of it then.
+- **`E`**: `Build In Parallel, Merge In Sequence` -- modules may be built in parallel, but they merge one at a time, because success is sequential, not simultaneous ([#88](https://github.com/flavioespinoza/ca-wp-to-django/issues/88)). Before its review is final, each pull request merges the latest `main` and reruns its tests, and a module that changes a shared file is reviewed on that updated branch.
+- **`F`**: `Catch Up Before You Hand Off` -- in every step `A` question set, name the shared files the module touches and run `gh pr list --state open` to flag overlap; if two builds need the same file, the second one waits. Before handing a pull request back or marking it ready, run `git fetch origin` and `git rev-list --count HEAD..origin/main`; if `main` moved, merge it (never rebase a pushed branch), confirm the shared files show only this module's additions, and rerun the tests and gates, because a review only counts on the branch that will actually merge.
 
 ## Open Items
 
