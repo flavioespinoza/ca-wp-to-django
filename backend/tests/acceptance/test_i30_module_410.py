@@ -155,6 +155,10 @@ class TreeBuilder(HTMLParser):
     VOID_TAGS = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
     def __init__(self):
+        """Initialize the HTML tree builder.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#rules-for-the-build
+        """
         super().__init__(convert_charrefs=True)
         self.root = Node("document", {})
         self.stack = [self.root]
@@ -450,7 +454,7 @@ def test_i30_ac5_recent_reviews_six_newest_with_links():
     assert len(cards) == 6
     titles = [c.find_all(cls="card__title")[0].text_content().strip() for c in cards]
     assert titles == ["Day 17", "Day 16", "Day 15", "Day 14", "Day 13", "Day 12"]
-    for card, day in zip(cards, range(17, 11, -1)):
+    for card, day in zip(cards, range(17, 11, -1), strict=True):
         hrefs = [a.attrs.get("href", "") for a in card.find_all(tag="a")]
         assert f"/review/day-{day}/" in hrefs
         assert "/brand/acme/" in hrefs

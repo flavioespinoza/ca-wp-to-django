@@ -1,0 +1,30 @@
+{% extends "catalog/base.html" %}
+{% load catalog_pages %}
+
+{% block title %}{{ review.title }}{% endblock %}
+
+{% block content %}
+{% with stars=review.rating|star_slots %}
+<section class="review-hero">
+  <div class="container">
+    <a class="review-hero__brand-link" href="/brand/{{ review.brand.slug }}/">{{ review.brand.name }}</a>
+    <h1 class="review-hero__title">{{ review.title }}</h1>
+    <div class="stars" aria-label="{{ stars.label }}">
+      {% for _ in stars.full %}<span class="stars__star--full" aria-hidden="true">&#9733;</span>{% endfor %}
+      {% for _ in stars.empty %}<span class="stars__star--empty" aria-hidden="true">&#9734;</span>{% endfor %}
+      <span class="stars__value">{{ stars.value }}</span>
+    </div>
+    <div class="review-item__byline">
+      {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %} &middot;
+      <time datetime="{{ review.published_at|date:'c' }}">{{ review.published_at|utc_date }}</time>
+    </div>
+  </div>
+</section>
+{% endwith %}
+
+<section class="brand-body">
+  <div class="container">
+    <div class="brand-body__content">{{ review.body_html|clean_body }}</div>
+  </div>
+</section>
+{% endblock %}
