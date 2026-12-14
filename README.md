@@ -167,3 +167,24 @@ python3.13 -m venv .venv
 ```
 
 `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the tests at another address.
+
+**The module 200 tests empty the catalog.** Every test in `backend/tests/acceptance/test_i26_module_200.py` starts with `manage.py flush` inside the `web` container and then loads its own rows. Never run the suite against a `web-db` whose rows matter.
+
+The tests run `docker compose exec -T web` from the repository root. From a `git worktree` of this repository, whose folder has another name and no `.env`, point compose at the running stack first: `export COMPOSE_PROJECT_NAME=ca-wp-to-django COMPOSE_ENV_FILES=/path/to/the/main/checkout/.env`.
+
+### The Brand List
+
+`GET /api/brands/` lists brands, 12 to a page, best rated first. The spec is `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`.
+
+```bash
+curl -s 'http://localhost:8000/api/brands/?industry=insurance&ordering=-review_count&page_size=5'
+```
+
+| Parameter | Values | A value it cannot honor |
+|-----------|--------|-------------------------|
+| `page` | a page number, from `1` | `404` with `{"detail": "Invalid page."}` |
+| `page_size` | a whole number from `1` to `100`; default `12` | `400` with the key `page_size` |
+| `industry` | an industry slug, repeatable; a brand matches any of them; empty means no filter | `400` with the key `industry` |
+| `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400` with the key `ordering` |
+
+Each row holds `name`, `slug`, `industry` (`name` and `slug`), `average_rating`, `review_count`, and `short_description`. The average is computed from the reviews when the list is read, rounded to one decimal, and is `null` for a brand with no reviews, which sorts last. Ties sort by id. Other parameter names are ignored. The endpoint answers `GET`, `HEAD`, and `OPTIONS`; any other method gets `405`.

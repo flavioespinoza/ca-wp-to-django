@@ -6,3 +6,6 @@
 !backend/entrypoint.sh
 !backend/config/
 backend/config/__pycache__/
+!backend/catalog/
+backend/catalog/__pycache__/
+backend/catalog/migrations/__pycache__/
