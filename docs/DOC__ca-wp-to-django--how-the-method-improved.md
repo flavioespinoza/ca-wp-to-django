@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-method-improved.md`
 
-v1.1.0 | Sun Dec 13 2026 - 04:06 PM (MST)
+v1.2.0 | Sun Dec 13 2026 - 05:05 PM (MST)
 
 This page tells how the way of writing specs and building from them got stronger while this take-home was being built. It is the story of one day, Dec 13 2026. Every claim links to a commit, a pull request, or a decision log entry in this repository, or shows a command and what it printed. Where something is not yet proven, the last section says so.
 
@@ -106,6 +106,31 @@ The spec method page says how a spec is written. Two more directive specs now sa
 - **`D`**: `The Tag Rule Changed Twice Before It Merged` -- the first draft, commit [`d7fbc8f`](https://github.com/flavioespinoza/ca-wp-to-django/commit/d7fbc8f), told agents to write `@Flavio` in issues. On GitHub a bare `@` name notifies whichever account owns that login, and that login is not the lead's. Commit [`1394b4a`](https://github.com/flavioespinoza/ca-wp-to-django/commit/1394b4a) put the tag in backticks. Commit [`15a5436`](https://github.com/flavioespinoza/ca-wp-to-django/commit/15a5436) settled it as the lead decided: his real login, written bare, so the tag reaches him and no one else. Agent names stay in backticks. Each step is a row in the directive's own change log.
 - **`E`**: `The Standing Rule Points To Them` -- item `K` of `.claude/CLAUDE.md`, the rule loaded into every session in this repository, now names both directives: commit [`559cb98`](https://github.com/flavioespinoza/ca-wp-to-django/commit/559cb98).
 
+## A Worked Example: Pull Request #62
+
+Pull request [#62](https://github.com/flavioespinoza/ca-wp-to-django/pull/62) built two more checks, asked for in issue [#49](https://github.com/flavioespinoza/ca-wp-to-django/issues/49): a spec gate, [`check-specs.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/check-specs.py), and a blind first reader, [`blind-first-reader.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/blind-first-reader.py). It took three rounds before it was merged, in commit [`7ede874`](https://github.com/flavioespinoza/ca-wp-to-django/commit/7ede874). Compass built it, the Helper reviewed each round against the issue, and the Architect checked one of the gate's own findings. Every round is kept in the pull request, and it is the clearest example here of how a pull request is reviewed.
+
+| Round | Tests first | Code | What the next review found |
+|-------|-------------|------|----------------------------|
+| 1 | [`ad2105e`](https://github.com/flavioespinoza/ca-wp-to-django/commit/ad2105e): seven new criteria, committed failing. The pull request's description records `16 passed, 7 failed`. | [`5518495`](https://github.com/flavioespinoza/ca-wp-to-django/commit/5518495), the spec gate, and [`78f2643`](https://github.com/flavioespinoza/ca-wp-to-django/commit/78f2643), the first reader. The description records `23 passed, 0 failed`. | [The first review](https://github.com/flavioespinoza/ca-wp-to-django/pull/62#issuecomment-7682573599): the cross-spec check looked for the one trap already known, by name, where the issue asks for a general check, and on `main` it flagged spec 410 against spec 420 wrongly. The reader ran no model. It could also post its own findings, past the lead's approval. |
+| 2 | [`a424fa8`](https://github.com/flavioespinoza/ca-wp-to-django/commit/a424fa8): two new criteria, committed failing. | [`0a439ed`](https://github.com/flavioespinoza/ca-wp-to-django/commit/0a439ed), a general cross-spec check, and [`41cc2b9`](https://github.com/flavioespinoza/ca-wp-to-django/commit/41cc2b9), a reader that runs a model in a clean worktree, with the posting flag removed. | [The third review](https://github.com/flavioespinoza/ca-wp-to-django/pull/62#issuecomment-7682643347): 25 of 25 tests pass and the first two findings are closed. The reader still passed when its model command was missing, and its default model was not the one the lead chose. The link label finding, below, was still open. |
+| 3 | [`c20bbe4`](https://github.com/flavioespinoza/ca-wp-to-django/commit/c20bbe4): two new criteria, committed failing. | [`44f5608`](https://github.com/flavioespinoza/ca-wp-to-django/commit/44f5608), the link label fix, and [`2773206`](https://github.com/flavioespinoza/ca-wp-to-django/commit/2773206), a reader that fails when it cannot run and runs Opus 5.5 by default. | Nothing further. Merged. |
+
+- **`A`**: `A Finding That Was The Gate's Own Fault` -- run on `main`, the new gate reported five unused link labels, four in module spec 200 and one in module spec 220; the pull request's description lists them. The Architect checked the specs and found all five in use, as issue [#65](https://github.com/flavioespinoza/ca-wp-to-django/issues/65) records. In [module spec 200](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions), decision `200.4`, and in [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#goals), each label is used by a link whose text is only a code span. The gate removed code spans before it looked for uses, and its pattern needed at least one character of link text, so it saw no link at all. [The second review](https://github.com/flavioespinoza/ca-wp-to-django/pull/62#issuecomment-7682587603) names the two lines. The gate was fixed in [`44f5608`](https://github.com/flavioespinoza/ca-wp-to-django/commit/44f5608), after a sealed test for the case was added in [`c20bbe4`](https://github.com/flavioespinoza/ca-wp-to-django/commit/c20bbe4). The specs were not changed.
+- **`B`**: `A Review Is A Claim Too` -- the five labels arrived as findings of a check. They were treated like any other claim: looked at against the files before anyone acted on them. Had the specs been edited to satisfy the gate, a correct decision row would have been reworded, and the fault would still be in the gate for the next spec.
+- **`C`**: `Tests First In Every Round` -- each round opens with a commit of new failing tests. Across the whole pull request the gates' test file only grew: `git diff --numstat ad2105e^ 2773206` on [`test-trust-gates.sh`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/test-trust-gates.sh) prints 318 lines added and 0 removed. No sealed test was edited to make a round pass.
+- **`D`**: `Each Review Carried Its Own Prompt` -- each of the three review comments ends with an `Initial Prompt` section for the builder: the task, tests first, the fences, and what to report, in the form of [the initial-prompt directive](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--initial-prompt.md).
+- **`E`**: `Proven On What Is Already Merged` -- after the merge, on `main` at [`7ede874`](https://github.com/flavioespinoza/ca-wp-to-django/commit/7ede874), the spec gate passes on every spec and the decision log, and all the gates' own tests pass:
+
+```txt
+$ python3 scripts/trust-gates/check-specs.py --all
+specs ok: 18 files checked
+
+$ zsh scripts/trust-gates/test-trust-gates.sh
+(27 lines, each starting PASS)
+trust-gates tests: 27 passed, 0 failed
+```
+
 ## Where The Gates Came From
 
 The four gates came out of a discussion the lead had with a colleague and friend, someone he used to work with, about building trust in code written by agents. This page describes only what is in this repository.
@@ -115,5 +140,5 @@ The four gates came out of a discussion the lead had with a colleague and friend
 - **`A`**: `One Module` -- the method has been run end to end on one module. The other eleven specs are written and checked against each other, and none of them is built.
 - **`B`**: `Two Gates Not Yet Used Here` -- the blind reviewer and the retry gate pass their own tests in this repository. Neither has yet been used on a build here.
 - **`C`**: `Eleven Estimates` -- only module 100's run time is measured. The other eleven budgets are estimates, marked as estimates in each spec and in [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget), to be tuned after each build.
-- **`D`**: `Reading, Not A Gate` -- checking a new spec against the criteria of earlier specs was done by reading. It is not yet a rule on the method page, and no script does it.
+- **`D`**: `The Cross-Spec Check Is New` -- checking a new spec against the criteria of earlier specs was done by reading until pull request [#62](https://github.com/flavioespinoza/ca-wp-to-django/pull/62) made it part of the spec gate. So far that gate has only passed on specs already merged; it has not yet caught a trap of its own. The check is still not stated as a rule on the method page.
 - **`E`**: `No Module Issue Carries Its Prompt Yet` -- as this version is written, 0 of the 11 module issues end with an `Initial Prompt` section. Each gains one before its build starts.
