@@ -199,6 +199,16 @@ services:
       AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth}
       AUTH_TOKEN_ISSUER: ${AUTH_TOKEN_ISSUER:-auth-service}
       AUTH_TOKEN_AUDIENCE: ${AUTH_TOKEN_AUDIENCE:-brands-api}
+      # The WordPress source of `manage.py import_wp_users` (module 320). WP_IMPORT_ENABLED
+      # is left out on purpose: a stack that is simply brought up cannot import. Pass it to
+      # one run with `docker compose exec -e WP_IMPORT_ENABLED=1`.
+      # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#decisions
+      WP_DB_HOST: db
+      WP_DB_PORT: "3306"
+      WP_DB_NAME: ${WORDPRESS_DB_NAME:-wp}
+      WP_DB_USER: ${WORDPRESS_DB_USER:-wp}
+      WP_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:-wp}
+      WP_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
     volumes:
       - auth_private_key:/keys/private
       - auth_public_key:/keys/public

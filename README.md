@@ -212,6 +212,26 @@ The first run prints `created 5`, `8`, `5`, and `60` on its four summary lines (
 
 The module 220 tests build a scratch copy of the WordPress tables in the `db` container for every test that changes the source, and drop it afterwards; the shipped `wp` database is only read.
 
+Then the accounts. `manage.py import_wp_users`, in the auth service, makes one account for every WordPress user, reading the same WordPress database the same way. No WordPress password is carried over, so every imported account starts with no password, and an operator sets one before it can log in. The spec is `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`.
+
+```bash
+docker compose exec -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
+docker compose exec auth python manage.py set_password admin
+```
+
+The first run prints `accounts: created 9, existing 0, rejected 0, missing 0`. `set_password` asks for the password without showing it, or reads it from standard input when piped, and `admin` can then log in at `POST localhost:8001/api/token/` as an `editor`.
+
+- **Create, Never Update** -- an account whose WordPress user was imported before is left exactly as it is and counted `existing`, so a second run cannot take back a password an operator set or a role an operator granted. A user gone from WordPress is counted `missing`, and the account is kept.
+- **Passwords Are Reset** -- the old site's passwords, such as `admin` and `changeme`, open nothing here.
+- **Roles** -- WordPress `administrator` becomes `editor` and `subscriber` becomes `reader`. Any other role, or none, is rejected on its own line, `rejected account wp_user_id=<id>: <reason>`, and nobody is given a role by a guess. A WordPress login already used by another account is rejected the same way, and that account is not touched.
+- **Exit Codes** -- `0`: no user rejected. `1`: at least one user rejected. `2`: switched off, or the source could not be read, and nothing was written.
+
+The module 320 tests empty the auth service's accounts before each test, so never run them against an auth database whose accounts matter. They build a scratch copy of the two WordPress tables they read for every test that changes the source, and drop it afterwards:
+
+```bash
+authservice/.venv/bin/pytest authservice/tests/acceptance/test_i33_module_320.py
+```
+
 ## The Shared Auth Library
 
 `shared/` holds `service-auth`, the Python package both Django services share: the token contract, the code that verifies an access token, the role check, and a thin adapter for Django REST Framework. The spec is `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`. Its tests run with Docker and nothing else, in two groups:
