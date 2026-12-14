@@ -2,9 +2,9 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md`
 
-v1 | Mon Dec 14 2026 - 01:48 AM (MST)
+v2 | Mon Dec 14 2026 - 03:51 AM (MST)
 
-Issue #35, branch `issue-35-module-300-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md` (v3). Red commit (seal baseline) `8617cd0`; green commit `3a6d12b`.
+Issue #35, branch `issue-35-module-300-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md` (v3). Red commit (seal baseline) `8617cd0`; green commit `3a6d12b`. After review: follow-up red commit `c01bbff`, follow-up green commit `51c1205` (see After Review).
 
 ## Commands
 
@@ -71,3 +71,15 @@ Prior proofs are the audit probes named in each criterion's Prior proof field, w
 - **`U`**: `A Symmetric Token Passed Off As Asymmetric`, `Installing Into A Service`, `A Version Bump On Every Change`, `Older Hosts`, `The Second Token Version`, `Clock Skew`, `Key Strength` -- spec Not Proven `A` to `G`, unchanged.
 - **`V`**: `A Fresh Clone From GitHub` -- `I35-AC21` copies the working tree as a clone would hold it (every tracked file and every new file not ignored) and runs the README commands from that copy; it does not clone from the remote.
 - **`W`**: `Another Machine` -- every image here was built on `aarch64`. That `cryptography` 51.0.1 ships a ready-built wheel for `x86_64` is not shown.
+- **`X`**: `A Leeway Of One Second` -- `I35-AC3` uses an `exp` one second in the past, so a verifier given a grace period of 1 second would still pass it. Measured on review by Helper - MacBook Pro: with `leeway=1` the test passes, with `leeway=2` it fails. The rule of no grace period (rule `C`) is held by the code, `leeway=0` in `verify.py`, not caught by a test at 1 second.
+
+## After Review
+
+- **`Y`**: `A Claim Of The Wrong Type Crashed The Verifier` -- the review of the build found that `payload["role"] not in ROLES` raised `TypeError` for a role that is a list or an object, and the adapter then answered `500`, against decision `300.7` and rule `E`. The fix and its tests came after the review and after the red commit `8617cd0`; no sealed test file was changed.
+  - **`y1`**: `Follow-Up Red` -- `c01bbff` added two new test files, `shared/tests/core/test_i35_followup_claim_types.py` (2 tests: a list or object role is `unknown_role`; each of the nine claims set to a list and to an object is refused with a known reason code) and `shared/tests/drf/test_i35_followup_claim_types_drf.py` (1 test: a list role gets `401`). Against `3a6d12b`: core `2 failed, 17 deselected in 0.21s` (`AssertionError: TypeError escaped instead of InvalidToken: unhashable type: 'list'`), adapter `1 failed, 5 deselected in 0.08s` (`AssertionError: 500`).
+  - **`y2`**: `Follow-Up Green` -- `51c1205` changed one line of `shared/src/service_auth/verify.py`: `if not isinstance(payload["role"], str) or payload["role"] not in ROLES:`. Then: core `18 passed, 1 deselected in 0.80s`, adapter `6 passed in 0.17s`, `I35-AC21` on the host `1 passed in 5.85s`. The other eight claims already gave a reason code for a wrong type, as the second core test shows.
+  - **`y3`**: `The Seal` -- `git diff --name-status 8617cd0 -- shared/tests` lists only the two new files, both `A`; the six files of the red commit are unchanged. `git diff c01bbff -- shared/tests` prints nothing.
+- **`Z`**: `Step A Changed The Shared Database` -- before the sealed suites ran on `main`, module 220's migration `0002_source_hash` was unapplied on the shared `web-db` (`migrate catalog 0001`), because `main` does not have that column. It applies again when pull request #83 merges and its image starts.
+- **`AA`**: `The Ruff Gate` -- run from `shared/`, where `shared/pyproject.toml` holds the settings: `ruff check .` `All checks passed!`, `ruff format --check .` `14 files already formatted`. Run from the repository root, older files in `scripts/trust-gates/` fail it; they are not part of this module.
+- **`AB`**: `The Evidence Gate After Review` -- `check-evidence.py` with the original red commit `8617cd0` and `shared/tests` now prints `sealed tests modified after red commit: shared/tests/core/test_i35_followup_claim_types.py, shared/tests/drf/test_i35_followup_claim_types_drf.py`, because the gate counts the two added files as changes. Run with `--allow-seal-break` and the reason (two new follow-up files added after review in `c01bbff`, no file of the red commit changed) it prints `evidence ok: 22/22 criteria verified`, and so it does with the follow-up red commit `c01bbff`.
+- **`AC`**: `The Budget After Review` -- 25 tests (22 for the criteria, 3 from review); one green run, the three pytest times added: `budget ok: 25/33 tests, 6.82s/330.00s`.
