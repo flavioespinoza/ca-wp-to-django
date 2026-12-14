@@ -4,7 +4,6 @@
       "Read(./.env)"
     ],
     "ask": [
-      "Bash(git push *)",
       "Bash(make reset *)",
       "Bash(docker compose down -v *)"
     ]
