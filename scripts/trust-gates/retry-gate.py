@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""retry-gate.py -- One automatic retry on gate failure, then escalate to lead (issue #24, B)."""
+"""retry-gate.py -- One automatic retry on gate failure, then escalate to lead (issue #48, B)."""
 import argparse
 import json
 import os

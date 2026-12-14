@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""test-budget.py -- Enforce per-module test count and runtime budgets (issue #24, D)."""
+"""test-budget.py -- Enforce per-module test count and runtime budgets (issue #48, D)."""
 import argparse
 import re
 import subprocess

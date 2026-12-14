@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""check-evidence.py -- Verify every spec criterion is in the PR evidence table and test seal is intact (issue #24, C)."""
+"""check-evidence.py -- Verify every spec criterion is in the PR evidence table and test seal is intact (issue #48, C)."""
 import argparse
 import re
 import subprocess
