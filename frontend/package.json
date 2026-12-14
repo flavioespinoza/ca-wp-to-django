@@ -6,6 +6,7 @@
     "build:css": "sass --no-source-map scss/main.scss dist/main.css"
   },
   "devDependencies": {
+    "playwright": "1.66.0",
     "postcss": "8.5.35",
     "sass": "1.109.0"
   }
