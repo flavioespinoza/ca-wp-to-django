@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Mon Dec 14 2026 - 12:22 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -40,7 +40,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.3` The switch | The command runs only when `WP_IMPORT_ENABLED` is `1`. Compose leaves it unset, so a stack that is simply brought up cannot import by accident, and switching the import off at go-live is the default state. Reason: [D11][d11], [spec 000, row `3.4`][s000-3]. |
 | `220.4` What is read | Posts of type `brand` and `review` with status `publish`; their postmeta, by the value keys only, plus the two Yoast keys for the title and the description; the terms of the `industry` taxonomy; and from `wp_users`, the id and display name of each author of a published review. The underscore-prefixed twin keys are never read. Reason: [finding `O`][f-o], [finding `AW`][f-aw], [spec 000, rows `2.1` to `2.3`][s000-2]. |
 | `220.5` The order | Industries, reviewers, brands, reviews. Each type is written in its own transaction, and each row inside its own savepoint. Reason: [finding `S`][f-s], [finding `N`][f-n]. |
-| `220.6` Matching and the hash | A row is matched on its WordPress id. Each imported row stores `source_hash`, a SHA-256 of its source values in a fixed order; one new migration adds that field to the four models. A row whose hash has not changed is not written. Reason: [finding `J`][f-j], [spec 000, row `3.3`][s000-3]. |
+| `220.6` Matching and the hash | A row is matched on its WordPress id. Each imported row stores `source_hash`, a SHA-256 of its source values in a fixed order; one new migration adds that field to the four models. The field is text, and it is empty on a row that did not come from the import, so a row planted without it still loads, as the sealed tests of modules 200 and 210 plant theirs. A row whose hash has not changed is not written. Reason: [finding `J`][f-j], [spec 000, row `3.3`][s000-3]. |
 | `220.7` Who owns a field | The import owns every field it reads from WordPress, and writes them on create and on change. Django owns `short_description`: the import fills it when it creates a brand and never writes it again. Reason: [D11][d11], [finding `G`][f-g], [finding `K`][f-k]. |
 | `220.8` The short description | The first 22 words of the brand's plain text, ending in `…` when the text is longer. It is cut by the same function module `210` defines for snippets. Reason: [spec 000, row `1.11`][s000-1], [finding `G`][f-g]. |
 | `220.9` The body, twice | `body_html` is `post_content` exactly as the database holds it. `body_text` is made from it once, at import: every tag is replaced by a space, character references are decoded, every run of white space becomes one space, and the ends are trimmed. Reason: [spec 000, row `1.9`][s000-1], [finding `I`][f-i]. |
@@ -123,6 +123,7 @@ backend/
   requirements.txt                       PyMySQL added
   config/settings.py                     the WP_ settings; sites and redirects installed; the redirect middleware
   catalog/
+    models.py                            source_hash added to the four models; it may be empty
     migrations/0002_source_hash.py
     plain_text.py                        the one function that makes body_text
     wp_source.py                         the read-only connection and the SELECT statements
@@ -211,6 +212,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v1 | Initial draft: the command, eighteen decisions, the plan for 100 times the data, twenty-three criteria with planted faults and prior proofs, the first proof ported from the audit. |
 | Dec 13 2026 | v2 | The lead approved the scratch database for tests (D28, decision `220.17`). An Option B section names five fallbacks (D25); the build rule that stopped the build when MariaDB refused the snapshot is replaced by a fallback and the rule that taking one is reported. Status is Active; this spec merges after module spec 210, whose snippet function decision `220.8` uses. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
