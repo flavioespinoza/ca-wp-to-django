@@ -1,0 +1,17 @@
+// Industry pill badge component block (.badge) matching reference/theme.css lines 181-191.
+// Uses token helpers so pill radius, border width, spacing, and colors stay single-source.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.badge {
+  display: inline-block;
+  background: color(badge-bg);
+  color: color(primary-dark);
+  border: border-width(thin) solid color(badge-border);
+  padding: space(3) space(10);
+  border-radius: radius(pill);
+  font-size: font-size(1);
+  font-weight: 600;
+  letter-spacing: tracking(wide);
+}

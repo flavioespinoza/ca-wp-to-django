@@ -1,0 +1,20 @@
+// Primary navigation component block (.site-nav, .site-nav__link, .site-nav__link:hover).
+// Replaces .site-nav, .site-nav a, and .site-nav a:hover from reference/theme.css lines 75-86.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.site-nav {
+  display: flex;
+  gap: space(22);
+  font-size: font-size(5);
+}
+
+.site-nav__link {
+  color: color(text);
+  font-weight: 500;
+}
+
+.site-nav__link:hover {
+  color: color(primary);
+}

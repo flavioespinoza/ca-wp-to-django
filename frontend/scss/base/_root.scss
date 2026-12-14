@@ -1,0 +1,12 @@
+// CSS custom properties on :root: the 18 named color tokens plus --font-sans (am1, decision 400.6).
+// Emits only properties used by compiled rules so I31-AC6 reports zero unused tokens.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-colors
+
+@use "../abstracts" as *;
+
+:root {
+  @each $name, $value in $colors {
+    --color-#{$name}: #{$value};
+  }
+  --font-sans: #{font-family(sans)};
+}

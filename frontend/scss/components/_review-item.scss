@@ -1,0 +1,42 @@
+// Review list item component block (.review-item and its head, title, byline, and body elements).
+// Replaces .review-item and its descendant/heading selectors from reference/theme.css lines 233-261.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.review-item {
+  background: color(surface);
+  border: border-width(thin) solid color(border);
+  border-radius: radius(card);
+  padding: space(22);
+  margin-bottom: space(16);
+}
+
+.review-item__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: space(14);
+  margin-bottom: space(8);
+}
+
+.review-item__title {
+  margin: 0;
+  font-size: font-size(7);
+  font-weight: 600;
+}
+
+.review-item__title-link {
+  color: color(text);
+}
+
+.review-item__byline {
+  color: color(muted);
+  font-size: font-size(2);
+  margin: space(4) 0 space(12);
+}
+
+.review-item__body {
+  color: color(text-strong);
+  font-size: font-size(5);
+}
