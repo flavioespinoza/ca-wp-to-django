@@ -1,0 +1,12 @@
+# Build context filter for authservice/Dockerfile. The context is the repository
+# root (decision 310.11); only the files the image copies are let through.
+*
+!shared/pyproject.toml
+!shared/src/
+!authservice/requirements.txt
+!authservice/manage.py
+!authservice/entrypoint.sh
+!authservice/config/
+!authservice/accounts/
+**/__pycache__/
+**/*.egg-info/

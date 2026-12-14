@@ -1,0 +1,13 @@
+service-auth==1.0.0
+asgiref==3.13.0
+Django==6.1.4
+djangorestframework==3.18.3
+djangorestframework-simplejwt==5.5.1
+PyJWT==2.15.1
+cryptography==51.0.1
+cffi==2.1.1
+pycparser==3.12
+psycopg[binary]==3.3.10
+psycopg-binary==3.3.10
+sqlparse==0.6.1
+gunicorn==27.0.1
