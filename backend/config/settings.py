@@ -47,13 +47,16 @@ ALLOWED_HOSTS = _allowed_hosts(os.environ.get("DJANGO_ALLOWED_HOSTS", ""))
 
 # The catalog and the framework that serves its list (decisions 200.1 and 200.2).
 # django.contrib.auth is not installed: the main app holds no accounts (decision 200.3).
-INSTALLED_APPS = ["django_filters", "rest_framework", "catalog"]
+# sites and redirects record an old address when the import renames a slug (decision 220.15).
+INSTALLED_APPS = ["django.contrib.sites", "django.contrib.redirects", "django_filters", "rest_framework", "catalog"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    # Answers an old address with 301 when nothing else matched it (decision 220.15).
+    "django.contrib.redirects.middleware.RedirectFallbackMiddleware",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -91,4 +94,19 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_THROTTLE_CLASSES": [],
+}
+
+# The redirects app keeps its old addresses under one site (decision 220.15).
+SITE_ID = 1
+
+# The WordPress source of manage.py import_wordpress (decisions 220.2 and 220.3).
+# The import runs only when WP_IMPORT_ENABLED is exactly 1; compose leaves it unset.
+WP_IMPORT_ENABLED = os.environ.get("WP_IMPORT_ENABLED", "") == "1"
+WP_SOURCE = {
+    "HOST": os.environ.get("WP_DB_HOST", "db"),
+    "PORT": os.environ.get("WP_DB_PORT", "3306"),
+    "NAME": os.environ.get("WP_DB_NAME", "wp"),
+    "USER": os.environ.get("WP_DB_USER", "wp"),
+    "PASSWORD": os.environ.get("WP_DB_PASSWORD", ""),
+    "TABLE_PREFIX": os.environ.get("WP_TABLE_PREFIX", "wp_"),
 }

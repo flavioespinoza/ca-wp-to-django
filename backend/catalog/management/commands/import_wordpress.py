@@ -1,0 +1,385 @@
+"""`manage.py import_wordpress`: fill the catalog from the WordPress database, safe to run again (module 220).
+
+It reads the whole source first, inside one read-only snapshot, makes every
+check that can refuse the run, and only then writes: industries, reviewers,
+brands, reviews, each type in its own transaction and each row in its own
+savepoint (decision 220.5).
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+"""
+
+import hashlib
+import json
+import sys
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal, InvalidOperation
+
+from django.conf import settings
+from django.contrib.redirects.models import Redirect
+from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError, transaction
+from django.db.models import ProtectedError
+
+from catalog.models import Brand, Industry, Review, Reviewer
+from catalog.plain_text import plain_text
+from catalog.snippets import cut_words
+from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
+
+COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "pruned")
+SHORT_DESCRIPTION_WORDS = 22
+
+
+class Rejected(Exception):
+    """One source row is wrong: it is named with its reason and not written (decision 220.11).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+    """
+
+
+def source_hash(values):
+    """Return the SHA-256 of a row's source values, in a fixed order (decision 220.6).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-j
+    """
+    text = json.dumps(values, sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def whole_number(value, what):
+    """Return `value` as an int, or raise `Rejected` naming `what`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    try:
+        text = str(value).strip()
+        if not text.lstrip("-").isdigit():
+            raise ValueError
+        return int(text)
+    except (TypeError, ValueError):
+        raise Rejected(f"{what} {value!r} is not a whole number") from None
+
+
+def utc_time(value):
+    """Return a stored `post_date_gmt` as an aware time in UTC, or raise `Rejected` (decision 220.10).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-f
+    """
+    if not isinstance(value, datetime):
+        raise Rejected(f"publish date {value!r} is not a date")
+    return value.replace(tzinfo=UTC)
+
+
+@dataclass
+class Plan:
+    """What one source row becomes: its WordPress id, the values the import owns, and their hash.
+
+    Foreign keys hold WordPress ids here, so the hash never depends on a
+    catalog primary key; they are resolved when the row is written.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+
+    wp_id: int
+    values: dict
+    create_only: dict = field(default_factory=dict)
+    source_hash: str = ""
+
+    def __post_init__(self):
+        """Hash the source values.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-j
+        """
+        self.source_hash = source_hash(self.values)
+
+
+class Command(BaseCommand):
+    """Import industries, reviewers, brands, and reviews from WordPress; `--prune` deletes rows gone from it.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+
+    help = "Import the published WordPress brands and reviews into the catalog. Needs WP_IMPORT_ENABLED=1."
+
+    def add_arguments(self, parser):
+        """Take one option, `--prune` (decision 220.1).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-l
+        """
+        parser.add_argument("--prune", action="store_true", help="delete catalog rows gone from the source")
+
+    def handle(self, *args, **options):
+        """Refuse, or read the source, write it, print one line per named row and four summary lines.
+
+        Exit code `0`: no row rejected. `1`: at least one rejected. `2`: refused
+        or the source unreadable, and nothing written (decision 220.13).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+        """
+        if not settings.WP_IMPORT_ENABLED:
+            raise CommandError("WP_IMPORT_ENABLED is not 1; the import is switched off", returncode=2)
+        try:
+            with open_source(settings.WP_SOURCE) as source:
+                data = self.read(source)
+        except SourceError as exc:
+            raise CommandError(str(exc), returncode=2) from None
+        if options["prune"]:
+            self.refuse_empty_prune(data)
+
+        self.tallies = {name: dict.fromkeys(COUNTS, 0) for name in ("industries", "reviewers", "brands", "reviews")}
+        published = {}
+
+        industry_plans = [
+            Plan(row["term_id"], {"name": row["name"], "slug": row["slug"]}) for row in data["industries"]
+        ]
+        published["industries"] = {plan.wp_id for plan in industry_plans}
+        industries = self.write("industries", Industry, "wp_term_id", industry_plans, {})
+
+        reviewer_plans = [Plan(uid, {"display_name": name}) for uid, name in sorted(data["users"].items())]
+        published["reviewers"] = {plan.wp_id for plan in reviewer_plans}
+        reviewers = self.write("reviewers", Reviewer, "wp_user_id", reviewer_plans, {})
+
+        brand_plans = []
+        published["brands"] = set()
+        for post in data["brands"]:
+            if post["post_status"] != "publish":
+                self.name_row("skipped", "brand", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+                continue
+            published["brands"].add(post["ID"])
+            try:
+                brand_plans.append(self.brand_plan(post, data["brand_meta"].get(post["ID"], {}), data["terms"]))
+            except Rejected as exc:
+                self.name_row("rejected", "brand", "wp_post_id", post["ID"], str(exc))
+        brands = self.write("brands", Brand, "wp_post_id", brand_plans, {"industry": industries}, "brand")
+
+        review_plans = []
+        published["reviews"] = set()
+        for post in data["reviews"]:
+            if post["post_status"] != "publish":
+                self.name_row("skipped", "review", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+                continue
+            published["reviews"].add(post["ID"])
+            try:
+                plan = self.review_plan(post, data["review_meta"].get(post["ID"], {}), data["users"])
+            except Rejected as exc:
+                self.name_row("rejected", "review", "wp_post_id", post["ID"], str(exc))
+                continue
+            if plan.values["brand"] not in brands:
+                self.name_row(
+                    "skipped",
+                    "review",
+                    "wp_post_id",
+                    post["ID"],
+                    f"its brand wp_post_id={plan.values['brand']} was not imported",
+                )
+                continue
+            review_plans.append(plan)
+        self.write("reviews", Review, "wp_post_id", review_plans, {"brand": brands, "reviewer": reviewers}, "review")
+
+        for label, model, key in (
+            ("reviews", Review, "wp_post_id"),
+            ("brands", Brand, "wp_post_id"),
+            ("reviewers", Reviewer, "wp_user_id"),
+            ("industries", Industry, "wp_term_id"),
+        ):
+            self.missing_and_prune(label, model, key, published[label], options["prune"])
+
+        for label, tally in self.tallies.items():
+            self.stdout.write(f"{label}: " + ", ".join(f"{name} {tally[name]}" for name in COUNTS))
+        if any(tally["rejected"] for tally in self.tallies.values()):
+            self.stdout.flush()
+            sys.exit(1)
+
+    def read(self, source):
+        """Read everything the import needs, inside the one snapshot, before anything is written.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ba
+        """
+        reviews = source.posts("review")
+        authors = sorted({post["post_author"] for post in reviews if post["post_status"] == "publish"})
+        return {
+            "industries": source.industries(),
+            "brands": source.posts("brand"),
+            "brand_meta": source.meta("brand", BRAND_KEYS),
+            "terms": source.industry_terms(),
+            "reviews": reviews,
+            "review_meta": source.meta("review", REVIEW_KEYS),
+            "users": source.users(authors),
+        }
+
+    def refuse_empty_prune(self, data):
+        """Refuse `--prune` when the source returns no row of a type the catalog holds (decision 220.14).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-l
+        """
+        published = {
+            "industries": (len(data["industries"]), Industry),
+            "reviewers": (len(data["users"]), Reviewer),
+            "brands": (sum(1 for post in data["brands"] if post["post_status"] == "publish"), Brand),
+            "reviews": (sum(1 for post in data["reviews"] if post["post_status"] == "publish"), Review),
+        }
+        for label, (found, model) in published.items():
+            if found == 0 and model.objects.exists():
+                raise CommandError(
+                    f"--prune refused: the source returned no {label} and the catalog holds some; nothing was deleted",
+                    returncode=2,
+                )
+
+    def brand_plan(self, post, meta, terms):
+        """Return the plan of one published brand, or raise `Rejected`.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-h
+        """
+        term_ids = terms.get(post["ID"], [])
+        if len(term_ids) != 1:
+            raise Rejected(f"has {len(term_ids)} industry terms; it needs exactly one")
+        body_text = plain_text(post["post_content"])
+        founded = meta.get("founded_year") or ""
+        rating = meta.get("average_rating") or ""
+        try:
+            stored_rating = Decimal(rating) if rating.strip() else None
+        except InvalidOperation:
+            raise Rejected(f"average_rating {rating!r} is not a number") from None
+        values = {
+            "name": post["post_title"],
+            "slug": post["post_name"],
+            "industry": term_ids[0],
+            "body_html": post["post_content"],
+            "body_text": body_text,
+            "website_url": meta.get("website_url") or "",
+            "founded_year": whole_number(founded, "founded_year") if founded.strip() else None,
+            "headquarters": meta.get("headquarters") or "",
+            "wp_average_rating": stored_rating,
+            "seo_title": meta.get("_yoast_wpseo_title") or "",
+            "seo_description": meta.get("_yoast_wpseo_metadesc") or "",
+            "published_at": utc_time(post["post_date_gmt"]),
+        }
+        return Plan(post["ID"], values, {"short_description": cut_words(body_text, SHORT_DESCRIPTION_WORDS)})
+
+    def review_plan(self, post, meta, users):
+        """Return the plan of one published review, or raise `Rejected`.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+        """
+        if not (meta.get("brand") or "").strip():
+            raise Rejected("has no brand")
+        brand = whole_number(meta["brand"], "brand")
+        if post["post_author"] not in users:
+            raise Rejected(f"its author, user {post['post_author']}, does not exist")
+        raw_rating = meta.get("rating")
+        if raw_rating is None or not str(raw_rating).strip():
+            raise Rejected("has no rating")
+        try:
+            rating = whole_number(raw_rating, "rating")
+        except Rejected:
+            raise Rejected(f"rating {raw_rating!r} is not a whole number from 1 to 5") from None
+        if not 1 <= rating <= 5:
+            raise Rejected(f"rating {raw_rating!r} is not a whole number from 1 to 5")
+        values = {
+            "brand": brand,
+            "reviewer": post["post_author"],
+            "title": post["post_title"],
+            "slug": post["post_name"],
+            "body_html": post["post_content"],
+            "body_text": plain_text(post["post_content"]),
+            "rating": rating,
+            "reviewer_name": meta.get("reviewer_name") or "",
+            "reviewer_location": meta.get("reviewer_location") or "",
+            "published_at": utc_time(post["post_date_gmt"]),
+        }
+        return Plan(post["ID"], values)
+
+    def write(self, label, model, key, plans, refs, path_prefix=None):
+        """Write one type's plans in one transaction, each row in its own savepoint; return `{wp id: row}`.
+
+        A row whose hash is unchanged is not saved. An update names the fields
+        it writes, never `short_description`. A row that fails rolls back alone.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import
+        """
+        tally = self.tallies[label]
+        singular = label[:-3] + "y" if label.endswith("ies") else label[:-1]
+        existing = {getattr(row, key): row for row in model.objects.all()}
+        written = {}
+        with transaction.atomic():
+            for plan in plans:
+                try:
+                    with transaction.atomic():
+                        values = self.resolve(plan.values, refs)
+                        row = existing.get(plan.wp_id)
+                        if row is None:
+                            row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
+                            row.save()
+                            tally["created"] += 1
+                        elif row.source_hash == plan.source_hash:
+                            tally["unchanged"] += 1
+                        else:
+                            old_slug = getattr(row, "slug", None)
+                            for name, value in values.items():
+                                setattr(row, name, value)
+                            row.source_hash = plan.source_hash
+                            fields = [*values, "source_hash"]
+                            if hasattr(row, "updated_at"):
+                                fields.append("updated_at")
+                            row.save(update_fields=fields)
+                            if path_prefix and old_slug != row.slug:
+                                self.record_redirect(path_prefix, old_slug, row.slug)
+                            tally["updated"] += 1
+                        written[plan.wp_id] = row
+                except Rejected as exc:
+                    self.name_row("rejected", singular, key, plan.wp_id, str(exc))
+                except DatabaseError as exc:
+                    reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
+                    self.name_row("rejected", singular, key, plan.wp_id, f"does not fit the catalog: {reason}")
+        return written
+
+    def resolve(self, values, refs):
+        """Replace the WordPress ids of foreign keys with catalog rows; raise `Rejected` when one was not imported.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        resolved = dict(values)
+        for name, rows in refs.items():
+            if values[name] not in rows:
+                raise Rejected(f"its {name} wp id {values[name]} was not imported")
+            resolved[name] = rows[values[name]]
+        return resolved
+
+    def record_redirect(self, path_prefix, old_slug, new_slug):
+        """Record a permanent redirect from the old address to the new one (decision 220.15).
+
+        A redirect from the new address, left by an earlier rename back, is
+        removed so the two never loop.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
+        """
+        old_path, new_path = f"/{path_prefix}/{old_slug}/", f"/{path_prefix}/{new_slug}/"
+        Redirect.objects.filter(site_id=settings.SITE_ID, old_path=new_path).delete()
+        Redirect.objects.update_or_create(site_id=settings.SITE_ID, old_path=old_path, defaults={"new_path": new_path})
+
+    def missing_and_prune(self, label, model, key, published_ids, prune):
+        """Count catalog rows gone from the source as missing; with `--prune`, delete them (decision 220.14).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-l
+        """
+        tally = self.tallies[label]
+        for row in model.objects.exclude(**{f"{key}__in": published_ids}):
+            tally["missing"] += 1
+            if not prune:
+                continue
+            try:
+                with transaction.atomic():
+                    row.delete()
+                tally["pruned"] += 1
+            except (ProtectedError, DatabaseError):
+                continue
+
+    def name_row(self, word, kind, key, wp_id, reason):
+        """Print one line for a rejected or skipped row: the word, the type, the WordPress id, and the reason.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+        """
+        self.tallies[{"industry": "industries", "reviewer": "reviewers", "brand": "brands", "review": "reviews"}[kind]][
+            word
+        ] += 1
+        self.stdout.write(f"{word} {kind} {key}={wp_id}: {reason}")

@@ -189,6 +189,29 @@ curl -s 'http://localhost:8000/api/brands/?industry=insurance&ordering=-review_c
 
 Each row holds `name`, `slug`, `industry` (`name` and `slug`), `average_rating`, `review_count`, and `short_description`. The average is computed from the reviews when the list is read, rounded to one decimal, and is `null` for a brand with no reviews, which sorts last. Ties sort by id. Other parameter names are ignored. The endpoint answers `GET`, `HEAD`, and `OPTIONS`; any other method gets `405`.
 
+### Run The Migration, And Run It Again
+
+`manage.py import_wordpress` reads the published brands, reviews, industries, and review authors straight from the WordPress database and writes them into the catalog. The spec is `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`.
+
+```bash
+docker compose up -d
+docker compose exec -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
+docker compose exec -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
+```
+
+The first run prints `created 5`, `8`, `5`, and `60` on its four summary lines (industries, reviewers, brands, reviews). The second prints `unchanged` for every row and writes nothing: each row stores a hash of its source values, and a row whose hash has not changed is not saved.
+
+- **Switched Off By Default** -- the command runs only when `WP_IMPORT_ENABLED` is `1`. Compose leaves it unset, so a stack that is simply brought up never imports, and switching the import off at go-live is the default.
+- **The Source Is Only Read** -- the whole run reads inside one read-only transaction, with one consistent snapshot of the WordPress database.
+- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>`, it is not written, and the rest is imported. A review of a brand that was not imported is printed as `skipped`.
+- **Django Keeps Its Edits** -- the import owns the fields it reads from WordPress. `short_description` is filled when a brand is created and never written by the import again.
+- **Deletes Are Not Mirrored** -- a row gone from the source is counted as `missing` and kept. `--prune` deletes such rows, and refuses, with nothing deleted, when the source returns no row at all of a type the catalog holds.
+- **Renamed Slugs Keep Their Old Address** -- when a slug changes in the source, the old address answers `301` to the new one.
+- **Exit Codes** -- `0`: finished, no row rejected. `1`: finished, at least one row rejected. `2`: refused or could not read the source, and wrote nothing.
+- **At 100 Times The Data** -- the plan is written, not built: read in key order in batches, stream the rows, compare hashes a batch at a time, write one upsert per batch, and replay a failed batch row by row. See the spec's section "The Plan For 100 Times The Data".
+
+The module 220 tests build a scratch copy of the WordPress tables in the `db` container for every test that changes the source, and drop it afterwards; the shipped `wp` database is only read.
+
 ## The Shared Auth Library
 
 `shared/` holds `service-auth`, the Python package both Django services share: the token contract, the code that verifies an access token, the role check, and a thin adapter for Django REST Framework. The spec is `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`. Its tests run with Docker and nothing else, in two groups:

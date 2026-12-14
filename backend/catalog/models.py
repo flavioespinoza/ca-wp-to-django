@@ -19,6 +19,8 @@ class Industry(models.Model):
     """
 
     wp_term_id = models.IntegerField(unique=True)
+    # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
+    source_hash = models.CharField(max_length=64, blank=True, default="")
     name = models.CharField(max_length=200)
     slug = models.SlugField(max_length=200, unique=True)
 
@@ -37,6 +39,8 @@ class Reviewer(models.Model):
     """
 
     wp_user_id = models.IntegerField(unique=True)
+    # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
+    source_hash = models.CharField(max_length=64, blank=True, default="")
     display_name = models.CharField(max_length=200)
 
     def __str__(self):
@@ -69,6 +73,8 @@ class Brand(models.Model):
     wp_average_rating = models.DecimalField(max_digits=2, decimal_places=1, null=True, blank=True)
     seo_title = models.CharField(max_length=255, blank=True, default="")
     seo_description = models.TextField(blank=True, default="")
+    # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
+    source_hash = models.CharField(max_length=64, blank=True, default="")
     published_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -101,6 +107,8 @@ class Review(models.Model):
     rating = models.SmallIntegerField()
     reviewer_name = models.CharField(max_length=200)
     reviewer_location = models.CharField(max_length=200, blank=True, default="")
+    # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
+    source_hash = models.CharField(max_length=64, blank=True, default="")
     published_at = models.DateTimeField()
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
