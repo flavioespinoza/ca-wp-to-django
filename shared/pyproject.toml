@@ -1,0 +1,33 @@
+# The shared auth library, `service-auth` (module 300): the token contract, the verifier, the role
+# check, and an adapter for Django REST Framework behind the extra "drf". The core needs no Django.
+# Version 1.0.0 follows semantic versioning (decision 300.12); the bounds are floors at the versions
+# the tests ran on and a ceiling at the next major (decision 300.13). Each service pins its own.
+# See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#decisions
+
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "service-auth"
+version = "1.0.0"
+description = "Token contract, verifier, role check, and DRF adapter shared by the auth service and the main app."
+requires-python = ">=3.13"
+dependencies = ["PyJWT[crypto]>=2.15,<3"]
+
+[project.optional-dependencies]
+drf = ["Django>=5.2", "djangorestframework>=3.18,<4"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "D"]
+ignore = ["D203", "D213"]
+
+[tool.pytest.ini_options]
+addopts = "-p no:cacheprovider"
