@@ -778,5 +778,131 @@ EOF
   fi
 fi
 
+# I58-AC1 to I58-AC6: SCSS and TypeScript doc-comment gate (issue #58)
+if [ -x "$DOC_GATE" ]; then
+  # I58-AC1: SCSS partial missing opening doc comment
+  F1="$T/scss1"; setup_doc_repo "$F1"; mkdir -p "$F1/frontend/scss/components"
+  cat > "$F1/frontend/scss/components/_card.scss" <<'EOF'
+.card { color: red; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F1" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/scss/components/_card.scss:1:"; then
+    ok "I58-AC1_scss_missing_doc_comment"
+  else
+    bad "I58-AC1_scss_missing_doc_comment" "expected rc!=0 naming frontend/scss/components/_card.scss:1:, got rc=$rc ($out)"
+  fi
+
+  # I58-AC2: SCSS See: anchor must exist in repository; valid block comment passes
+  F2="$T/scss2"; setup_doc_repo "$F2"; mkdir -p "$F2/frontend/scss/abstracts"
+  cat > "$F2/frontend/scss/abstracts/_tokens.scss" <<'EOF'
+/// Tokens.
+/// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#no-such-anchor
+$bg: #fff;
+EOF
+  out_bad=$(python3 "$DOC_GATE" --root "$F2" 2>&1); rc_bad=$?
+  F2_OK="$T/scss2_ok"; setup_doc_repo "$F2_OK"; mkdir -p "$F2_OK/frontend/scss/abstracts"
+  cat > "$F2_OK/frontend/scss/abstracts/_tokens.scss" <<'EOF'
+/* Tokens.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+$bg: #fff;
+EOF
+  out_ok=$(python3 "$DOC_GATE" --root "$F2_OK" 2>&1); rc_ok=$?
+  if [ "$rc_bad" -ne 0 ] && printf '%s' "$out_bad" | grep -qF "frontend/scss/abstracts/_tokens.scss:1:" && [ "$rc_ok" -eq 0 ] && printf '%s' "$out_ok" | grep -qF "docstrings ok: 1 files checked"; then
+    ok "I58-AC2_scss_bad_see_anchor_and_valid_pass"
+  else
+    bad "I58-AC2_scss_bad_see_anchor_and_valid_pass" "expected rc_bad!=0 and rc_ok=0 with 1 file checked, got rc_bad=$rc_bad ($out_bad) rc_ok=$rc_ok ($out_ok)"
+  fi
+
+  # I58-AC3: TypeScript file missing opening doc comment
+  F3="$T/ts3"; setup_doc_repo "$F3"; mkdir -p "$F3/frontend/src/types"
+  cat > "$F3/frontend/src/types/brand-types.ts" <<'EOF'
+export interface Brand { name: string; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F3" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/src/types/brand-types.ts:1:"; then
+    ok "I58-AC3_ts_missing_file_doc"
+  else
+    bad "I58-AC3_ts_missing_file_doc" "expected rc!=0 naming frontend/src/types/brand-types.ts:1:, got rc=$rc ($out)"
+  fi
+
+  # I58-AC4: TypeScript exported function missing JSDoc (line comment is not JSDoc)
+  F4="$T/ts4"; setup_doc_repo "$F4"; mkdir -p "$F4/frontend/src/utils"
+  cat > "$F4/frontend/src/utils/list-params.ts" <<'EOF'
+/** File doc.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+// line comment is not jsdoc
+export function readParams() { return {}; }
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F4" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "frontend/src/utils/list-params.ts:" && printf '%s' "$out" | grep -qF "readParams"; then
+    ok "I58-AC4_ts_export_function_missing_jsdoc"
+  else
+    bad "I58-AC4_ts_export_function_missing_jsdoc" "expected rc!=0 naming readParams, got rc=$rc ($out)"
+  fi
+
+  # I58-AC5: TSX exported component without See: and exported class with external See:
+  F5="$T/ts5"; setup_doc_repo "$F5"; mkdir -p "$F5/frontend/src/components"
+  cat > "$F5/frontend/src/components/brand-card.tsx" <<'EOF'
+/** File doc.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+/** Component doc without See. */
+export const BrandCard = () => <div />;
+
+/** Class doc.
+ * See: https://example.com/docs#real-section
+ */
+export class BrandStore {}
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F5" 2>&1); rc=$?
+  if [ "$rc" -ne 0 ] && printf '%s' "$out" | grep -qF "BrandCard" && printf '%s' "$out" | grep -qF "BrandStore"; then
+    ok "I58-AC5_tsx_export_component_and_class_bad_see"
+  else
+    bad "I58-AC5_tsx_export_component_and_class_bad_see" "expected rc!=0 naming BrandCard and BrandStore, got rc=$rc ($out)"
+  fi
+
+  # I58-AC6: valid SCSS, TS, and TSX pass (including plain exported constant and re-exported local hook)
+  F6="$T/ts6"; setup_doc_repo "$F6"; mkdir -p "$F6/frontend/scss" "$F6/frontend/src/components" "$F6/frontend/src/hooks"
+  cat > "$F6/frontend/scss/main.scss" <<'EOF'
+/// Entry stylesheet.
+/// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+@use "abstracts";
+EOF
+  cat > "$F6/frontend/src/components/brand-list.tsx" <<'EOF'
+/** Brand list component module.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+export const PAGE_SIZE = 10;
+
+/** BrandList renders the brand list.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+export default function BrandList() { return <div />; }
+EOF
+  cat > "$F6/frontend/src/hooks/use-brand-list.ts" <<'EOF'
+/** Brand list hook module.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+
+/** useBrandList loads brands from the API.
+ * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/SPEC.md#real-section
+ */
+const useBrandList = () => null;
+
+export { useBrandList };
+EOF
+  out=$(python3 "$DOC_GATE" --root "$F6" 2>&1); rc=$?
+  if [ "$rc" -eq 0 ] && printf '%s' "$out" | grep -qF "docstrings ok: 3 files checked"; then
+    ok "I58-AC6_valid_scss_ts_tsx_pass_with_plain_const_and_reexport"
+  else
+    bad "I58-AC6_valid_scss_ts_tsx_pass_with_plain_const_and_reexport" "expected rc=0 with 3 files checked, got rc=$rc ($out)"
+  fi
+fi
+
 print "trust-gates tests: $pass passed, $fail failed"
 [ "$fail" -eq 0 ]
