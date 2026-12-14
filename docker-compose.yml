@@ -154,7 +154,57 @@ services:
     volumes:
       - ./frontend/dist:/repo/frontend/dist
 
+  # The auth service (module 310): its own Django project, container, and database.
+  # It makes its RSA key pair at first start: the private key in a volume only this
+  # service mounts, the public key in a second volume other services may mount read-only.
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+  auth:
+    build:
+      context: .
+      dockerfile: authservice/Dockerfile
+    depends_on:
+      auth-db:
+        condition: service_healthy
+    restart: unless-stopped
+    ports:
+      - "8001:8001"
+    environment:
+      # Local-only placeholder: replace it anywhere but a laptop.
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-local-only-insecure-auth-placeholder-replace-me}
+      # No default: left unset, debug is off. Set AUTH_DEBUG=1 to turn it on.
+      AUTH_DEBUG:
+      AUTH_ALLOWED_HOSTS: ${AUTH_ALLOWED_HOSTS:-localhost,127.0.0.1,auth}
+      AUTH_DB_HOST: auth-db
+      AUTH_DB_NAME: ${AUTH_DB_NAME:-auth}
+      AUTH_DB_USER: ${AUTH_DB_USER:-auth}
+      AUTH_DB_PASSWORD: ${AUTH_DB_PASSWORD:-auth}
+      AUTH_TOKEN_ISSUER: ${AUTH_TOKEN_ISSUER:-auth-service}
+      AUTH_TOKEN_AUDIENCE: ${AUTH_TOKEN_AUDIENCE:-brands-api}
+    volumes:
+      - auth_private_key:/keys/private
+      - auth_public_key:/keys/public
+
+  # The auth service's own PostgreSQL 18, separate from web-db (decision 310.2, D9).
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-s
+  auth-db:
+    image: postgres:18
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${AUTH_DB_NAME:-auth}
+      POSTGRES_USER: ${AUTH_DB_USER:-auth}
+      POSTGRES_PASSWORD: ${AUTH_DB_PASSWORD:-auth}
+    volumes:
+      - auth_db_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
 volumes:
   db_data:
   wp_files:
   web_db_data:
+  auth_db_data:
+  auth_private_key:
+  auth_public_key:

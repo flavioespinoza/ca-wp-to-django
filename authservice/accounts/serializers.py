@@ -1,0 +1,41 @@
+"""Login and refresh: the package's two serializers, pointed at the service's token class (decision 310.14).
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#contract
+"""
+
+from rest_framework.exceptions import AuthenticationFailed
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer, TokenRefreshSerializer
+
+from accounts.models import Account
+from accounts.tokens import ServiceRefreshToken
+
+
+class LoginSerializer(TokenObtainPairSerializer):
+    """Check a name and password with Django's own check and give a token pair.
+
+    A wrong password, an unknown name, and an inactive account all fail the
+    same check and get the same 401 (decision 310.4, rule C).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#rules
+    """
+
+    token_class = ServiceRefreshToken
+
+
+class RefreshSerializer(TokenRefreshSerializer):
+    """Take a refresh token once and give a new pair; the used token is blacklisted (decision 310.6).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ak
+    """
+
+    token_class = ServiceRefreshToken
+
+    def validate(self, attrs):
+        """Run the package's refresh; an account that no longer exists gets 401, not 500.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#contract
+        """
+        try:
+            return super().validate(attrs)
+        except Account.DoesNotExist:
+            raise AuthenticationFailed(self.error_messages["no_active_account"], "no_active_account") from None
