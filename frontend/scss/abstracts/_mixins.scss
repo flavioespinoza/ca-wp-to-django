@@ -1,0 +1,16 @@
+// Mobile-first responsive breakpoint mixin using the single wide breakpoint (decision 400.8).
+// All media queries enter through from(wide) emitting (width > 640px).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-token-interface
+
+@use "sass:map";
+@use "tokens";
+
+@mixin from($name) {
+  @if not map.has-key(tokens.$breakpoints, $name) {
+    @error "Unknown breakpoint token: #{$name}";
+  }
+  $bp: map.get(tokens.$breakpoints, $name);
+  @media (width > #{$bp}) {
+    @content;
+  }
+}

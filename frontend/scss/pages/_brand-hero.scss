@@ -1,0 +1,30 @@
+// Brand detail hero page block (.brand-hero, .brand-hero__title, .brand-hero__meta, .brand-hero__meta-value).
+// Replaces .brand-hero and nested element/heading selectors from reference/theme.css lines 194-212.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+.brand-hero {
+  background: color(surface);
+  border-bottom: border-width(thin) solid color(border);
+  padding: space(40) 0;
+}
+
+.brand-hero__title {
+  font-size: font-size(13);
+  margin: 0 0 space(12);
+  letter-spacing: tracking(tighter);
+}
+
+.brand-hero__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: space(18);
+  color: color(muted);
+  font-size: font-size(5);
+  margin-top: space(14);
+}
+
+.brand-hero__meta-value {
+  color: color(text);
+}

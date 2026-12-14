@@ -1,0 +1,7 @@
+// Minimal box-sizing reset matching reference/theme.css line 33.
+// Keeps border-box sizing uniform across all blocks and elements.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
+
+* {
+  box-sizing: border-box;
+}

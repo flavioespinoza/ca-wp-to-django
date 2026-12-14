@@ -226,3 +226,18 @@ git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
 The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
 
 What each command proves, and why the tests are the proof, is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+
+### Compile The SCSS
+
+The SCSS source tree lives in `frontend/scss/` and compiles with Docker and nothing else:
+
+```bash
+docker compose --profile frontend run --rm --build frontend npm run build:css
+```
+
+The compiled stylesheet lands on the host at `frontend/dist/main.css` (built, not committed). Run the module `400` checks (host Compose tests and containerized SCSS tests):
+
+```bash
+node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
+FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
+```
