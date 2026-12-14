@@ -1,0 +1,68 @@
+{% extends "catalog/base.html" %}
+{% load catalog_pages %}
+
+{% block content %}
+<section class="hero">
+  <div class="container">
+    <h1 class="hero__title">Honest reviews of consumer brands</h1>
+    <p class="hero__lead">Verified customer experiences across industries.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__header">
+      <h2 class="section__title section__title--flush">Featured Brands</h2>
+    </div>
+    <div class="card-grid">
+      {% for brand in featured_brands %}
+      {% with stars=brand.average_rating|star_slots %}
+      <article class="card">
+        <span class="badge">{{ brand.industry.name }}</span>
+        <h3 class="card__title">
+          <a class="card__title-link" href="/brand/{{ brand.slug }}/">{{ brand.name }}</a>
+        </h3>
+        <div class="stars" aria-label="{{ stars.label }}">
+          {% for _ in stars.full %}<span class="stars__star--full" aria-hidden="true">&#9733;</span>{% endfor %}
+          {% for _ in stars.empty %}<span class="stars__star--empty" aria-hidden="true">&#9734;</span>{% endfor %}
+          <span class="stars__value">{{ stars.value }}</span>
+        </div>
+        {% if brand.headquarters %}
+        <div class="card__meta">{{ brand.headquarters }}</div>
+        {% endif %}
+        <p class="card__excerpt">{{ brand.short_description }}</p>
+      </article>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <div class="section__header">
+      <h2 class="section__title section__title--flush">Recent Reviews</h2>
+    </div>
+    <div class="card-grid">
+      {% for review in recent_reviews %}
+      {% with stars=review.rating|star_slots %}
+      <article class="card">
+        <div class="card__meta">
+          <a href="/brand/{{ review.brand.slug }}/">{{ review.brand.name }}</a>
+        </div>
+        <h3 class="card__title">
+          <a class="card__title-link" href="/review/{{ review.slug }}/">{{ review.title }}</a>
+        </h3>
+        <div class="stars" aria-label="{{ stars.label }}">
+          {% for _ in stars.full %}<span class="stars__star--full" aria-hidden="true">&#9733;</span>{% endfor %}
+          {% for _ in stars.empty %}<span class="stars__star--empty" aria-hidden="true">&#9734;</span>{% endfor %}
+        </div>
+        <p class="card__excerpt">{{ review.body_text|excerpt_words }}</p>
+        <div class="card__meta">{{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}</div>
+      </article>
+      {% endwith %}
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endblock %}

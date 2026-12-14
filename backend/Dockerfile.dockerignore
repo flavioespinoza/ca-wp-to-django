@@ -9,3 +9,6 @@ backend/config/__pycache__/
 !backend/catalog/
 backend/catalog/__pycache__/
 backend/catalog/migrations/__pycache__/
+!frontend/package.json
+!frontend/package-lock.json
+!frontend/scss/
