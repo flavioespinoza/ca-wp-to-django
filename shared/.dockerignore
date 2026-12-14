@@ -1,0 +1,6 @@
+# Build context filter for shared/Dockerfile: no caches from local runs go into the image.
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+build
+*.egg-info

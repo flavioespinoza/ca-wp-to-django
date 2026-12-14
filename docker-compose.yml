@@ -128,6 +128,19 @@ services:
       timeout: 5s
       retries: 20
 
+  # The shared auth library's tests (module 300). Under a profile, so `docker compose up -d`
+  # never starts it. One service, a build target for each group:
+  #   SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
+  #   SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#option-b
+  shared-auth-tests:
+    profiles: ["shared-auth"]
+    build:
+      context: ./shared
+      dockerfile: Dockerfile
+      target: ${SHARED_AUTH_TARGET:-core}
+    image: service-auth-tests:${SHARED_AUTH_TARGET:-core}
+
 volumes:
   db_data:
   wp_files:
