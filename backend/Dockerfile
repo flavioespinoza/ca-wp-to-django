@@ -20,6 +20,7 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 
 COPY backend/manage.py backend/entrypoint.sh /app/
 COPY backend/config /app/config
+COPY backend/catalog /app/catalog
 RUN chmod 0755 /app/entrypoint.sh
 
 USER app

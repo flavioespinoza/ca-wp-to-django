@@ -45,8 +45,9 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
 
 ALLOWED_HOSTS = _allowed_hosts(os.environ.get("DJANGO_ALLOWED_HOSTS", ""))
 
-# No app owns a model yet; the 200 series adds them.
-INSTALLED_APPS = []
+# The catalog and the framework that serves its list (decisions 200.1 and 200.2).
+# django.contrib.auth is not installed: the main app holds no accounts (decision 200.3).
+INSTALLED_APPS = ["django_filters", "rest_framework", "catalog"]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -77,3 +78,17 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 USE_TZ = True
 TIME_ZONE = "UTC"
 APPEND_SLASH = True
+
+# Django REST Framework, with nothing left to a default (decisions 200.3 and 200.5):
+# no authentication and no user class, since django.contrib.auth is not
+# installed; JSON in and out only, since the browsable page needs static files
+# this app does not serve; no throttles.
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "UNAUTHENTICATED_USER": None,
+    "UNAUTHENTICATED_TOKEN": None,
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_THROTTLE_CLASSES": [],
+}
