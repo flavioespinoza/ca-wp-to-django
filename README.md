@@ -228,6 +228,42 @@ Each command builds the package to a wheel, installs it from that wheel, prints 
 - **Versions** -- semantic versioning, from `1.0.0`. A patch fixes without changing what a caller sees, a minor adds, a major removes or changes. Every change to the package is a new version number: pip keeps old code under a version number that did not move.
 - **How A New Version Reaches Each Service** -- raise the version in `shared/pyproject.toml`, change the exact `service-auth==` pin in the service's requirements, and rebuild that service's image, which installs that version from the wheel. A breaking change to the token is staged: one release reads both the old and the new token version, the services move to it one at a time, and a later release drops the old one.
 
+## The Auth Service
+
+`authservice/` is the second Django project: it owns accounts, passwords, roles, and the private key, and it is the only thing that issues a token. It runs in its own container, `auth` on port `8001`, with its own PostgreSQL, `auth-db`. The main app holds no account. The spec is `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`.
+
+`docker compose up -d` starts it. On its first start it makes an RSA key pair: the private key stays in a volume only `auth` mounts, and the public key is written to a second volume, `auth_public_key`, that other services may mount read-only. No key is in the repository or in the image.
+
+Make an account and get a token. `create_account` asks for the password without showing it, or reads it from standard input when piped; it never takes one on the command line, where it would sit in the shell history:
+
+```bash
+docker compose exec auth python manage.py create_account sam --role editor
+curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
+  -d '{"username": "sam", "password": "choose-a-long-password"}'
+curl -s -X POST localhost:8001/api/token/refresh/ -H 'Content-Type: application/json' \
+  -d '{"refresh": "<the refresh token>"}'
+```
+
+`create_account` prints the account's `uuid`, the only id that leaves the service. Login answers `access` and `refresh`; a wrong password, an unknown name, and an inactive account all get the same `401`.
+
+- **The Tokens** -- an access token is signed RS256 and holds exactly the nine claims of the shared library's `access_claims`, with the account's `uuid` as `sub`; it lives `300` seconds. A refresh token lives one day and works once: each refresh gives a new pair and the used token is refused from then on.
+- **A Change Takes Effect At The Next Refresh** -- a refresh reads the account again, so a changed role is in the next access token, and an account set inactive gets `401`. An access token already issued keeps its role until it expires.
+- **Operator Commands** -- `create_account`, `set_password`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`.
+- **The Emergency Lever** -- `rotate_keys` makes a new key pair; every token issued before it, access or refresh, stops verifying at once.
+- **Settings** -- `AUTH_SECRET_KEY` (a local-only placeholder in compose: replace it anywhere but a laptop), `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), `AUTH_DB_NAME`, `AUTH_DB_USER`, `AUTH_DB_PASSWORD`, `AUTH_TOKEN_ISSUER` (default `auth-service`), and `AUTH_TOKEN_AUDIENCE` (default `brands-api`).
+- **The Shared Library** -- `authservice/requirements.txt` pins `service-auth` to one exact version, and the image installs it from the wheel built out of `shared/`; a pin the wheel is not fails the build.
+- **Not Built** -- no limit on login attempts, no registration, no password reset, and no admin site.
+
+Its acceptance tests run from the host against the running stack, with the verifier inside the shared library's own image:
+
+```bash
+cd authservice
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+cd ..
+authservice/.venv/bin/pytest authservice/tests/acceptance
+```
+
 ## Run The Proofs Yourself
 
 Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.

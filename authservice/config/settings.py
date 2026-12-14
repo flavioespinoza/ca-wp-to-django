@@ -1,0 +1,133 @@
+"""Settings for the auth service, read from the environment (decision 310.12).
+
+The service refuses to start without a secret key and refuses `*` as an
+allowed host. Debug is off unless `AUTH_DEBUG` is exactly `1`. Tokens are
+issued with `djangorestframework-simplejwt`, set to the spec: RS256 with the
+service's own key pair, rotation on, the used refresh token blacklisted, the
+subject taken from the account's `uuid` (decision 310.14).
+
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+"""
+
+import os
+from datetime import timedelta
+
+from django.core.exceptions import ImproperlyConfigured
+
+
+def _required(name):
+    """Return an environment variable, refusing to start when it is missing or empty.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    value = os.environ.get(name, "")
+    if not value:
+        raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+def _allowed_hosts(raw):
+    """Split a comma-separated host list, refusing an empty list and the `*` wildcard.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    hosts = [host.strip() for host in raw.split(",") if host.strip()]
+    if not hosts:
+        raise ImproperlyConfigured("AUTH_ALLOWED_HOSTS must name at least one host")
+    if "*" in hosts:
+        raise ImproperlyConfigured("AUTH_ALLOWED_HOSTS must not be *")
+    return hosts
+
+
+SECRET_KEY = _required("AUTH_SECRET_KEY")
+
+DEBUG = os.environ.get("AUTH_DEBUG", "") == "1"
+
+ALLOWED_HOSTS = _allowed_hosts(os.environ.get("AUTH_ALLOWED_HOSTS", ""))
+
+# The account and the token package. django.contrib.auth gives the password
+# hashers and the login check (rule E); the blacklist app holds used refresh
+# tokens (decision 310.6). The admin site is not installed (Non-Goal F).
+INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
+    "rest_framework",
+    "rest_framework_simplejwt.token_blacklist",
+    "accounts",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "django.middleware.common.CommonMiddleware",
+]
+
+ROOT_URLCONF = "config.urls"
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+DATABASES = {
+    "default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "HOST": _required("AUTH_DB_HOST"),
+        "PORT": os.environ.get("AUTH_DB_PORT", "5432"),
+        "NAME": _required("AUTH_DB_NAME"),
+        "USER": _required("AUTH_DB_USER"),
+        "PASSWORD": _required("AUTH_DB_PASSWORD"),
+        # A database that does not answer must fail fast, so /healthz/ can say 503.
+        "OPTIONS": {"connect_timeout": 3},
+    }
+}
+
+AUTH_USER_MODEL = "accounts.Account"
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+USE_TZ = True
+TIME_ZONE = "UTC"
+# Only the three routes answer; any other path, with or without a slash, is 404 (Contract E).
+APPEND_SLASH = False
+
+AUTH_TOKEN_ISSUER = _required("AUTH_TOKEN_ISSUER")
+AUTH_TOKEN_AUDIENCE = _required("AUTH_TOKEN_AUDIENCE")
+
+# Django REST Framework, with nothing left to a default: no authentication on
+# the two token endpoints, JSON in and out only, no throttles (Non-Goal D).
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [],
+    "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
+    "UNAUTHENTICATED_USER": None,
+    "UNAUTHENTICATED_TOKEN": None,
+    "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
+    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_THROTTLE_CLASSES": [],
+}
+
+# The token package, set to decision 310.14 (findings AJ, AK, AM). The keys are
+# not settings: accounts.tokens reads the key files on every use, so a
+# rotate_keys takes effect at once (decision 310.9). SIGNING_KEY is None so the
+# package's default, the project's secret key, is never a signing key.
+SIMPLE_JWT = {
+    "ALGORITHM": "RS256",
+    "SIGNING_KEY": None,
+    "VERIFYING_KEY": "",
+    "ISSUER": AUTH_TOKEN_ISSUER,
+    "AUDIENCE": AUTH_TOKEN_AUDIENCE,
+    "LEEWAY": 0,
+    "ACCESS_TOKEN_LIFETIME": timedelta(seconds=300),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+    "ROTATE_REFRESH_TOKENS": True,
+    "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": False,
+    "USER_ID_FIELD": "uuid",
+    "USER_ID_CLAIM": "sub",
+    "TOKEN_TYPE_CLAIM": "token_type",
+    "JTI_CLAIM": "jti",
+    "AUTH_TOKEN_CLASSES": ("accounts.tokens.ServiceAccessToken",),
+}
