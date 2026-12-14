@@ -733,17 +733,27 @@ EOF
   cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
 # SPEC: Module -- 220 Test
 
+Each imported row stores `extra_code`; one new migration adds that field to the four models.
+
+## Acceptance Criteria
+
+- **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
+EOF
+  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_fail=$?
+  cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
+# SPEC: Module -- 220 Test
+
 Each imported row stores `extra_code`; one new migration adds that field to the four models. The field is text, and it is empty on a row that did not come from the import.
 
 ## Acceptance Criteria
 
 - **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
 EOF
-  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc=$?
-  if [ "$rc" -eq 0 ]; then
+  out2=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_pass=$?
+  if [ "$rc_fail" -ne 0 ] && echo "$out" | grep -q "extra_code" && [ "$rc_pass" -eq 0 ]; then
     ok "I81-AC2_spec_adds_field_empty_passes"
   else
-    bad "I81-AC2_spec_adds_field_empty_passes" "expected rc=0 when field may be empty, got rc=$rc ($out)"
+    bad "I81-AC2_spec_adds_field_empty_passes" "expected rc_fail!=0 (got $rc_fail) and rc_pass=0 (got $rc_pass): $out / $out2"
   fi
 
   cat > "$S11/docs/specs/SPEC__ca-wp-to-django--module--220-test.md" <<'EOF'
@@ -755,15 +765,16 @@ Each imported row stores `extra_code`; one new migration adds that field to the 
 
 - **`I81-AC99`**: Given x, When y, Then z. Planted fault: fails. Prior proof: none.
 EOF
+  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_fail=$?
   cat > "$S11/backend/tests/acceptance/test_i26_module_200.py" <<'EOF'
 def test_i26_ac1_brand_row():
     Brand.objects.create(name="Acme", slug="acme", extra_code="x")
 EOF
-  out=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc=$?
-  if [ "$rc" -eq 0 ]; then
+  out2=$(python3 "$SPEC_GATE" --root "$S11" --spec docs/specs/SPEC__ca-wp-to-django--module--220-test.md 2>&1); rc_pass=$?
+  if [ "$rc_fail" -ne 0 ] && echo "$out" | grep -q "extra_code" && [ "$rc_pass" -eq 0 ]; then
     ok "I81-AC3_spec_adds_field_named_in_sealed_tests_passes"
   else
-    bad "I81-AC3_spec_adds_field_named_in_sealed_tests_passes" "expected rc=0 when sealed test names extra_code, got rc=$rc ($out)"
+    bad "I81-AC3_spec_adds_field_named_in_sealed_tests_passes" "expected rc_fail!=0 (got $rc_fail) and rc_pass=0 (got $rc_pass): $out / $out2"
   fi
 fi
 
