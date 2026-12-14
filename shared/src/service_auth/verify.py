@@ -100,7 +100,8 @@ def verify_access_token(token, *, public_key, issuer, audience):
         raise InvalidToken("unsupported_version")
     if not _is_uuid(payload["sub"]):
         raise InvalidToken("bad_subject")
-    if payload["role"] not in ROLES:
+    # A role that is not text, such as a list, would crash the set lookup (review of #35).
+    if not isinstance(payload["role"], str) or payload["role"] not in ROLES:
         raise InvalidToken("unknown_role")
     return Claims(
         subject=payload["sub"],
