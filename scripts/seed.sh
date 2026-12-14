@@ -29,7 +29,7 @@ echo "==> Setting permalink structure..."
 $WP rewrite structure '/%postname%/' --hard
 
 echo "==> Installing & activating plugins..."
-$WP plugin install advanced-custom-fields wordpress-seo --activate
+$WP plugin activate advanced-custom-fields wordpress-seo
 
 echo "==> Activating consumer-reviews theme..."
 $WP theme activate consumer-reviews
