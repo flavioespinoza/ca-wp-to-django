@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-310--2026-12-14.md`
 
-v1.0.0 | Mon Dec 14 2026 - 08:10 AM (MST)
+v1.1.0 | Mon Dec 14 2026 - 09:11 AM (MST)
 
 Issue #34, branch `issue-34-module-310-build`, from `main` at `60c56bc`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md` (v3). Red commit (seal baseline) `8de50ab`; green commit `d83e4e4`. Every run below was on an Intel iMac (`x86_64`), in a separate clone, with the stack under its own compose project name, `COMPOSE_PROJECT_NAME=ca-wp-to-django-310`, so no other stack's containers or volumes were touched.
 
@@ -80,3 +80,14 @@ Prior proofs are the audit probes named in each criterion's Prior proof field, w
 - **`Z`**: `A Fresh Clone` -- `I34-AC1` waits for `/healthz/` on a stack that is already up; it does not clone the repository or time the first image build. The first build on this iMac took about ten minutes, nearly all of it downloading wheels.
 - **`AA`**: `An arm64 Machine` -- every image here was built on `x86_64`. Module 300's were built on `aarch64`; this module's image on `aarch64` is not shown.
 - **`AB`**: `A Login Timed Against A Missing Name` -- the same answer for a wrong password and an unknown name is shown; that the two take the same time is not measured.
+
+## After Merging Main
+
+Module 220 (pull request #83) merged into `main` at `76304f4`. That merge was taken into this branch with `git merge` (no rebase; the branch was already pushed): merge commit `525b621`, parents `17af004` and `76304f4`. Git merged both files cleanly. Against `origin/main`, `README.md` and `docker-compose.yml` only gain this module's blocks: module 220's `WP_` block on `web` and its README lines are kept, and no line of either side is removed. Every run below is on `525b621`, on this build's stack (`COMPOSE_PROJECT_NAME=ca-wp-to-django-310`), after `docker compose up -d --build`.
+
+- **`AC`**: `Module 220's Migration` -- `web` rebuilt, and its log shows `Applying catalog.0002_source_hash... OK`; `manage.py showmigrations catalog` lists `[X] 0001_initial` and `[X] 0002_source_hash`.
+- **`AD`**: `This Module` -- `authservice/.venv/bin/pytest authservice/tests/acceptance/test_i34_module_310.py -q`: `18 passed in 70.36s (0:01:10)`. `git diff 8de50ab -- authservice/tests` prints nothing.
+- **`AE`**: `Earlier Modules` -- `cd backend && .venv/bin/pytest tests/acceptance -q` (modules 100, 200, 210, and 220): `72 passed in 198.94s (0:03:18)`. Module 300: `core` `18 passed, 1 deselected in 1.39s`, `drf` `6 passed in 0.31s`, `I35-AC21` `1 passed in 23.08s`. Module 400: host `pass 2, fail 0`, container `pass 11, fail 0`. `git diff origin/main -- backend/tests shared/tests frontend/tests` prints nothing.
+- **`AF`**: `The Gates` -- `check-evidence.py` (same arguments as item `x1`): `evidence ok: 18/18 criteria verified`. `test-budget.py --count 18 --seconds 70.36`: `budget ok: 18/27 tests, 70.36s/270.00s`. `check-docstrings.py`: `docstrings ok: 90 files checked`. From `authservice/`: `ruff check .` `All checks passed!`, `ruff format --check .` `24 files already formatted`.
+- **`AG`**: `The Mutation Gate` -- `main` now carries `scripts/trust-gates/mutation-gate.py` (issue #90). Neither the build timeline nor spec 310 names it for this build, and it was not run here.
+
