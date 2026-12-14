@@ -264,6 +264,27 @@ cd ..
 authservice/.venv/bin/pytest authservice/tests/acceptance
 ```
 
+## The Protected Write Endpoint
+
+`PATCH /api/brands/<slug>/` changes one brand's short description, and only an editor may call it. The main app checks the token itself, with the shared library and the auth service's public key, which it reads from the `auth_public_key` volume, mounted read-only. It never calls the auth service, so an editor who holds a token can still write while the auth service is down, and the main app can never issue a token. The spec is `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`.
+
+Get an editor's token from the auth service (see The Auth Service above for making the account), then call the endpoint:
+
+```bash
+ACCESS=$(curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
+  -d '{"username": "sam", "password": "choose-a-long-password"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access"])')
+curl -s -X PATCH localhost:8000/api/brands/acme-insurance/ -H "Authorization: Bearer $ACCESS" \
+  -H 'Content-Type: application/json' -d '{"short_description": "A new short description."}'
+```
+
+- **The Answers** -- no token or a bad one, a refresh token included, is `401` with `WWW-Authenticate: Bearer` and one fixed body; a reader is `403`; an editor is `200` with the brand's row, as the list shows it. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
+- **What A Body May Hold** -- exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. Anything else is `400`, naming the key at fault, and nothing is written.
+- **The Address** -- the slug is matched in lower case, and the address works with or without its final slash; a write is never redirected.
+- **Public Stays Public** -- `GET /api/brands/` and the pages check no token, so a broken `Authorization` header on them changes nothing.
+- **A Key Rotation** -- after `rotate_keys` in the auth service, the next request here uses the new public key, with no restart; earlier tokens are refused.
+- **A Role Taken Away** -- a token issued before the change still says `editor` for the at most five minutes it has left. This is the price of checking locally.
+- **If The Key File Is Missing** -- the endpoint answers `503`; the public endpoints go on answering.
+
 ## Run The Proofs Yourself
 
 Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.

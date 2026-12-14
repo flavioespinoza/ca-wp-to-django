@@ -119,6 +119,15 @@ services:
       WP_DB_USER: ${WORDPRESS_DB_USER:-wp}
       WP_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:-wp}
       WP_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
+      # The protected write endpoint (module 330): the auth service's public key, read from
+      # the shared key volume mounted read-only below, and the auth service's own issuer and
+      # audience. web does not depend on auth: it starts, and answers, without it.
+      # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
+      AUTH_PUBLIC_KEY_FILE: /keys/public/public.pem
+      AUTH_TOKEN_ISSUER: ${AUTH_TOKEN_ISSUER:-auth-service}
+      AUTH_TOKEN_AUDIENCE: ${AUTH_TOKEN_AUDIENCE:-brands-api}
+    volumes:
+      - auth_public_key:/keys/public:ro
 
   # The main app's own PostgreSQL 18. Its volume sits at /var/lib/postgresql,
   # where PostgreSQL 18 keeps its data.

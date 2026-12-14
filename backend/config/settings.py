@@ -110,3 +110,36 @@ WP_SOURCE = {
     "PASSWORD": os.environ.get("WP_DB_PASSWORD", ""),
     "TABLE_PREFIX": os.environ.get("WP_TABLE_PREFIX", "wp_"),
 }
+
+
+def _public_key():
+    """Return the auth service's public key, read again whenever its file changes (decision 330.6).
+
+    The shared library's adapter calls this for every token it checks.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
+    """
+    from catalog.public_key import current_public_key
+
+    return current_public_key()
+
+
+# The protected write endpoint (module 330). The main app checks a token itself,
+# with the shared library and the auth service's public key, read from the file
+# the auth service writes to the shared key volume, which web mounts read-only.
+# The issuer and the audience are the auth service's own settings and defaults.
+AUTH_PUBLIC_KEY_FILE = os.environ.get("AUTH_PUBLIC_KEY_FILE", "/keys/public/public.pem")
+SERVICE_AUTH = {
+    "PUBLIC_KEY": _public_key,
+    "ISSUER": _required("AUTH_TOKEN_ISSUER"),
+    "AUDIENCE": _required("AUTH_TOKEN_AUDIENCE"),
+}
+
+# One line for each accepted edit (decision 330.15). Every other logger keeps
+# Django's defaults.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"catalog.write": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
