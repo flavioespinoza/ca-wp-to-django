@@ -188,3 +188,41 @@ curl -s 'http://localhost:8000/api/brands/?industry=insurance&ordering=-review_c
 | `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400` with the key `ordering` |
 
 Each row holds `name`, `slug`, `industry` (`name` and `slug`), `average_rating`, `review_count`, and `short_description`. The average is computed from the reviews when the list is read, rounded to one decimal, and is `null` for a brand with no reviews, which sorts last. Ties sort by id. Other parameter names are ignored. The endpoint answers `GET`, `HEAD`, and `OPTIONS`; any other method gets `405`.
+
+## Run The Proofs Yourself
+
+Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.
+
+Start the stack:
+
+```bash
+git clone https://github.com/flavioespinoza/ca-wp-to-django.git
+cd ca-wp-to-django
+cp .env.example .env
+make up
+```
+
+Run every acceptance test, one per criterion, against the running stack:
+
+```bash
+cd backend
+python3.13 -m venv .venv
+.venv/bin/pip install -r requirements-dev.txt
+.venv/bin/pytest tests/acceptance
+cd ..
+```
+
+Run the gates for one module, module 200 here (its red commit is `71525e4`):
+
+```bash
+python3 scripts/trust-gates/check-evidence.py \
+  --spec docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md \
+  --evidence docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md \
+  --repo . --red-commit 71525e4 --test-dir backend/tests/acceptance/test_i26_module_200.py
+python3 scripts/trust-gates/check-docstrings.py
+git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
+```
+
+The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
+
+What each command proves, and why the tests are the proof, is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
