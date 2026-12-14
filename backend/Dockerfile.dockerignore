@@ -12,3 +12,7 @@ backend/catalog/migrations/__pycache__/
 !frontend/package.json
 !frontend/package-lock.json
 !frontend/scss/
+# The shared library's source, for the wheel stage (decision 330.12).
+!shared/pyproject.toml
+!shared/src/
+shared/src/**/__pycache__/
