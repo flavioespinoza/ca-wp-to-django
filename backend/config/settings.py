@@ -48,15 +48,36 @@ ALLOWED_HOSTS = _allowed_hosts(os.environ.get("DJANGO_ALLOWED_HOSTS", ""))
 # The catalog and the framework that serves its list (decisions 200.1 and 200.2).
 # django.contrib.auth is not installed: the main app holds no accounts (decision 200.3).
 # sites and redirects record an old address when the import renames a slug (decision 220.15).
-INSTALLED_APPS = ["django.contrib.sites", "django.contrib.redirects", "django_filters", "rest_framework", "catalog"]
+INSTALLED_APPS = [
+    "django.contrib.sites",
+    "django.contrib.redirects",
+    "django.contrib.staticfiles",
+    "django_filters",
+    "rest_framework",
+    "catalog",
+]
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Answers an old address with 301 when nothing else matched it (decision 220.15).
     "django.contrib.redirects.middleware.RedirectFallbackMiddleware",
+]
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+            ],
+        },
+    }
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -95,6 +116,19 @@ REST_FRAMEWORK = {
     "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
     "DEFAULT_THROTTLE_CLASSES": [],
 }
+
+# Static files served by WhiteNoise with content-hashed filenames (decision 410.13).
+STATIC_URL = "/static/"
+STATIC_ROOT = "/app/staticfiles"
+STATICFILES_DIRS = ["/app/static"] if os.path.isdir("/app/static") else []
+STORAGES = {
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}
+
+# Site title shown in the header and fallback <title> (decision 410.17).
+SITE_NAME = os.environ.get("SITE_NAME", "Brand Reviews Challenge")
 
 # The redirects app keeps its old addresses under one site (decision 220.15).
 SITE_ID = 1

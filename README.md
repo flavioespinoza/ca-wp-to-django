@@ -338,3 +338,11 @@ The compiled stylesheet lands on the host at `frontend/dist/main.css` (built, no
 node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
 ```
+
+### Server-Rendered Pages
+
+Django renders three server-rendered pages at `/`, `/brand/<slug>/`, and `/review/<slug>/` using the compiled stylesheet served by WhiteNoise (`backend/Dockerfile` compiles `frontend/scss/` in a build stage and runs `collectstatic` during the image build). Stored HTML bodies are cleaned through `nh3` (`backend/catalog/clean_html.py`) before display, and uppercase slugs redirect `301` to lowercase. Run the module `410` acceptance tests against the running stack:
+
+```bash
+backend/.venv/bin/pytest backend/tests/acceptance/test_i30_module_410.py
+```
