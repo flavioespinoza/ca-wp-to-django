@@ -696,7 +696,9 @@ def test_i32_ac19_the_image_holds_the_pinned_library_and_a_wrong_pin_fails_the_b
     installed = [line for line in listed.stdout.splitlines() if line.lower().startswith("service-auth==")]
     assert installed == [f"service-auth=={pinned}"], f"installed: {installed}, pinned: {pinned}"
 
-    tracked = run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "backend", "shared"])
+    tracked = run(
+        ["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "backend", "shared", "frontend"]
+    )
     assert tracked.returncode == 0, explain(tracked)
     for name in tracked.stdout.split("\0"):
         if not name or not (REPO_ROOT / name).is_file():
