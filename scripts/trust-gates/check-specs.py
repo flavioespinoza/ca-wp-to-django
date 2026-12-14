@@ -256,6 +256,69 @@ def check_cross_spec(rel, text, root):
     return errors
 
 
+def check_added_model_fields(rel, text, root):
+    """Flag specs adding a model field without default/empty unless earlier sealed tests name it.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/issues/81
+    """
+    errors = []
+    m_mod = re.search(r"--module--(\d+)-", rel)
+    if not m_mod:
+        return errors
+    cur_mod = int(m_mod.group(1))
+    acc_dir = os.path.join(root, "backend", "tests", "acceptance")
+    if not os.path.isdir(acc_dir):
+        return errors
+
+    earlier_tests = []
+    for name in sorted(os.listdir(acc_dir)):
+        if name.startswith("test_") and name.endswith(".py"):
+            tm = re.search(r"module_(\d+)", name)
+            if tm and int(tm.group(1)) >= cur_mod:
+                continue
+            full = os.path.join(acc_dir, name)
+            earlier_tests.append((
+                os.path.relpath(full, root).replace(os.sep, "/"),
+                open(full, "r", encoding="utf-8", errors="replace").read(),
+            ))
+    if not earlier_tests:
+        return errors
+
+    design_only = strip_changelog_and_faults(text).split("## Acceptance Criteria", 1)[0]
+    add_pat = re.compile(
+        r"\badds?\s+(?:(?:that|a|an|the|new)\s+)?(?:`([a-z_][a-z0-9_]*)`\s+)?field\b[^.\n]*\bto\b[^.\n]*\bmodels?\b",
+        re.I,
+    )
+    safe_pat = re.compile(
+        r"\b(?:may\s+be\s+empty|is\s+empty|can\s+be\s+empty|empty\s+on|nullable|null\s*=\s*True|blank\s*=\s*True|optional|has\s+a\s+default|default\s*=|with\s+a\s+default)\b",
+        re.I,
+    )
+    for line in design_only.splitlines():
+        m_add = add_pat.search(line)
+        if not m_add:
+            continue
+        field = m_add.group(1)
+        if not field:
+            # Look for the nearest backticked snake_case identifier before "adds ... field" on the same line
+            prefix = line[:m_add.start()]
+            ids = re.findall(r"`([a-z][a-z0-9_]+)`", prefix)
+            if ids:
+                field = ids[-1]
+        if not field:
+            continue
+        if safe_pat.search(line):
+            continue
+        # Also allow if a Files line for models.py mentions the field as empty/default
+        if any(field in fl and safe_pat.search(fl) for fl in design_only.splitlines()):
+            continue
+        missing = [trel for trel, tbody in earlier_tests if not re.search(rf"\b{re.escape(field)}\b", tbody)]
+        if missing:
+            errors.append(
+                f"{rel}: adds field '{field}' to existing model without empty/default allowance, and earlier sealed test {missing[0]} does not name it"
+            )
+    return errors
+
+
 def check_one(root, rel, audit_text, cache, run_cross=True):
     full = os.path.join(root, rel)
     text = open(full, "r", encoding="utf-8", errors="replace").read()
@@ -265,6 +328,7 @@ def check_one(root, rel, audit_text, cache, run_cross=True):
     errors.extend(check_links_and_text(rel, lines, root, cache))
     if run_cross and rel.startswith("docs/specs/"):
         errors.extend(check_cross_spec(rel, text, root))
+        errors.extend(check_added_model_fields(rel, text, root))
     return errors
 
 

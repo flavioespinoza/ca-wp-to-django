@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--build-timeline.md`
 
-v1.0.0 | Sun Dec 13 2026 - 03:16 PM (MST)
+v1.1.0 | Mon Dec 14 2026 - 12:48 AM (MST)
 
 This page is step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline that exists before any more code is written. It gives the order of the eleven builds still to come, what each one needs built before it, and what every build must pass. It holds no dates and no estimates of how long a build takes: order and dependencies only.
 
@@ -24,6 +24,7 @@ Three things are still open, and each comes before module `200` is started.
 
 Every module build goes through the same steps, in this order. The first six come from the build rules of [module spec 100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#rules-for-the-build), which every later spec carries forward, and from [the spec method page](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md). The gates are the scripts in [`scripts/trust-gates/`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/test-trust-gates.sh).
 
+- **`0`**: `Canary Migration Check` -- before writing any test, apply only the module's new migration and run every earlier sealed suite; if one breaks, stop and report (issue [#81](https://github.com/flavioespinoza/ca-wp-to-django/issues/81)).
 - **`A`**: `Its Own Issue, Branch, And Pull Request` -- the module's issue is in the table below. Work lands on a branch named for it and reaches `main` only through a pull request the lead approves.
 - **`B`**: `Prior Proofs First` -- the audit probes named in the criteria's `Prior proof` fields are asked for before a test is written, and ported where they can be used.
 - **`C`**: `Tests First, Red` -- one test for every criterion, named for its ID, written before the code and committed while failing. Each failure is a failed assertion, not a test that could not run.
@@ -31,7 +32,7 @@ Every module build goes through the same steps, in this order. The first six com
 - **`E`**: `Every Fault Planted` -- each criterion's planted fault is applied, its test is seen to fail, and the fault is removed.
 - **`F`**: `The Evidence File` -- in `docs/evidence/`: one row for each criterion (failed before, passes now, caught its fault), a Not Proven list, and any Option B that was taken, with what failed ([D25](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400)).
 - **`G`**: `Earlier Modules Stay Green` -- every sealed test of every module built before it still passes, unchanged.
-- **`H`**: `The Evidence Gate` -- [`check-evidence.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/check-evidence.py), given the spec, the evidence file, the red commit, and the test folder: every criterion has a full row or a Not Proven line, and no test file changed after the red commit.
+- **`H`**: `The Evidence Gate` -- [`check-evidence.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/check-evidence.py), given the spec, the evidence file, the red commit, and the module's own test file (`--test-dir` pointing to that file): every criterion has a full row or a Not Proven line, and no test file changed after the red commit.
 - **`J`**: `The Test Budget` -- [`test-budget.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/test-budget.py), given the spec: the number of tests and the time of one green run are both at or under the two numbers in the spec's `Budget` section ([D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget)).
 - **`K`**: `The Docstring Gate` -- [`check-docstrings.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/check-docstrings.py): every Python module, class, and function under `backend/`, `authservice/`, and `shared/` has a doc comment with a `See:` link to a heading that exists in this repository ([spec 000, row `0.6`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build)).
 - **`M`**: `The Code Checks` -- `ruff check .` and `ruff format --check .` both pass ([D18](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests)). The front-end modules add their own: the checks of [D24](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d24-front-end-checks-run-on-nodes-test-runner-and-postcss) for the stylesheet, and the type check and the headless browser of [D31](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d31-the-brand-list-is-checked-in-a-headless-browser) for the component.
