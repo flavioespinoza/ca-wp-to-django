@@ -2,9 +2,9 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md`
 
-v1 | Mon Dec 14 2026 - 10:22 AM (MST)
+v2 | Mon Dec 14 2026 - 11:34 AM (MST)
 
-Issue #33, branch `issue-33-module-320-build`, from `main` at `4b5db49`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md` (v3). Red commit (seal baseline) `3da7f10`; green commit `df99a6e`. Every run below was on an Intel iMac (`x86_64`), in a separate clone, with the stack under its own compose project name, `COMPOSE_PROJECT_NAME=ca-wp-to-django-320`, so no other stack's containers or volumes were touched. The `db` container ran MariaDB 11.8.10.
+Issue #33, branch `issue-33-module-320-build`, from `main` at `4b5db49`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md` (v3). Red commit (seal baseline) `3da7f10`; green commit `df99a6e`; merge of `main` `2e0d5aa`. Every run below was on an Intel iMac (`x86_64`), in a separate clone, with the stack under its own compose project name, `COMPOSE_PROJECT_NAME=ca-wp-to-django-320`, so no other stack's containers or volumes were touched. The `db` container ran MariaDB 11.8.10.
 
 ## Commands
 
@@ -73,6 +73,15 @@ Prior proofs are the audit probes named in each criterion's Prior proof field, w
   - **`w2`**: `Budget` -- `python3 scripts/trust-gates/test-budget.py --spec docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md --count 15 --seconds 89.90` printed `budget ok: 15/23 tests, 89.90s/360.00s`.
   - **`w3`**: `Docstrings` -- `python3 scripts/trust-gates/check-docstrings.py` printed `docstrings ok: 93 files checked`.
   - **`w4`**: `Ruff` -- from `authservice/`, where `authservice/pyproject.toml` holds the settings: `ruff check .` `All checks passed!`, `ruff format --check .` `27 files already formatted`.
+
+## After Merging Main
+
+Module 410 (pull request #97) and a README change (pull request #96) merged into `main` at `ee426dc` after this build's evidence was written. That was taken into this branch with `git merge` (no rebase; the branch was already pushed): merge commit `2e0d5aa`, parents `76a46b5` and `ee426dc`. Git merged every file cleanly, `README.md` included. Against `origin/main`, the branch only adds this module's eight files and its blocks in `README.md` and `docker-compose.yml`; no line of `main` is removed. Every run below is on `2e0d5aa`, on this build's stack, after `docker compose up -d --build`.
+
+- **`AA`**: `One Build Retried` -- the first `docker compose up -d --build` on the merge failed in the `web` image: `pip install` printed `No matching distribution found for psycopg-binary==3.3.10 (from versions: none)` after ten-second stalls between downloads, while PyPI answered `200` for the package and lists `psycopg_binary-3.3.10-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl`. The one retry built every image and started every service, both `/healthz/` `200`.
+- **`AB`**: `This Module` -- `authservice/.venv/bin/pytest authservice/tests/acceptance/test_i33_module_320.py -q`: `15 passed in 76.38s`. `git diff 3da7f10 -- authservice/tests` prints nothing.
+- **`AC`**: `Earlier Modules` -- module 310: `18 passed in 67.87s`. `cd backend && .venv/bin/pytest tests/acceptance -q` (modules 100, 200, 210, 220, and 410): `98 passed in 253.71s`. Module 300: `core` `18 passed, 1 deselected in 1.43s`, `drf` `6 passed in 0.31s`, `I35-AC21` `1 passed in 21.04s`. Module 400: host `pass 2, fail 0`, container `pass 11, fail 0`. `git diff origin/main -- backend/tests shared/tests frontend/tests authservice/tests/acceptance/test_i34_module_310.py` prints nothing. `SHOW DATABASES LIKE 'scratch%'` printed nothing.
+- **`AD`**: `The Gates` -- `check-evidence.py` (same arguments as item `w1`): `evidence ok: 15/15 criteria verified`. `test-budget.py --count 15 --seconds 76.38`: `budget ok: 15/23 tests, 76.38s/360.00s`. `check-docstrings.py`: `docstrings ok: 98 files checked`. From `authservice/`: `ruff check .` `All checks passed!`, `ruff format --check .` `27 files already formatted`.
 
 ## Not Proven
 
