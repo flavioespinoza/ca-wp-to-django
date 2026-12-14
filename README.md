@@ -275,6 +275,7 @@ git clone https://github.com/flavioespinoza/ca-wp-to-django.git
 cd ca-wp-to-django
 cp .env.example .env
 make up
+docker compose up -d --wait web web-db
 ```
 
 Run every acceptance test, one per criterion, against the running stack:
