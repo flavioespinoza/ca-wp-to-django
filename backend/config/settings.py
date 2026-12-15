@@ -39,6 +39,46 @@ def _allowed_hosts(raw):
     return hosts
 
 
+def _env_bool(name):
+    """Return a boolean environment variable (`0` or unset is False, `1` is True); refuse any other value.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if raw in ("", "0"):
+        return False
+    if raw == "1":
+        return True
+    raise ImproperlyConfigured(f"{name} must be 0 or 1")
+
+
+def _env_non_negative_int(name):
+    """Return a non-negative integer environment variable (unset is `0`); refuse non-integers or negatives.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return 0
+    if not raw.isdigit():
+        raise ImproperlyConfigured(f"{name} must be a non-negative integer")
+    return int(raw)
+
+
+def _env_proxy_ssl_header(name):
+    """Return a `(header, value)` tuple from `HEADER,value` (unset is None); refuse malformed values.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    parts = [part.strip() for part in raw.split(",")]
+    if len(parts) != 2 or not parts[0].startswith("HTTP_") or not parts[1]:
+        raise ImproperlyConfigured(f"{name} must be HEADER,value (for example HTTP_X_FORWARDED_PROTO,https)")
+    return (parts[0], parts[1])
+
+
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
@@ -177,3 +217,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"catalog.write": {"handlers": ["console"], "level": "INFO", "propagate": False}},
 }
+
+# Opt-in HTTPS and deploy security settings (spec 010): default to off for local HTTP,
+# turned on in production behind TLS. /healthz/ is exempt from HTTPS redirects so container
+# health checks over plain HTTP continue to answer 200.
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT")
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
+SECURE_HSTS_SECONDS = _env_non_negative_int("DJANGO_SECURE_HSTS_SECONDS")
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS")
+SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD")
+SECURE_PROXY_SSL_HEADER = _env_proxy_ssl_header("DJANGO_SECURE_PROXY_SSL_HEADER")
+CSRF_COOKIE_SECURE = _env_bool("DJANGO_CSRF_COOKIE_SECURE")
