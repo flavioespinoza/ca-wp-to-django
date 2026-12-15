@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md`
 
-v2 | Tue Dec 15 2026 - 09:50 AM (MST)
+v3 | Tue Dec 15 2026 - 11:15 AM (MST)
 
 **Status:** Draft
 **Type:** Module Spec
@@ -23,7 +23,7 @@ At commit `6b19ecf`, all four catalog models require a non-null `wp_term_id`, `w
 ## Goals
 
 - **`A`**: Allow creating multiple `Industry`, `Reviewer`, `Brand`, and `Review` rows in Django with `wp_*_id=None`, while enforcing uniqueness on every non-null WordPress ID.
-- **`B`**: Automatically derive `body_text` from `body_html` on save when `body_text` is empty or when `body_html` changes without an explicit `body_text` change, and derive `Brand.short_description` from `body_text` only when `short_description` is empty.
+- **`B`**: Automatically derive `body_text` from `body_html` on save when `body_text` is empty or when `body_html` changes without an explicit `body_text` change (including after deferred loads, `refresh_from_db()`, or partial `update_fields` saves), and derive `Brand.short_description` from `body_text` only when `short_description` is empty.
 - **`C`**: Protect Django-native rows (`wp_*_id IS NULL`) from `import_wordpress` `missing` counts and `--prune` deletions, and reject incoming WordPress rows that collide on `slug` with a plain-language message while skipping their reviews.
 
 ## Non-Goals
@@ -37,7 +37,7 @@ At commit `6b19ecf`, all four catalog models require a non-null `wp_term_id`, `w
 | Decision | Value |
 |----------|-------|
 | **230.1 -- Nullable Unique WordPress IDs** | `Industry.wp_term_id`, `Reviewer.wp_user_id`, `Brand.wp_post_id`, and `Review.wp_post_id` are `IntegerField(unique=True, null=True, blank=True)`. Multiple `NULL` rows are allowed; non-null IDs remain unique ([models spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models)). |
-| **230.2 -- Derived Text on Save** | `Brand` and `Review` remember `body_html` and `body_text` on load; `save()` derives `body_text` via `plain_text(body_html)` when `body_text` is empty or when `body_html` changed and `body_text` did not. Explicit `body_text` values still win. `Brand.short_description` (first 22 words via `cut_words`) is filled only when empty ([top review spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions)). |
+| **230.2 -- Derived Text on Save via Stored Comparison** | One shared rule for `Brand` and `Review` compares against the stored `body_html` and `body_text` at save time (rather than caching values on load) when `body_html` is being written. `body_text` is derived via `plain_text(body_html)` when empty or when `body_html` changed and `body_text` did not; explicit `body_text` values still win. Saving a row loaded with `only("name")` without editing `body_html` does not read or alter deferred fields. `Brand.short_description` (first 22 words via `cut_words`) is filled only when empty ([top review spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions)). |
 | **230.3 -- Scope Missing and Prune** | `import_wordpress` excludes `wp_*_id IS NULL` rows before counting `missing` or deleting under `--prune`, so native Django content is never touched ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import)). |
 | **230.4 -- Native Slug Collision** | When an incoming WordPress row collides on `slug` with a Django-native row, the WordPress row is `rejected` with a plain message naming the slug and model, its reviews are `skipped`, the native row and its reviews stay untouched, and the command exits `1` ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints)). |
 
@@ -54,10 +54,14 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 ### Derived Plain Text and Short Description
 
 1. When a `Brand` or `Review` is saved with an empty `body_text` and non-empty `body_html`, `body_text` MUST be populated using `plain_text(body_html)`.
-2. When an existing `Brand` or `Review` is loaded from the database, `body_html` is modified, `body_text` is not modified, and `save()` is called, `body_text` MUST be recomputed from the new `body_html`.
-3. When `body_text` is explicitly set or modified by the caller (including alongside a `body_html` edit), the caller's `body_text` MUST be preserved.
-4. When a `Brand` is saved with an empty `short_description` and non-empty `body_text`, `short_description` MUST be populated using `cut_words(body_text, 22)`. When `short_description` is already non-empty (such as after an editor `PATCH`), `save()` MUST NOT overwrite it.
-5. `QuerySet.bulk_create()` and `QuerySet.update()` bypass `save()` and are outside the automatic derivation guarantee.
+2. When an existing `Brand` or `Review` has `body_html` modified and `save()` writes `body_html` without an explicit `body_text` change, `body_text` MUST be recomputed from the new `body_html`. This MUST hold after:
+   - loading with `only("id", "name")` or `defer("body_text")`, editing `body_html`, and calling `save()`;
+   - calling `refresh_from_db()` after an external database update, editing `body_html`, and calling `save()`;
+   - editing `body_html`, calling `save(update_fields=["name"])`, and then calling `save()`.
+3. Saving a row loaded with `only("name")` without editing `body_html` MUST NOT read or change deferred fields.
+4. When `body_text` is explicitly set or modified by the caller (including alongside a `body_html` edit), the caller's `body_text` MUST be preserved.
+5. When a `Brand` is saved with an empty `short_description` and non-empty `body_text`, `short_description` MUST be populated using `cut_words(body_text, 22)`. When `short_description` is already non-empty (such as after an editor `PATCH`), `save()` MUST NOT overwrite it.
+6. `QuerySet.bulk_create()` and `QuerySet.update()` bypass `save()` and are outside the automatic derivation guarantee.
 
 ### WordPress Import Interaction
 
@@ -70,14 +74,14 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 | Choice | First Choice | Fallback | What Sends Build to Fallback |
 |--------|--------------|----------|------------------------------|
-| Auto-derive `body_text` on `body_html` edits | Track loaded `body_html` and `body_text` in `from_db()` + `save()` | PostgreSQL `GeneratedField` for `body_text` | `from_db()` fails with deferred fields (`only()`/`defer()`); note `GeneratedField` cannot run Python `HTMLParser` and would break custom fixture `body_text` |
+| Auto-derive `body_text` on `body_html` edits | Compare against stored `(body_html, body_text)` in `save()` when `body_html` is written | PostgreSQL `GeneratedField` for `body_text` | One extra primary-key `SELECT` per save is unacceptable under measured write load; note `GeneratedField` cannot run Python `HTMLParser` and would break custom fixture `body_text` |
 | Multiple `NULL` values under `unique=True` | Standard `IntegerField(unique=True, null=True)` | Partial unique index `UniqueConstraint(fields=[...], condition=Q(...__isnull=False))` | Target PostgreSQL configuration treats `NULL` as non-distinct (e.g., `NULLS NOT DISTINCT`) |
 
 ## Acceptance Criteria
 
 - **`I125-AC1`**: Given two `Industry`, two `Reviewer`, one `Brand`, and one `Review` created in Django with no `wp_*_id` and only `body_html` provided, When `GET /api/brands/` is requested, Then all rows save with `wp_*_id` as `None`, `body_text` and 22-word `short_description` are populated, and the API returns `200` with `short_description` and `top_review.snippet`. Planted fault: `short_description` or `body_text` remains empty when omitted on creation. Prior proof: none
 
-- **`I125-AC2`**: Given a saved `Brand` and `Review`, When `body_html` is edited and `save()` is called without editing `body_text`, Then `body_text` refreshes from the new HTML while `Brand.short_description` stays unchanged, and an explicitly set `body_text` still wins. Planted fault: `save()` only fills `body_text` when empty and leaves stale `body_text` after a `body_html` edit. Prior proof: none
+- **`I125-AC2`**: Given a saved `Brand` and `Review`, When `body_html` is edited and `save()` is called without editing `body_text` (including after `only("id", "name")`, `defer("body_text")`, `refresh_from_db()`, or a prior `save(update_fields=["name"])`), Then `body_text` refreshes from the new HTML while `Brand.short_description` stays unchanged, an explicitly set `body_text` still wins, and saving an `only("name")` row without editing `body_html` does not read or alter deferred fields. Planted fault: `save()` only fills `body_text` when empty (or relies on stale load-time caches) and leaves stale `body_text` after a `body_html` edit. Prior proof: none
 
 - **`I125-AC3`**: Given Django-native `Industry`, `Reviewer`, `Brand`, and `Review` rows (`wp_*_id=None`) alongside WordPress-imported rows, When `manage.py import_wordpress --prune` runs, Then all Django-native rows remain in the database and are counted as `missing 0, pruned 0`. Planted fault: `missing_and_prune` matches `wp_*_id IS NULL` rows and prunes them. Prior proof: none
 
@@ -92,7 +96,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Metric | Value | Source |
 |--------|-------|--------|
 | `test_count_max` | 9 | 6 criteria plus half again, rounded up (`ceil(6 * 1.5) = 9`). |
-| `runtime_seconds_max` | 5 | 0.77s measured across all 6 tests on SQLite, padded for PostgreSQL + Docker overhead. |
+| `runtime_seconds_max` | 5 | Under 1s measured across all 6 tests on SQLite, padded for PostgreSQL + Docker overhead. |
 
 ## Not Proven
 
@@ -101,12 +105,15 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ## Drawbacks
 
+- **One extra `SELECT` per `Brand`/`Review` save:** Comparing against stored `(body_html, body_text)` runs one primary-key lookup when saving an existing row whose `body_html` is being written.
 - **Migration `0003` rollback:** Once rows with `wp_*_id IS NULL` exist, reversing `migrate catalog 0002` fails with `IntegrityError` (`NOT NULL constraint failed`) until `NULL` rows are deleted or backfilled.
 - **`bulk_create` and `QuerySet.update()`:** Both bypass `Model.save()`, so callers using bulk ORM methods must supply `body_text` and `short_description` explicitly.
+- **Two saves at the same time:** when two copies of one row are loaded, the first is saved with new HTML, and the second then saves different HTML, the second copy's old `body_text` looks like a text set by hand and is kept. Saving one copy after the other does not have this. Nothing in this app does it today: the import always writes `body_html` and `body_text` together, and the write endpoint changes only `short_description`.
 
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
 | Dec 15 2026 | v1 | Initial draft folding Spec 240 into Spec 230 with nullable WordPress IDs and `save()` derivation. |
-| Dec 15 2026 | v2 | Updated per `@Helper - MacBook Pro (adbf8def)` review: added `from_db()` edit detection for `body_text`, plain-language slug collision message, `skipped` reviews for rejected brands, `I125-AC*` criteria, `Budget` table, `Option B` table, and moved `0002` rollback to `Drawbacks`. |
+| Dec 15 2026 | v2 | Updated per `@Helper - MacBook Pro (adbf8def)` review: added `from_db()` edit detection, plain-language slug collision message, `skipped` reviews for rejected brands, `I125-AC*` criteria, `Budget` table, `Option B` table, and moved `0002` rollback to `Drawbacks`. |
+| Dec 15 2026 | v3 | Replaced load-time `from_db()` caching with a single shared stored-row comparison in `save()` so deferred loads (`only`/`defer`), `refresh_from_db()`, and partial `update_fields` saves all refresh `body_text` while `only("name")` saves leave deferred fields untouched. |

@@ -9,10 +9,60 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 """
 
 from django.db import models
+from django.db.models import Q
 
 from catalog.plain_text import plain_text
 from catalog.snippets import cut_words
-from django.db.models import Q
+
+SHORT_DESCRIPTION_WORDS = 22
+
+
+def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
+    """Fill `body_text` when empty or when `body_html` changed alone, and optional `short_description` when empty.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+    """
+    deferred = instance.get_deferred_fields()
+    if "body_html" in deferred:
+        return
+
+    update_fields = kwargs.get("update_fields")
+    fields = set(update_fields) if update_fields is not None else None
+    writing_body = fields is None or "body_html" in fields or "body_text" in fields
+
+    stored = None
+    if writing_body and not instance._state.adding and instance.pk is not None:
+        stored = type(instance).objects.filter(pk=instance.pk).values_list("body_html", "body_text").first()
+
+    if writing_body:
+        if stored is None:
+            if "body_text" not in deferred and not instance.body_text and instance.body_html:
+                instance.body_text = plain_text(instance.body_html)
+        else:
+            stored_html, stored_text = stored
+            if "body_text" in deferred:
+                if instance.body_html != stored_html or (not stored_text and instance.body_html):
+                    instance.body_text = plain_text(instance.body_html)
+                    if fields is not None and "body_text" not in fields:
+                        fields.add("body_text")
+                        kwargs["update_fields"] = list(fields)
+            else:
+                html_changed_alone = instance.body_html != stored_html and instance.body_text == stored_text
+                if (not instance.body_text and instance.body_html) or html_changed_alone:
+                    instance.body_text = plain_text(instance.body_html)
+                    if fields is not None and "body_text" not in fields:
+                        fields.add("body_text")
+                        kwargs["update_fields"] = list(fields)
+
+    if (
+        fill_short_description
+        and "short_description" not in deferred
+        and (fields is None or "short_description" in fields)
+        and not instance.short_description
+    ):
+        effective_text = instance.body_text if "body_text" not in deferred else (stored[1] if stored else "")
+        if effective_text:
+            instance.short_description = cut_words(effective_text, SHORT_DESCRIPTION_WORDS)
 
 
 class Industry(models.Model):
@@ -89,50 +139,13 @@ class Brand(models.Model):
         """
         return self.name
 
-
-
-    @classmethod
-    def from_db(cls, db, field_names, values):
-        """Remember `body_html` and `body_text` as loaded so `save()` can detect HTML edits.
-
-        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
-        """
-        instance = super().from_db(db, field_names, values)
-        if "body_html" in field_names:
-            instance._loaded_body_html = instance.body_html
-        if "body_text" in field_names:
-            instance._loaded_body_text = instance.body_text
-        return instance
-
     def save(self, *args, **kwargs):
-        """Fill `body_text` when empty or when `body_html` changed alone, and fill `short_description` when empty.
+        """Derive `body_text` and `short_description` when needed before saving.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
         """
-        update_fields = kwargs.get("update_fields")
-        fields = set(update_fields) if update_fields is not None else None
-        loaded_html = getattr(self, "_loaded_body_html", None)
-        loaded_text = getattr(self, "_loaded_body_text", None)
-
-        can_derive_text = fields is None or "body_text" in fields or "body_html" in fields
-        html_changed_alone = (
-            loaded_html is not None
-            and loaded_text is not None
-            and self.body_html != loaded_html
-            and self.body_text == loaded_text
-        )
-        if can_derive_text and ((not self.body_text and self.body_html) or html_changed_alone):
-            self.body_text = plain_text(self.body_html)
-            if fields is not None and "body_text" not in fields:
-                fields.add("body_text")
-                kwargs["update_fields"] = list(fields)
-
-        if (fields is None or "short_description" in fields) and not self.short_description and self.body_text:
-            self.short_description = cut_words(self.body_text, 22)
-
+        _sync_derived_text(self, kwargs, fill_short_description=True)
         super().save(*args, **kwargs)
-        self._loaded_body_html = self.body_html
-        self._loaded_body_text = self.body_text
 
 
 class Review(models.Model):
@@ -181,42 +194,10 @@ class Review(models.Model):
         """
         return self.title
 
-    @classmethod
-    def from_db(cls, db, field_names, values):
-        """Remember `body_html` and `body_text` as loaded so `save()` can detect HTML edits.
-
-        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
-        """
-        instance = super().from_db(db, field_names, values)
-        if "body_html" in field_names:
-            instance._loaded_body_html = instance.body_html
-        if "body_text" in field_names:
-            instance._loaded_body_text = instance.body_text
-        return instance
-
     def save(self, *args, **kwargs):
-        """Fill `body_text` from `body_html` when empty or when `body_html` changed alone.
+        """Derive `body_text` from `body_html` when needed before saving.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
         """
-        update_fields = kwargs.get("update_fields")
-        fields = set(update_fields) if update_fields is not None else None
-        loaded_html = getattr(self, "_loaded_body_html", None)
-        loaded_text = getattr(self, "_loaded_body_text", None)
-
-        can_derive_text = fields is None or "body_text" in fields or "body_html" in fields
-        html_changed_alone = (
-            loaded_html is not None
-            and loaded_text is not None
-            and self.body_html != loaded_html
-            and self.body_text == loaded_text
-        )
-        if can_derive_text and ((not self.body_text and self.body_html) or html_changed_alone):
-            self.body_text = plain_text(self.body_html)
-            if fields is not None and "body_text" not in fields:
-                fields.add("body_text")
-                kwargs["update_fields"] = list(fields)
-
+        _sync_derived_text(self, kwargs, fill_short_description=False)
         super().save(*args, **kwargs)
-        self._loaded_body_html = self.body_html
-        self._loaded_body_text = self.body_text
