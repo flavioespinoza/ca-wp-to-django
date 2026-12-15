@@ -1,0 +1,112 @@
+# SPEC: Module -- 230 Content Without WordPress
+
+**File:** `docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md`
+
+v2 | Tue Dec 15 2026 - 09:50 AM (MST)
+
+**Status:** Draft
+**Type:** Module Spec
+**Created:** Dec 15 2026
+**Governs:** `backend/catalog/models.py`, `backend/catalog/migrations/0003_*.py`, `backend/catalog/management/commands/import_wordpress.py`
+**See-Also:** `SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`, `SPEC__ca-wp-to-django--module--210-top-review-snippet.md`, `SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
+
+---
+
+## Summary
+
+Allow `Industry`, `Reviewer`, `Brand`, and `Review` rows to be created and edited directly in Django without a WordPress source, while keeping WordPress IDs unique when present, keeping repeated WordPress imports idempotent, and leaving `/api/brands/` responses unchanged. Plain text (`body_text`) and `short_description` are derived automatically on save rather than at read time so native reviews participate in the 200-character detailed-review rule.
+
+## Motivation
+
+At commit `6b19ecf`, all four catalog models require a non-null `wp_term_id`, `wp_user_id`, or `wp_post_id`, and `Brand.body_text`, `Brand.short_description`, and `Review.body_text` are only populated inside `manage.py import_wordpress`. Native Django rows cannot be created without inventing synthetic WordPress IDs, and leaving `Review.body_text` empty would prevent native reviews from ever qualifying as detailed under `Length(Trim("body_text")) >= 200`.
+
+## Goals
+
+- **`A`**: Allow creating multiple `Industry`, `Reviewer`, `Brand`, and `Review` rows in Django with `wp_*_id=None`, while enforcing uniqueness on every non-null WordPress ID.
+- **`B`**: Automatically derive `body_text` from `body_html` on save when `body_text` is empty or when `body_html` changes without an explicit `body_text` change, and derive `Brand.short_description` from `body_text` only when `short_description` is empty.
+- **`C`**: Protect Django-native rows (`wp_*_id IS NULL`) from `import_wordpress` `missing` counts and `--prune` deletions, and reject incoming WordPress rows that collide on `slug` with a plain-language message while skipping their reviews.
+
+## Non-Goals
+
+- **`A`**: Adding a runtime serializer fallback in `TopReviewField` (`SPEC__ca-wp-to-django--module--210-top-review-snippet.md`).
+- **`B`**: Adding new HTTP endpoints for creating brands or reviews (`SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`).
+- **`C`**: Reversing `source_hash` or `short_description` update-preservation rules for WordPress-sourced rows (`SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`).
+
+## Decisions
+
+| Decision | Value |
+|----------|-------|
+| **230.1 -- Nullable Unique WordPress IDs** | `Industry.wp_term_id`, `Reviewer.wp_user_id`, `Brand.wp_post_id`, and `Review.wp_post_id` are `IntegerField(unique=True, null=True, blank=True)`. Multiple `NULL` rows are allowed; non-null IDs remain unique ([models spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models)). |
+| **230.2 -- Derived Text on Save** | `Brand` and `Review` remember `body_html` and `body_text` on load; `save()` derives `body_text` via `plain_text(body_html)` when `body_text` is empty or when `body_html` changed and `body_text` did not. Explicit `body_text` values still win. `Brand.short_description` (first 22 words via `cut_words`) is filled only when empty ([top review spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions)). |
+| **230.3 -- Scope Missing and Prune** | `import_wordpress` excludes `wp_*_id IS NULL` rows before counting `missing` or deleting under `--prune`, so native Django content is never touched ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import)). |
+| **230.4 -- Native Slug Collision** | When an incoming WordPress row collides on `slug` with a Django-native row, the WordPress row is `rejected` with a plain message naming the slug and model, its reviews are `skipped`, the native row and its reviews stay untouched, and the command exits `1` ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints)). |
+
+## Design
+
+The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "SHOULD NOT", "RECOMMENDED", "MAY", and "OPTIONAL" in this document are to be interpreted as described in RFC 2119.
+
+### Schema and Migration
+
+1. `Industry.wp_term_id`, `Reviewer.wp_user_id`, `Brand.wp_post_id`, and `Review.wp_post_id` MUST accept `NULL` (`null=True, blank=True`) and MUST retain `unique=True`.
+2. `Brand.body_text`, `Review.body_text`, and `Brand.short_description` MUST allow blank values with `default=""`.
+3. Migration `0003` MUST apply cleanly over `0002_source_hash`.
+
+### Derived Plain Text and Short Description
+
+1. When a `Brand` or `Review` is saved with an empty `body_text` and non-empty `body_html`, `body_text` MUST be populated using `plain_text(body_html)`.
+2. When an existing `Brand` or `Review` is loaded from the database, `body_html` is modified, `body_text` is not modified, and `save()` is called, `body_text` MUST be recomputed from the new `body_html`.
+3. When `body_text` is explicitly set or modified by the caller (including alongside a `body_html` edit), the caller's `body_text` MUST be preserved.
+4. When a `Brand` is saved with an empty `short_description` and non-empty `body_text`, `short_description` MUST be populated using `cut_words(body_text, 22)`. When `short_description` is already non-empty (such as after an editor `PATCH`), `save()` MUST NOT overwrite it.
+5. `QuerySet.bulk_create()` and `QuerySet.update()` bypass `save()` and are outside the automatic derivation guarantee.
+
+### WordPress Import Interaction
+
+1. `import_wordpress` MUST filter out rows where `wp_*_id IS NULL` before computing `missing` counts or deleting rows under `--prune`.
+2. When an incoming WordPress `Industry`, `Brand`, or `Review` fails to save because its `slug` already belongs to a row with `wp_*_id IS NULL`, `import_wordpress` MUST reject that WordPress row with the plain message ``rejected {kind} {key}={wp_id}: the slug `{slug}` belongs to a {kind} made in this app``, leave the Django-native row untouched, and exit `1`.
+3. When a WordPress brand is rejected for a slug collision, its WordPress reviews MUST be counted as `skipped` (`skipped review wp_post_id=...: its brand wp_post_id=... was not imported`), none of them may be imported, and any existing Django-native reviews on the native brand remain untouched.
+4. Running `import_wordpress` twice against an unchanged WordPress source MUST still report `unchanged` on the second run and produce identical `/api/brands/` JSON.
+
+### Option B
+
+| Choice | First Choice | Fallback | What Sends Build to Fallback |
+|--------|--------------|----------|------------------------------|
+| Auto-derive `body_text` on `body_html` edits | Track loaded `body_html` and `body_text` in `from_db()` + `save()` | PostgreSQL `GeneratedField` for `body_text` | `from_db()` fails with deferred fields (`only()`/`defer()`); note `GeneratedField` cannot run Python `HTMLParser` and would break custom fixture `body_text` |
+| Multiple `NULL` values under `unique=True` | Standard `IntegerField(unique=True, null=True)` | Partial unique index `UniqueConstraint(fields=[...], condition=Q(...__isnull=False))` | Target PostgreSQL configuration treats `NULL` as non-distinct (e.g., `NULLS NOT DISTINCT`) |
+
+## Acceptance Criteria
+
+- **`I125-AC1`**: Given two `Industry`, two `Reviewer`, one `Brand`, and one `Review` created in Django with no `wp_*_id` and only `body_html` provided, When `GET /api/brands/` is requested, Then all rows save with `wp_*_id` as `None`, `body_text` and 22-word `short_description` are populated, and the API returns `200` with `short_description` and `top_review.snippet`. Planted fault: `short_description` or `body_text` remains empty when omitted on creation. Prior proof: none
+
+- **`I125-AC2`**: Given a saved `Brand` and `Review`, When `body_html` is edited and `save()` is called without editing `body_text`, Then `body_text` refreshes from the new HTML while `Brand.short_description` stays unchanged, and an explicitly set `body_text` still wins. Planted fault: `save()` only fills `body_text` when empty and leaves stale `body_text` after a `body_html` edit. Prior proof: none
+
+- **`I125-AC3`**: Given Django-native `Industry`, `Reviewer`, `Brand`, and `Review` rows (`wp_*_id=None`) alongside WordPress-imported rows, When `manage.py import_wordpress --prune` runs, Then all Django-native rows remain in the database and are counted as `missing 0, pruned 0`. Planted fault: `missing_and_prune` matches `wp_*_id IS NULL` rows and prunes them. Prior proof: none
+
+- **`I125-AC4`**: Given a WordPress source imported once, When `manage.py import_wordpress` runs a second time with no source changes, Then every type reports `created 0, updated 0` and `unchanged` equal to its imported count, and `/api/brands/` output is unchanged. Planted fault: `source_hash` mismatches on the second run and re-updates unchanged rows. Prior proof: none
+
+- **`I125-AC5`**: Given a Django-native `Brand` with slug `alpha` and its own `Review`, When `manage.py import_wordpress` runs with a WordPress brand using slug `alpha` and a review for it, Then the command exits `1`, prints ``rejected brand wp_post_id=777: the slug `alpha` belongs to a brand made in this app``, marks the WordPress brand's reviews `skipped` without importing them, and leaves the Django-native brand and its review untouched. Planted fault: `import_wordpress` prints a raw database constraint error instead of the plain-language message. Prior proof: none
+
+- **`I125-AC6`**: Given an `Industry` with `wp_term_id=501`, When a second `Industry` is created with `wp_term_id=501`, Then the database raises `IntegrityError`. Planted fault: uniqueness on non-null WordPress IDs is dropped. Prior proof: none
+
+## Budget
+
+| Metric | Value | Source |
+|--------|-------|--------|
+| `test_count_max` | 9 | 6 criteria plus half again, rounded up (`ceil(6 * 1.5) = 9`). |
+| `runtime_seconds_max` | 5 | 0.77s measured across all 6 tests on SQLite, padded for PostgreSQL + Docker overhead. |
+
+## Not Proven
+
+- Full Docker Compose acceptance test suite (`backend/tests/acceptance/`) against live PostgreSQL and WordPress containers: not run in the sandbox VM.
+- PostgreSQL `UNIQUE` index behavior with multiple `NULL` rows in a live PostgreSQL container: not run in the sandbox VM (verified on SQLite).
+
+## Drawbacks
+
+- **Migration `0003` rollback:** Once rows with `wp_*_id IS NULL` exist, reversing `migrate catalog 0002` fails with `IntegrityError` (`NOT NULL constraint failed`) until `NULL` rows are deleted or backfilled.
+- **`bulk_create` and `QuerySet.update()`:** Both bypass `Model.save()`, so callers using bulk ORM methods must supply `body_text` and `short_description` explicitly.
+
+## Change Log
+
+| Date | Version | Change |
+|------|---------|--------|
+| Dec 15 2026 | v1 | Initial draft folding Spec 240 into Spec 230 with nullable WordPress IDs and `save()` derivation. |
+| Dec 15 2026 | v2 | Updated per `@Helper - MacBook Pro (adbf8def)` review: added `from_db()` edit detection for `body_text`, plain-language slug collision message, `skipped` reviews for rejected brands, `I125-AC*` criteria, `Budget` table, `Option B` table, and moved `0002` rollback to `Drawbacks`. |
