@@ -16,16 +16,16 @@ Issue #19, branch `issue-19-module-100-build`. Spec: `docs/specs/SPEC__ca-wp-to-
 
 ## Table
 
-| Criterion | Failed before | Passes now | Caught its fault | Planted fault, as applied | Fault run output (one line) |
-|-----------|---------------|------------|------------------|---------------------------|-----------------------------|
-| `I19-AC1` | yes | yes | yes | `--bind 0.0.0.0:8000` removed from `backend/entrypoint.sh` | `AssertionError: no HTTP answer from http://localhost:8000/healthz/ within 60 seconds` |
-| `I19-AC2` | yes | yes | yes | `DJANGO_ALLOWED_HOSTS: "*"` in compose | `Failed: no HTTP answer from http://localhost:8000/healthz/` |
-| `I19-AC3` | yes | yes | yes | settings default `os.environ.get("DJANGO_DEBUG", "1")` | `assert b'DEBUG = True' not in b'<!DOCTYPE html>...` |
-| `I19-AC4` | yes | yes | yes | the `connection.cursor()` query in `health.py` replaced by `pass` | `AssertionError: status 200, body b'{"status": "ok", "database": "ok"}'` |
-| `I19-AC5` | yes | yes | yes | `APPEND_SLASH = False` | `AssertionError: assert 404 == 301` |
-| `I19-AC6` | yes | yes | yes | `@require_safe` removed from the view | `assert 200 == 405` |
-| `I19-AC7` | yes | yes | yes | `web_db_data:/var/lib/postgresql/data` | `AssertionError: docker compose up -d exited 1` |
-| `I19-AC8` | yes | yes | yes | `web` ports `"8080:8000"` | `AssertionError: Given failed: the stack is not up, /healthz/ gave no answer` |
+| Criterion | Failed before | Passes now | Caught its fault | Test | Planted fault, as applied | Fault run output (one line) |
+|-----------|---------------|------------|------------------|---|---------------------------|-----------------------------|
+| [`I19-AC1`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L89) | yes | yes | yes | [`test_i19_ac1_healthz_answers_ok_from_the_host_within_60_seconds`](../../backend/tests/acceptance/test_i19_module_100.py#L128) | `--bind 0.0.0.0:8000` removed from `backend/entrypoint.sh` | `AssertionError: no HTTP answer from http://localhost:8000/healthz/ within 60 seconds` |
+| [`I19-AC2`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L101) | yes | yes | yes | [`test_i19_ac2_unknown_host_header_gets_400`](../../backend/tests/acceptance/test_i19_module_100.py#L143) | `DJANGO_ALLOWED_HOSTS: "*"` in compose | `Failed: no HTTP answer from http://localhost:8000/healthz/` |
+| [`I19-AC3`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L102) | yes | yes | yes | [`test_i19_ac3_missing_page_is_404_without_the_debug_page`](../../backend/tests/acceptance/test_i19_module_100.py#L154) | settings default `os.environ.get("DJANGO_DEBUG", "1")` | `assert b'DEBUG = True' not in b'<!DOCTYPE html>...` |
+| [`I19-AC4`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L103) | yes | yes | yes | [`test_i19_ac4_database_down_gives_503_within_5_seconds`](../../backend/tests/acceptance/test_i19_module_100.py#L166) | the `connection.cursor()` query in `health.py` replaced by `pass` | `AssertionError: status 200, body b'{"status": "ok", "database": "ok"}'` |
+| [`I19-AC5`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L104) | yes | yes | yes | [`test_i19_ac5_no_trailing_slash_redirects_301`](../../backend/tests/acceptance/test_i19_module_100.py#L188) | `APPEND_SLASH = False` | `AssertionError: assert 404 == 301` |
+| [`I19-AC6`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L105) | yes | yes | yes | [`test_i19_ac6_post_to_healthz_gets_405`](../../backend/tests/acceptance/test_i19_module_100.py#L200) | `@require_safe` removed from the view | `assert 200 == 405` |
+| [`I19-AC7`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L106) | yes | yes | yes | [`test_i19_ac7_down_then_up_keeps_the_volume_and_answers_200`](../../backend/tests/acceptance/test_i19_module_100.py#L211) | `web_db_data:/var/lib/postgresql/data` | `AssertionError: docker compose up -d exited 1` |
+| [`I19-AC8`](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#L107) | yes | yes | yes | [`test_i19_ac8_wordpress_still_answers_on_8080`](../../backend/tests/acceptance/test_i19_module_100.py#L228) | `web` ports `"8080:8000"` | `AssertionError: Given failed: the stack is not up, /healthz/ gave no answer` |
 
 Red output for every criterion was a failed assertion, never a test error: `I19-AC1` `no HTTP answer ... within 60 seconds`; `I19-AC2`, `I19-AC3`, `I19-AC5`, `I19-AC6` `Failed: no HTTP answer from http://localhost:8000/...`; `I19-AC4`, `I19-AC7`, `I19-AC8` `Given failed: the stack is not up, /healthz/ gave no answer`.
 

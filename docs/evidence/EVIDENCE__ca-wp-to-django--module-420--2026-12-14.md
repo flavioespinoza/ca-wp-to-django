@@ -8,34 +8,34 @@
 
 ## Criteria Coverage
 
-| Criterion | Failed Before | Passes Now | Caught Fault | Notes |
-|---|---|---|---|---|
-| `I29-AC1` | Yes | Yes | Yes | Removed Brands nav link -> missing `/brand/` link caught (`rc=1`). |
-| `I29-AC2` | Yes | Yes | Yes | Replaced brand link with `<span>` -> link assertion caught (`rc=1`). |
-| `I29-AC3` | Yes | Yes | Yes | Printed `String(brand.average_rating)` -> `null` caught (`rc=1`). |
-| `I29-AC4` | Yes | Yes | Yes | Read `top_review!.snippet` without null check -> crash caught (`rc=1`). |
-| `I29-AC5` | Yes | Yes | Yes | Hardcoded `aria-busy="false"` -> loading state check caught (`rc=1`). |
-| `I29-AC6` | Yes | Yes | Yes | Disabled empty state branch -> blank results caught (`rc=1`). |
-| `I29-AC7` | Yes | Yes | Yes | Set `loading` instead of `error` on 500 -> error state caught (`rc=1`). |
-| `I29-AC8` | Yes | Yes | Yes | Dropped `updateParams` on checkbox toggle -> URL check caught (`rc=1`). |
-| `I29-AC9` | Yes | Yes | Yes | Dropped `updateParams` on sort change -> ordering check caught (`rc=1`). |
-| `I29-AC10` | Yes | Yes | Yes | Kept `page` on filter toggle -> `page` cleared check caught (`rc=1`). |
-| `I29-AC11` | Yes | Yes | Yes | Ignored `window.location.search` -> hydration check caught (`rc=1`). |
-| `I29-AC12` | Yes | Yes | Yes | Used `replaceState` instead of `pushState` -> Back check caught (`rc=1`). |
-| `I29-AC13` | Yes | Yes | Yes | Disabled `404` page-past-end fallback -> fallback check caught (`rc=1`). |
-| `I29-AC14` | Yes | Yes | Yes | Disabled invalid `industry` stripping -> URL check caught (`rc=1`). |
-| `I29-AC15` | Yes | Yes | Yes | Removed `AbortController` and sequence guard -> stale overwrite caught (`rc=1`). |
-| `I29-AC16` | Yes | Yes | Yes | Removed `role="status"` -> status region check caught (`rc=1`). |
-| `I29-AC17` | Yes | Yes | Yes | Replaced Next `<button>` with `<span>` -> keyboard/button check caught (`rc=1`). |
-| `I29-AC18` | Yes | Yes | Yes | Removed `headingRef.current?.focus()` -> focus check caught (`rc=1`). |
-| `I29-AC19` | Yes | Yes | Yes | Removed `Sort by` label text -> accessible name check caught (`rc=1`). |
-| `I29-AC20` | Yes | Yes | Yes | Added fixed `width: 400px` on `.card` -> mobile overflow caught (`rc=1`). |
-| `I29-AC21` | Yes | Yes | Yes | Added inline `style` on `.status-message` -> style check caught (`rc=1`). |
-| `I29-AC22` | Yes | Yes | Yes | Pointed script tag to missing file -> 404 caught (`rc=1`). |
-| `I29-AC23` | Yes | Yes | Yes | Removed null guard on `top_review` -> `tsc --noEmit` failed (`rc=1`). |
-| `I29-AC24` | Yes | Yes | Yes | Added `axios` to `dependencies` -> dependency check caught (`rc=1`). |
-| `I29-AC25` | Yes | Yes | Yes | Added `BrandList.tsx` in `src/components/` -> naming check caught (`rc=1`). |
-| `I29-AC26` | Yes | Yes | Yes | Moved `<script>` into `base.html` -> homepage script check caught (`rc=1`). |
+| Criterion | Failed Before | Passes Now | Caught Fault | Test | Notes |
+|---|---|---|---|---|---|
+| [`I29-AC1`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L151) | Yes | Yes | Yes | [`I29-AC1 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L109) | Removed Brands nav link -> missing `/brand/` link caught (`rc=1`). |
+| [`I29-AC2`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L152) | Yes | Yes | Yes | [`I29-AC2 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L168) | Replaced brand link with `<span>` -> link assertion caught (`rc=1`). |
+| [`I29-AC3`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L153) | Yes | Yes | Yes | [`I29-AC3 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L126) | Printed `String(brand.average_rating)` -> `null` caught (`rc=1`). |
+| [`I29-AC4`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L154) | Yes | Yes | Yes | [`I29-AC4 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L139) | Read `top_review!.snippet` without null check -> crash caught (`rc=1`). |
+| [`I29-AC5`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L155) | Yes | Yes | Yes | [`I29-AC5 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L182) | Hardcoded `aria-busy="false"` -> loading state check caught (`rc=1`). |
+| [`I29-AC6`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L156) | Yes | Yes | Yes | [`I29-AC6 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L204) | Disabled empty state branch -> blank results caught (`rc=1`). |
+| [`I29-AC7`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L157) | Yes | Yes | Yes | [`I29-AC7 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L219) | Set `loading` instead of `error` on 500 -> error state caught (`rc=1`). |
+| [`I29-AC8`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L158) | Yes | Yes | Yes | [`I29-AC8 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L239) | Dropped `updateParams` on checkbox toggle -> URL check caught (`rc=1`). |
+| [`I29-AC9`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L159) | Yes | Yes | Yes | [`I29-AC9 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L424) | Dropped `updateParams` on sort change -> ordering check caught (`rc=1`). |
+| [`I29-AC10`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L160) | Yes | Yes | Yes | [`I29-AC10 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L436) | Kept `page` on filter toggle -> `page` cleared check caught (`rc=1`). |
+| [`I29-AC11`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L161) | Yes | Yes | Yes | [`I29-AC11 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L498) | Ignored `window.location.search` -> hydration check caught (`rc=1`). |
+| [`I29-AC12`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L162) | Yes | Yes | Yes | [`I29-AC12 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L252) | Used `replaceState` instead of `pushState` -> Back check caught (`rc=1`). |
+| [`I29-AC13`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L163) | Yes | Yes | Yes | [`I29-AC13 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L265) | Disabled `404` page-past-end fallback -> fallback check caught (`rc=1`). |
+| [`I29-AC14`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L164) | Yes | Yes | Yes | [`I29-AC14 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L275) | Disabled invalid `industry` stripping -> URL check caught (`rc=1`). |
+| [`I29-AC15`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L165) | Yes | Yes | Yes | [`I29-AC15 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L287) | Removed `AbortController` and sequence guard -> stale overwrite caught (`rc=1`). |
+| [`I29-AC16`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L166) | Yes | Yes | Yes | [`I29-AC16 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L312) | Removed `role="status"` -> status region check caught (`rc=1`). |
+| [`I29-AC17`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L167) | Yes | Yes | Yes | [`I29-AC17 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L446) | Replaced Next `<button>` with `<span>` -> keyboard/button check caught (`rc=1`). |
+| [`I29-AC18`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L168) | Yes | Yes | Yes | [`I29-AC18 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L463) | Removed `headingRef.current?.focus()` -> focus check caught (`rc=1`). |
+| [`I29-AC19`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L169) | Yes | Yes | Yes | [`I29-AC19 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L320) | Removed `Sort by` label text -> accessible name check caught (`rc=1`). |
+| [`I29-AC20`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L170) | Yes | Yes | Yes | [`I29-AC20 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L474) | Added fixed `width: 400px` on `.card` -> mobile overflow caught (`rc=1`). |
+| [`I29-AC21`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L171) | Yes | Yes | Yes | [`I29-AC21 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L334) | Added inline `style` on `.status-message` -> style check caught (`rc=1`). |
+| [`I29-AC22`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L172) | Yes | Yes | Yes | [`I29-AC22 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L376) | Pointed script tag to missing file -> 404 caught (`rc=1`). |
+| [`I29-AC23`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L173) | Yes | Yes | Yes | [`I29-AC23 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L388) | Removed null guard on `top_review` -> `tsc --noEmit` failed (`rc=1`). |
+| [`I29-AC24`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L174) | Yes | Yes | Yes | [`I29-AC24 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L395) | Added `axios` to `dependencies` -> dependency check caught (`rc=1`). |
+| [`I29-AC25`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L175) | Yes | Yes | Yes | [`I29-AC25 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L400) | Added `BrandList.tsx` in `src/components/` -> naming check caught (`rc=1`). |
+| [`I29-AC26`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L176) | Yes | Yes | Yes | [`I29-AC26 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L153) | Moved `<script>` into `base.html` -> homepage script check caught (`rc=1`). |
 
 ## Pinned Versions And Sources
 

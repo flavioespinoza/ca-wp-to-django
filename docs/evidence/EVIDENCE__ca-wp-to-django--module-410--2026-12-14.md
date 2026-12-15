@@ -8,34 +8,34 @@
 
 ## Criteria Coverage
 
-| Criterion | Failed Before | Passes Now | Caught Fault | Notes |
-|---|---|---|---|---|
-| `I30-AC1` | Yes | Yes | Yes | Site header title changed to `<h1>` -> `len(h1s) == 1` failed (`rc=1`). |
-| `I30-AC2` | Yes | Yes | Yes | Ordered by `wp_average_rating` -> `High Computed` no longer first (`rc=1`). |
-| `I30-AC3` | Yes | Yes | Yes | Filtered `review_count__gt=0` -> `Unrated` dropped (`rc=1`). |
-| `I30-AC4` | Yes | Yes | Yes | Removed `[:6]` slice -> 7 cards rendered (`rc=1`). |
-| `I30-AC5` | Yes | Yes | Yes | Ordered by `-id` -> wrong review order (`rc=1`). |
-| `I30-AC6` | Yes | Yes | Yes | Cut from `body_html` -> `<` in excerpt (`rc=1`). |
-| `I30-AC7` | Yes | Yes | Yes | Route changed to `/brands/<slug>/` -> 404 (`rc=1`). |
-| `I30-AC8` | Yes | Yes | Yes | Rendered `wp_average_rating` -> `4.2` instead of `3.9` (`rc=1`). |
-| `I30-AC9` | Yes | Yes | Yes | Used `round(val)` -> 5 full stars instead of 4 (`rc=1`). |
-| `I30-AC10` | Yes | Yes | Yes | Missing average rendered as `0.0` instead of `Not yet rated` (`rc=1`). |
-| `I30-AC11` | Yes | Yes | Yes | Count used `page_obj.object_list|length` -> `(20 reviews)` (`rc=1`). |
-| `I30-AC12` | Yes | Yes | Yes | Used `paginator.get_page()` -> `?page=3` returned 200 (`rc=1`). |
-| `I30-AC13` | Yes | Yes | Yes | Ordered brand reviews by `id` -> oldest first (`rc=1`). |
-| `I30-AC14` | Yes | Yes | Yes | Used `|safe` on brand body -> `<script>` rendered (`rc=1`). |
-| `I30-AC15` | Yes | Yes | Yes | Used `|safe` on brand-page review body -> `<script>` rendered (`rc=1`). |
-| `I30-AC16` | Yes | Yes | Yes | Used `|safe` on review-page body -> `<script>` rendered (`rc=1`). |
-| `I30-AC17` | Yes | Yes | Yes | Allowed `onclick` attribute -> `onclick` survived (`rc=1`). |
-| `I30-AC18` | Yes | Yes | Yes | Used `|safe` on review title `h1` -> unescaped `<b>` (`rc=1`). |
-| `I30-AC19` | Yes | Yes | Yes | Rendered `javascript:alert(1)` link -> hostile `href` found (`rc=1`). |
-| `I30-AC20` | Yes | Yes | Yes | Route changed to `/reviews/<slug>/` -> 404 (`rc=1`). |
-| `I30-AC21` | Yes | Yes | Yes | Disabled lowercase `301` redirect -> 404 (`rc=1`). |
-| `I30-AC22` | Yes | Yes | Yes | Unhandled `None` brand -> 500 (`rc=1`). |
-| `I30-AC23` | Yes | Yes | Yes | `<title>` always `brand.name` -> missed `seo_title` (`rc=1`). |
-| `I30-AC24` | Yes | Yes | Yes | Disabled `WhiteNoiseMiddleware` -> stylesheet 404 (`rc=1`). |
-| `I30-AC25` | Yes | Yes | Yes | Used old class `grid` -> unknown class flagged (`rc=1`). |
-| `I30-AC26` | Yes | Yes | Yes | Always printed `, ` after reviewer name -> comma present (`rc=1`). |
+| Criterion | Failed Before | Passes Now | Caught Fault | Test | Notes |
+|---|---|---|---|---|---|
+| [`I30-AC1`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L136) | Yes | Yes | Yes | [`test_i30_ac1_homepage_has_one_h1`](../../backend/tests/acceptance/test_i30_module_410.py#L352) | Site header title changed to `<h1>` -> `len(h1s) == 1` failed (`rc=1`). |
+| [`I30-AC2`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L137) | Yes | Yes | Yes | [`test_i30_ac2_featured_brands_sorted_by_computed_average`](../../backend/tests/acceptance/test_i30_module_410.py#L366) | Ordered by `wp_average_rating` -> `High Computed` no longer first (`rc=1`). |
+| [`I30-AC3`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L138) | Yes | Yes | Yes | [`test_i30_ac3_featured_brands_includes_unrated_last`](../../backend/tests/acceptance/test_i30_module_410.py#L390) | Filtered `review_count__gt=0` -> `Unrated` dropped (`rc=1`). |
+| [`I30-AC4`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L139) | Yes | Yes | Yes | [`test_i30_ac4_featured_brands_capped_at_six`](../../backend/tests/acceptance/test_i30_module_410.py#L416) | Removed `[:6]` slice -> 7 cards rendered (`rc=1`). |
+| [`I30-AC5`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L140) | Yes | Yes | Yes | [`test_i30_ac5_recent_reviews_six_newest_with_links`](../../backend/tests/acceptance/test_i30_module_410.py#L431) | Ordered by `-id` -> wrong review order (`rc=1`). |
+| [`I30-AC6`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L141) | Yes | Yes | Yes | [`test_i30_ac6_recent_review_excerpt_24_words_plain`](../../backend/tests/acceptance/test_i30_module_410.py#L463) | Cut from `body_html` -> `<` in excerpt (`rc=1`). |
+| [`I30-AC7`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L142) | Yes | Yes | Yes | [`test_i30_ac7_brand_page_url_and_h1`](../../backend/tests/acceptance/test_i30_module_410.py#L482) | Route changed to `/brands/<slug>/` -> 404 (`rc=1`). |
+| [`I30-AC8`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L143) | Yes | Yes | Yes | [`test_i30_ac8_brand_page_computed_rating_and_count`](../../backend/tests/acceptance/test_i30_module_410.py#L496) | Rendered `wp_average_rating` -> `4.2` instead of `3.9` (`rc=1`). |
+| [`I30-AC9`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L144) | Yes | Yes | Yes | [`test_i30_ac9_brand_page_stars_floor_not_round`](../../backend/tests/acceptance/test_i30_module_410.py#L514) | Used `round(val)` -> 5 full stars instead of 4 (`rc=1`). |
+| [`I30-AC10`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L145) | Yes | Yes | Yes | [`test_i30_ac10_unrated_brand_page`](../../backend/tests/acceptance/test_i30_module_410.py#L531) | Missing average rendered as `0.0` instead of `Not yet rated` (`rc=1`). |
+| [`I30-AC11`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L146) | Yes | Yes | Yes | [`test_i30_ac11_brand_page_pagination_20_per_page`](../../backend/tests/acceptance/test_i30_module_410.py#L548) | Count used `page_obj.object_list | length` -> `(20 reviews)` (`rc=1`). |
+| [`I30-AC12`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L147) | Yes | Yes | Yes | [`test_i30_ac12_brand_page_past_end_404`](../../backend/tests/acceptance/test_i30_module_410.py#L564) | Used `paginator.get_page()` -> `?page=3` returned 200 (`rc=1`). |
+| [`I30-AC13`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L148) | Yes | Yes | Yes | [`test_i30_ac13_brand_page_reviews_newest_first`](../../backend/tests/acceptance/test_i30_module_410.py#L577) | Ordered brand reviews by `id` -> oldest first (`rc=1`). |
+| [`I30-AC14`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L149) | Yes | Yes | Yes | [`test_i30_ac14_brand_body_sanitized`](../../backend/tests/acceptance/test_i30_module_410.py#L599) | Used ` | safe` on brand body -> `<script>` rendered (`rc=1`). |
+| [`I30-AC15`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L150) | Yes | Yes | Yes | [`test_i30_ac15_review_body_on_brand_page_sanitized`](../../backend/tests/acceptance/test_i30_module_410.py#L614) | Used ` | safe` on brand-page review body -> `<script>` rendered (`rc=1`). |
+| [`I30-AC16`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L151) | Yes | Yes | Yes | [`test_i30_ac16_review_body_on_review_page_sanitized`](../../backend/tests/acceptance/test_i30_module_410.py#L636) | Used ` | safe` on review-page body -> `<script>` rendered (`rc=1`). |
+| [`I30-AC17`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L152) | Yes | Yes | Yes | [`test_i30_ac17_hostile_attributes_and_javascript_href_stripped`](../../backend/tests/acceptance/test_i30_module_410.py#L658) | Allowed `onclick` attribute -> `onclick` survived (`rc=1`). |
+| [`I30-AC18`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L153) | Yes | Yes | Yes | [`test_i30_ac18_title_escaped_once`](../../backend/tests/acceptance/test_i30_module_410.py#L675) | Used ` | safe` on review title `h1` -> unescaped `<b>` (`rc=1`). |
+| [`I30-AC19`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L154) | Yes | Yes | Yes | [`test_i30_ac19_website_link_scheme_and_rel`](../../backend/tests/acceptance/test_i30_module_410.py#L689) | Rendered `javascript:alert(1)` link -> hostile `href` found (`rc=1`). |
+| [`I30-AC20`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L155) | Yes | Yes | Yes | [`test_i30_ac20_review_page_51_char_slug`](../../backend/tests/acceptance/test_i30_module_410.py#L715) | Route changed to `/reviews/<slug>/` -> 404 (`rc=1`). |
+| [`I30-AC21`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L156) | Yes | Yes | Yes | [`test_i30_ac21_uppercase_slug_301_lowercase`](../../backend/tests/acceptance/test_i30_module_410.py#L731) | Disabled lowercase `301` redirect -> 404 (`rc=1`). |
+| [`I30-AC22`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L157) | Yes | Yes | Yes | [`test_i30_ac22_missing_brand_404_with_header`](../../backend/tests/acceptance/test_i30_module_410.py#L742) | Unhandled `None` brand -> 500 (`rc=1`). |
+| [`I30-AC23`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L158) | Yes | Yes | Yes | [`test_i30_ac23_seo_title_and_meta_description`](../../backend/tests/acceptance/test_i30_module_410.py#L755) | `<title>` always `brand.name` -> missed `seo_title` (`rc=1`). |
+| [`I30-AC24`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L159) | Yes | Yes | Yes | [`test_i30_ac24_stylesheet_served_by_whitenoise`](../../backend/tests/acceptance/test_i30_module_410.py#L781) | Disabled `WhiteNoiseMiddleware` -> stylesheet 404 (`rc=1`). |
+| [`I30-AC25`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L160) | Yes | Yes | Yes | [`test_i30_ac25_only_class_map_classes_and_no_style_attr`](../../backend/tests/acceptance/test_i30_module_410.py#L800) | Used old class `grid` -> unknown class flagged (`rc=1`). |
+| [`I30-AC26`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L161) | Yes | Yes | Yes | [`test_i30_ac26_byline_without_location_has_no_comma`](../../backend/tests/acceptance/test_i30_module_410.py#L816) | Always printed `, ` after reviewer name -> comma present (`rc=1`). |
 
 ## Rules And Probes
 
