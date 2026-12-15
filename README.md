@@ -545,6 +545,16 @@ docstrings ok
 
 The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every line that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
+### Code Documentation
+
+Build the static API and stylesheet reference site from code comments into `site/` without modifying the app images:
+
+```bash
+docker compose run --rm docs
+```
+
+Published on GitHub Pages from `main` at <https://flavioespinoza.github.io/ca-wp-to-django/>.
+
 ### Test This Page
 
 These sections have their own test. It stops your stack, makes a fresh clone, runs every command block above this one there, from The Django Rebuild down, removes only that clone's containers and volumes, and starts your stack again ([D33](docs/logs/LOG__ca-wp-to-django--decisions.md#d33-the-fresh-clone-test-removes-only-its-own-throwaway-project)):
@@ -555,17 +565,6 @@ backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
 
 - **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere.
 - **From A Git Worktree** -- the tests run `docker compose` from the repository root. In a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's.
-
-## Code Documentation
-
-Build the static API and stylesheet reference site from code comments into `site/` without modifying the app images:
-
-```bash
-mkdir -p site
-UID=$(id -u) GID=$(id -g) docker compose run --rm docs
-```
-
-Published on GitHub Pages from `main` at <https://flavioespinoza.github.io/ca-wp-to-django/>.
 
 ## What Waits On The Company
 
