@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Tue Dec 15 2026 - 06:09 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -45,9 +45,9 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.9` Everything else is escaped once | Titles, names, locations, and descriptions are printed through the template engine's own escaping and are never marked safe. Reason: [finding `I`][f-i]. |
 | `410.10` The website link | Shown only when the stored address starts with `http://` or `https://`. It shows the host name, opens in a new tab, and carries `rel="nofollow noopener noreferrer"`. Reason: [finding `BE`][f-be]. |
 | `410.11` The head | One `h1` on every page; the site name in the header is not a heading. On a brand page the title and the meta description come from the stored SEO fields when they are set. Reason: [finding `AU`][f-au], [finding `AW`][f-aw]. |
-| `410.12` Class names | Every class in the markup is one from the Class Map of module spec 400, and no element has a `style` attribute. Reason: [D22][d22], [finding `AZ`][f-az]. |
+| `410.12` Class names | The markup is the old theme's: its class names and its structure, from the Class Map of module spec 400, with a class of the app layer wherever an old template had an inline style. No element has a `style` attribute. Reason: [D41][d41], [D22][d22]. |
 | `410.13` Serving the stylesheet | The `web` image compiles the SCSS in a build stage and collects it while the image is built. WhiteNoise serves it from the app, under a file name that carries a hash of its contents. Reason: [finding `BB`][f-bb], [finding `AR`][f-ar]. |
-| `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Module `420` adds a Brands link when it adds the page at `/brand/`. Reason: [finding `AU`][f-au], [D26][d26]. |
+| `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Module `420` adds a Brands link when it adds the page at `/brand/`, and the "All brands" link is back with it ([issue #111][i111]). Reviews, About, and "All reviews" stay out. Reason: [finding `AU`][f-au], [D26][d26]. |
 | `410.15` Dates | Shown in UTC as `May 19, 2026`, inside a `time` element that also carries the full timestamp. Reason: [finding `F`][f-f]. |
 | `410.16` New packages | `nh3` and `whitenoise==6.12.0` are added to `backend/requirements.txt`, with what they bring in. Reason: [spec 000, row `0.2`][s000-0]. |
 | `410.17` The site name | One setting, read from `SITE_NAME`, with the default `Brand Reviews Challenge`, the old site's title. Reason: [finding `AU`][f-au]. |
@@ -59,26 +59,26 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 ### Every Page
 
 - **`A`**: `The Frame` -- `html` with `lang="en"`, a viewport meta tag, one stylesheet link, then `header.site-header`, `main`, and `footer.site-footer`.
-- **`B`**: `The Header` -- the site name as a link to `/` in `.site-header__title`, which MUST NOT be a heading, and `nav.site-nav` with the label Primary.
-- **`C`**: `Stars` -- `.stars` with an `aria-label` of the form `Rating: 3.9 out of 5`, one `.stars__star--full` for each whole point of the average, `.stars__star--empty` for the rest up to five, and, where the page shows the number, `.stars__value` with one decimal. For a brand with no reviews the label and the text are `Not yet rated` and all five stars are empty.
+- **`B`**: `The Header` -- the site name as a link to `/` in `.site-title`, which MUST NOT be a heading, and `nav.site-nav` with the label Primary.
+- **`C`**: `Stars` -- `.stars` with an `aria-label` of the form `Rating: 3.9 out of 5`, one `.star-full` for each whole point of the average, `.star-empty` for the rest up to five, and, where the page shows the number, `.rating-value` with one decimal. It sits in a `div` of its own, as the theme has it. For a brand with no reviews the label and the text are `Not yet rated` and all five stars are empty.
 - **`D`**: `A Byline` -- the reviewer name, then a comma and the location only when a location is stored.
 
 ### The Homepage
 
-- **`A`**: `Hero` -- `.hero` with the `h1` "Honest reviews of consumer brands" in `.hero__title` and one sentence in `.hero__lead`.
-- **`B`**: `Featured Brands` -- a `.section` titled "Featured Brands" holding a `.card-grid` of at most six `article.card` elements. Each has a `.badge` with the industry name, a `.card__title` linking to the brand page, `.stars` with the value, `.card__meta` with the headquarters, and `.card__excerpt` with the short description.
-- **`C`**: `Recent Reviews` -- a `.section` titled "Recent Reviews" holding a `.card-grid` of at most six `article.card` elements. Each has a `.card__meta` linking to the brand page, a `.card__title` linking to the review page, `.stars` without the value, `.card__excerpt` with the first 24 words of the plain text, and a `.card__meta` byline.
+- **`A`**: `Hero` -- `.hero` with the `h1` "Honest reviews of consumer brands" and one sentence, the old home page's.
+- **`B`**: `Featured Brands` -- a `.section` whose `.section-header` holds the title "Featured Brands" and the link "All brands", and a `.grid` of at most six `article.card` elements. Each has a `.badge` with the industry name, in a wrapper so that it is no wider than its word; an `h3` linking to the brand page; `.stars` with the value; a `.meta` with the headquarters; and an `.excerpt` with the short description.
+- **`C`**: `Recent Reviews` -- a `.section.section--surface`, the white band, titled "Recent Reviews", with a `.grid` of at most six `article.card` elements. Each has a `.meta` linking to the brand page, an `h3` linking to the review page, `.stars` without the value, an `.excerpt` with the first 24 words of the plain text, and a `.meta` byline.
 
 ### The Brand Page
 
-- **`A`**: `Top` -- `.brand-hero` with the `.badge`, the name as the `h1` in `.brand-hero__title`, `.stars` with the value, the count as `(12 reviews)` or `(1 review)`, and `.brand-hero__meta` with headquarters, founding year, and website, each shown only when stored.
-- **`B`**: `Body` -- `.brand-body__content` with the cleaned body.
-- **`C`**: `Reviews` -- `.reviews-section` titled "Customer Reviews". Each review is an `article.review-item` with its title linking to the review page, `.stars` without the value, a `.review-item__byline` with the byline and the date, and `.review-item__body` with the cleaned body. With no reviews it shows the sentence "No reviews yet." With more than 20 it shows a `.pagination`.
+- **`A`**: `Top` -- `.brand-hero` with the `.badge`, the name as the `h1`, `.stars` with the value, the count as `(12 reviews)` or `(1 review)`, and `.brand-meta` with headquarters, founding year, and website, each shown only when stored.
+- **`B`**: `Body` -- `.brand-body .content` with the cleaned body.
+- **`C`**: `Reviews` -- `.reviews-section` titled "Customer Reviews". Each review is an `article.review-item` with its title linking to the review page, `.stars` without the value, a `.review-byline` with the byline and the date, and `.review-body` with the cleaned body. With no reviews it shows the sentence "No reviews yet." With more than 20 it shows a `.pagination`.
 
 ### The Review Page
 
-- **`A`**: `Top` -- `.review-hero` with `.review-hero__brand-link` linking to the brand page, the title as the `h1` in `.review-hero__title`, `.stars` with the value, and the byline with the date.
-- **`B`**: `Body` -- `.brand-body__content` with the cleaned body.
+- **`A`**: `Top` -- `.review-hero` with a `.brand-link` back to the brand page, the title as the `h1`, `.stars` with the value, and the byline with the date.
+- **`B`**: `Body` -- `.brand-body .content` with the cleaned body.
 
 ### Option B
 
@@ -157,7 +157,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC22`**: Given an empty catalog, When `/brand/no-such-brand/` is read, Then the status is `404`, the page holds the site header, and the page does not hold the text `DEBUG = True`. Planted fault: a missing brand is not handled and the answer is `500`. Prior proof: none.
 - **`I30-AC23`**: Given a brand named "Acme Insurance Co." whose `seo_title` is "Acme Insurance Reviews" and whose `seo_description` is "Read 12 reviews.", When its page is read, Then the `title` element holds "Acme Insurance Reviews" and the meta description holds "Read 12 reviews.". Planted fault: the title is always the brand's name. Prior proof: finding `AW` (run 1 N22; run 4 F18; run 5 F27).
 - **`I30-AC24`**: Given the homepage, When the address in its stylesheet link is fetched, Then the status is `200`, the content type is `text/css`, and the body holds `.site-header`. Planted fault: WhiteNoise is left out, so the app serves no static file. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
-- **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one in the New class column of module spec 400's Class Map, and no `style` attribute exists. Planted fault: the brand grid uses the old class `grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
+- **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one of module spec 400's Class Map or its app layer, and no `style` attribute exists. Planted fault: the brand grid uses the replaced class `card-grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
 
 ## Budget
@@ -193,6 +193,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 13 2026 | v1 | Initial draft: three pages, seventeen decisions, twenty-six criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 210 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | The markup is the old theme's own ([issue #111][i111], D41): decision `410.12`, the page descriptions, and `I30-AC25` name its classes. The "All brands" link, the home page's sentence, the white band, and the badge's wrapper are back. No other criterion changed; the sealed test reads the new names. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -214,9 +215,10 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 [f-au]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-au
 [f-av]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-av
 [f-aw]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-aw
-[f-az]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az
 [f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
 [f-be]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-be
 [d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
 [d27]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d27-one-function-cuts-text-to-words
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
+[d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
+[i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111

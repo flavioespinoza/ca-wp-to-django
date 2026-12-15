@@ -356,13 +356,25 @@ Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the r
 
 ## Compile The SCSS
 
-The SCSS source tree is in `frontend/scss/` and compiles with Docker and nothing else:
+Django compiles the stylesheet. The command needs Docker and nothing else; Node.js and npm have no part in it:
 
 ```bash
 docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 ```
 
-The stylesheet lands at `frontend/dist/main.css` (built, not committed). The `web` image compiles the same source when it is built ([module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md)).
+```text
+/frontend/scss/theme.scss -> /frontend/dist/theme.css
+/frontend/scss/main.scss -> /frontend/dist/main.css
+```
+
+Both files land in `frontend/dist/` (built, not committed). An error in the SCSS makes the command fail and changes neither file. The `web` image runs the same command when it is built, so an error stops that build too.
+
+The source tree in `frontend/scss/` has two layers ([D41](docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it)):
+
+- **The Theme Layer** -- `abstracts/` (every color, length, and font, and the functions that read them), `base/`, `layout/`, `components/`, and `pages/`. It keeps the class names and the values of [`reference/theme.css`](reference/theme.css) and compiles alone, to `theme.css`. Put that file in place of the theme's stylesheet on the running WordPress site and no pixel moves: a test does this on nine pages at four widths.
+- **The App Layer** -- `app/`, one partial for each block the theme never had: the filter, the sort control, the messages, a class for each inline style of the old templates, and the outline that shows where the keyboard is. `main.css` is the theme layer and then this one, and is what the site serves.
+
+To add a component, add one partial to `app/` and one line to `app/_index.scss`. A color or a length comes from a function, and a name that does not exist stops the build. The steps are in [the tree's own README](frontend/scss/README.md), and the reasons are in [module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
 
 ## The Shared Auth Library
 
@@ -438,11 +450,13 @@ SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build sha
 backend/.venv/bin/pytest shared/tests/core/test_i35_module_300_readme.py
 docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
+node --test frontend/tests/acceptance/test-i111-compile.test.mjs
 FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
 docker pull mcr.microsoft.com/playwright:v1.66.0-noble
 docker compose --profile e2e run --rm -T --no-deps -e PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 playwright npm ci
 node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
+frontend/tests/acceptance/run-i111-e2e.sh
 ```
 
 In order, the results include:
@@ -456,13 +470,19 @@ files already formatted
 6 passed
 1 passed
 pass 2
+pass 4
 pass 11
 pass 3
 pass 4
 pass 16
 pass 5
 pass 1
+pass 2
+pass 2
+pass 1
 ```
+
+The last script compares our pages with the running WordPress site. Its three results are the two layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, and our pages against WordPress, where every difference that remains is listed in [the test](frontend/tests/acceptance/test-i111-pages-match.mjs) with its reason.
 
 The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
 
@@ -479,7 +499,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from two recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from four recorded exceptions:
 
 ```bash
 gate() {
@@ -500,10 +520,12 @@ gate 320 3da7f10 authservice/tests/acceptance/test_i33_module_320.py
 gate 330 28956cd backend/tests/acceptance/test_i32_module_330.py \
   --allow-seal-break "the build around the test changed after it was sealed"
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
-gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs
+gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
+  --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, no assertion changed (Seal Note)"
-gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111)"
+gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
+  --allow-seal-break "the theme's class names (issue #111)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -519,7 +541,7 @@ evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-The exceptions are modules 330 and 410, which each had one change to a test after it was sealed; their evidence files give the reason. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every line that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 

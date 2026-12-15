@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v6 | Sun Dec 13 2026 - 12:11 PM (MST)
+v7 | Tue Dec 15 2026 - 06:09 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -111,17 +111,17 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 | `5.2` Fetching | One hook, `hooks/use-brand-list.ts`, calls the endpoint, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. No state library and no data library for one endpoint. Reason: [D20][d20]. |
 | `5.3` Edges the endpoint forces | A `404` for a page past the end sends the component back to page 1. A null rating shows as not yet rated. A null top review shows no snippet. Reason: [finding `U`][f-u], [finding `X`][f-x]. |
 | `5.4` Language and mounting | TypeScript, for type checks against the API's data shape; it is this build's choice, and `CHALLENGE.md` names no language for the component. The component is built to a static bundle and mounted on a page Django renders. Reason: [D21][d21]. |
-| `5.5` Styling | The component uses class names from the SCSS tree. One styling system serves the server-rendered pages and the component. Reason: [D22][d22]. |
+| `5.5` Styling | The component uses class names from the SCSS tree: the theme's own for what the theme had, and the app layer's for the rest. One styling system serves the server-rendered pages and the component. Reason: [D22][d22], [D41][d41]. |
 | `5.6` Accessibility | The results are a list of articles. Every control has a visible label. The result count is announced through a polite live region. Loading sets `aria-busy`. An error shows a message and a retry button. Everything works from the keyboard. Reason: [D23][d23]. |
 
 ### 6. SCSS Architecture
 
 | Decision | Value |
 |----------|-------|
-| `6.1` Partials | `frontend/scss/` holds `abstracts/` (tokens and mixins, no CSS output), `base/`, `layout/`, `components/` (one partial per component), `pages/`, and `main.scss`, which only loads the others with `@use`. A second engineer adds a component by adding one partial and one `@use` line. Reason: [finding `AY`][f-ay]. |
-| `6.2` Tokens | One source for color, spacing, type, and radius, written out as CSS custom properties. The duplicate `--color-accent` is folded into one token, and no partial holds a hard-coded color or length. Reason: [finding `AY`][f-ay]. |
-| `6.3` Breakpoints | One breakpoint map and one mixin. Mobile-first: the reference stylesheet's single `max-width: 640px` rule becomes a `min-width` rule. Reason: [finding `AX`][f-ax]. |
-| `6.4` Naming | Block, element, modifier (`brand-card__title--muted`), one block per partial. Reason: [finding `AZ`][f-az]. |
+| `6.1` Partials | `frontend/scss/` holds two layers. The theme layer is `abstracts/` (tokens and mixins, no CSS output), `base/`, `layout/`, `components/`, and `pages/`, and compiles alone from `theme.scss`. The app layer is `app/`, one partial per block. `main.scss` loads both and is what the site serves. Django compiles them. A second engineer adds a component by adding one partial and one line. Reason: [D41][d41], [finding `AY`][f-ay]. |
+| `6.2` Tokens | One source for color, spacing, type, and radius. The reference's custom properties keep their names; the unused duplicate `--color-accent` is left out; and no partial holds a hard-coded color or length. Reason: [D41][d41], [finding `AY`][f-ay]. |
+| `6.3` Breakpoints | One breakpoint map and one mixin, which writes the reference's own query, `max-width: 640px`. Reason: [D41][d41], [finding `AX`][f-ax]. |
+| `6.4` Naming | The theme layer keeps the reference's class names and nesting, so that it can take the place of the theme's stylesheet. The app layer uses block, element, modifier (`status-message__action`), one block per partial. Reason: [D41][d41], [finding `AZ`][f-az]. |
 | `6.5` What the SCSS covers | The theme's own classes. The classes WordPress generates and its inline style blocks are not carried. Reason: [finding `AZ`][f-az]. |
 | `6.6` The look | The Designer sets the token values and the look inside rows `6.1` to `6.5`. Reason: [D12][d12]. |
 
@@ -209,6 +209,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 13 2026 | v4 | Row `5.1` is settled by the lead and links D19: the brand list keeps its state in the URL. Four rows still wait. |
 | Dec 13 2026 | v5 | Rows `5.2`, `5.4`, `5.5`, and `5.6` are settled by the lead and link D20 to D23. Row `5.4` now says TypeScript is this build's choice, not a requirement. No unresolved question remains, so the status is Active. |
 | Dec 13 2026 | v6 | Row `0.9` gains `/brand/`, the page that holds the brand list component, as the lead decided (D26); module spec 420 specifies it. |
+| Dec 15 2026 | v7 | Rows `5.5` and `6.1` to `6.4` follow D41 ([issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111)): the stylesheet keeps the theme's own class names in a layer of its own, what the theme never had is in a second layer, and Django compiles both. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -291,3 +292,4 @@ MariaDB (read-only connection) --> import_wordpress
 [d19]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url
 [d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
 [d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off
+[d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it

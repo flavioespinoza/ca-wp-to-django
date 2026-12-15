@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Tue Dec 15 2026 - 06:09 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -47,7 +47,7 @@ The React `<BrandList />` component and the page it lives on, `/brand/`. `CHALLE
 | `420.11` A card | An `article` in a list item: the industry, the name linked to the brand's page, the stars and rating or "Not yet rated", the review count, the short description, and, when the brand has a top review, its snippet with the reviewer's name, linked to the review. Reason: [spec 000, row `5.3`][s000-5], [module spec 210, decision `210.4`][s210], [finding `X`][f-x]. |
 | `420.12` Paging | Previous and Next buttons and the text "Page 2 of 5". A button that leads nowhere is disabled. After a page change, focus moves to the results heading. Reason: [D23][d23]. |
 | `420.13` Announcing | One polite live region says how many brands were found after each load. Reason: [D23][d23]. |
-| `420.14` Class names | The classes of module spec 400's Class Map, and the new ones listed in this spec, each in a new partial or as a new element of an existing block. No inline style. Reason: [D22][d22]. |
+| `420.14` Class names | The theme's own class names and structure for what the theme had, from module spec 400's Class Map, and the app layer's classes listed in this spec for the rest. No inline style. Reason: [D41][d41], [D22][d22]. |
 | `420.15` The checks | The criteria are run in a real headless browser against the running stack, from a container. Pure functions, such as reading and writing the URL's values, also have tests on Node's built-in runner. Reason: [D31][d31], [D24][d24]. |
 | `420.16` Two earlier specs are amended | Spec 000 row `0.9` gains `/brand/`. Module spec 400's `I31-AC8` is reworded so that it holds when this module adds classes to the stylesheet. Reason: [D26][d26]. |
 | `420.17` One way to run it | The component is built into the `web` image and runs as part of the stack, at `/brand/`. There is no development server of its own. Reason: [D32][d32]. |
@@ -60,29 +60,39 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ```txt
 main
-  h1 "Brands"
-  div#brand-list-root                     the component mounts here
-    form.brand-list__controls
-      fieldset.filter-group               legend "Industry"; one labelled checkbox per industry
-      label + select.sort-control         "Sort by"
-    p.brand-list__status                  role="status", polite: "12 of 30 brands"
-    section.brand-list__results           aria-busy while loading
-      h2.brand-list__heading              "Results", focusable by script
-      ul.card-grid > li > article.card    or one .status-message (loading, empty, error)
-    nav.pagination                        Previous, "Page 2 of 5", Next
-  noscript                                the list needs JavaScript; a link to the homepage
+  section.hero.hero--compact              h1 "Brands", and one sentence
+  section.section
+    div#brand-list-root                   the component mounts here
+      form.brand-list__controls
+        fieldset.filter-group             legend "Industry"; one labelled checkbox per industry
+        label + select.sort-control       "Sort by"
+      div.section-header
+        h2.brand-list__heading            "Results", focusable by script
+        p.brand-list__status              role="status", polite: "12 of 30 brands"
+      section.brand-list__results         named by the heading; aria-busy while loading
+        ul.grid.grid--list > li.grid__item > article.card
+                                          or one .status-message (loading, empty, error)
+      nav.pagination                      Previous, "Page 2 of 5", Next
+    noscript                              the list needs JavaScript; a link to the homepage
 ```
+
+A card is the theme's: the badge in its wrapper, the name in an `h3`, the stars with the count beside them, and the `.excerpt`. The top review follows it.
 
 ### Classes This Module Adds
 
+All are in the app layer of [module spec 400][s400-app].
+
 | Class | Partial |
 |-------|---------|
-| `.brand-list__controls`, `.brand-list__status`, `.brand-list__results`, `.brand-list__heading` | `components/_brand-list` |
-| `.filter-group`, `.filter-group__legend`, `.filter-group__option` | `components/_filter-group` |
-| `.sort-control`, `.sort-control__label` | `components/_sort-control` |
-| `.status-message`, `.status-message--loading`, `.status-message--empty`, `.status-message--error`, `.status-message__action` | `components/_status-message` |
-| `.card__count`, `.card__snippet`, `.card__snippet-source` | `components/_card` |
-| `.pagination__item--disabled`, `.pagination__status` | `components/_pagination` |
+| `.brand-list__controls`, `.brand-list__status`, `.brand-list__results`, `.brand-list__heading` | `app/_brand-list` (the heading looks as the theme draws it, so it needs no rule) |
+| `.filter-group`, `.filter-group__legend`, `.filter-group__option` | `app/_filter-group` |
+| `.sort-control`, `.sort-control__label` | `app/_sort-control` |
+| `.status-message`, `.status-message--loading`, `.status-message--empty`, `.status-message--error`, `.status-message__action` | `app/_status-message` |
+| `.card__count`, `.card__snippet`, `.card__snippet-source` | `app/_card` |
+| `.grid--list`, `.grid__item` | `app/_grid` |
+| `.pagination__button`, `.pagination__status` | `app/_pagination` |
+| `.hero--compact` | `app/_hero` |
+| `.visually-hidden` | `app/_visually-hidden` |
 
 ### Rules
 
@@ -94,7 +104,7 @@ main
 - **`F`**: `Focus Is Never Lost` -- after any update the focused element MUST still exist, or focus MUST be moved to the results heading.
 - **`G`**: `Real Controls` -- checkboxes, a select, and buttons MUST be the native elements, not styled generic ones.
 - **`H`**: `The Script Stays On Its Page` -- the script element, and the data Django writes into the page for it, MUST be on `/brand/` only. The homepage, a brand page, and a review page MUST hold no `script` element: criteria `I30-AC14` to `I30-AC16` of [module spec 410][s410-ac] read those pages for one.
-- **`J`**: `The Brands Link Brings No New Class` -- the Brands link MUST carry `.site-nav__link`, the class the Home link has, so the three pages of module `410` still hold no class outside the Class Map (`I30-AC25`).
+- **`J`**: `The Brands Link Brings No New Class` -- the Brands link MUST carry no class, as the Home link carries none: `.site-nav a` styles both. So the three pages of module `410` still hold no class outside the Class Map (`I30-AC25`).
 
 ### Option B
 
@@ -123,7 +133,7 @@ frontend/
     hooks/                            use-brand-list.ts  use-list-params.ts
     types/                            brand-types.ts
     utils/                            list-params.ts  (read, clean, and write the URL's values)
-  scss/components/                    the new partials of the table above
+  scss/app/                           the new partials of the table above
   tests/                              unit tests for utils; the browser tests for the criteria
 backend/
   catalog/page_views.py, urls.py      the /brand/ page
@@ -210,6 +220,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 | Dec 13 2026 | v1 | Initial draft: the page at `/brand/`, sixteen decisions, the added classes, an Option B table, twenty-five criteria run in a browser; spec 000 row `0.9` and module spec 400's `I31-AC8` amended. |
 | Dec 13 2026 | v2 | The lead approved a headless browser for the checks, with a simulated page as Option B (D31, decision `420.15`), and running the component as part of the stack with no development server of its own (D32, new decision `420.17`). Module spec 210 is merged, so decision `420.11` links it. Checked against module 410's criteria: two rules are added, `H` (the script stays on `/brand/`) and `J` (the Brands link brings no new class), with one new criterion, `I29-AC26`, so `I30-AC14` to `I30-AC16` and `I30-AC25` still pass once this module is built. The three unresolved questions are closed and the section is removed. Status is Active. Twenty-six criteria. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 390 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | The component prints the old theme's class names and structure ([issue #111][i111], D41), under the theme's own banner. Decision `420.14`, rule `J`, the markup, and the table of added classes follow. What the component does is unchanged: the request, the filter, the sort, the paging, the address, and the top review. The sealed test reads the new names. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state
@@ -233,3 +244,6 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 [d31]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d31-the-brand-list-is-checked-in-a-headless-browser
 [d32]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d32-the-component-runs-as-part-of-the-stack
 [d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
+[d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
+[i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111
+[s400-app]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
