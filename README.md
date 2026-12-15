@@ -160,6 +160,7 @@ It prints:
 
 ```text
 {"status": "ok", "database": "ok"}
+{"status": "ok", "database": "ok"}
 200
 ```
 
