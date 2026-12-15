@@ -69,7 +69,7 @@ test("I111-AC5: an undefined variable in one partial makes the command fail, and
 });
 
 test("I111-AC6: the same fault stops the image build, at the compile step", () => {
-  const listed = run("git", ["ls-files", "backend", "frontend", "shared", "reference/theme.css"]);
+  const listed = run("git", ["ls-files", "--cached", "--others", "--exclude-standard", "backend", "frontend", "shared", "reference/theme.css"]);
   assert.equal(listed.status, 0, listed.output);
   inTemporaryFolder((folder) => {
     for (const file of listed.output.split("\n").filter((name) => name && fs.existsSync(path.join(REPO_ROOT, name)))) {
