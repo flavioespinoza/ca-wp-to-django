@@ -17,7 +17,7 @@ the doc comment says which.
 Every test empties the catalog first: never run this suite against a database
 whose rows matter.
 
-See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
 """
 
 # The shell scripts below are strings kept one statement to a line, so a long line is allowed in this file.
@@ -100,7 +100,7 @@ def native_state():
 def docker(*args, stdin=None, timeout=300):
     """Run `docker compose` from the repository root and return the finished process.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-for-the-build
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     return subprocess.run(
         ["docker", "compose", *args],
@@ -115,7 +115,7 @@ def docker(*args, stdin=None, timeout=300):
 def sql(statements, database="wp"):
     """Run SQL as root inside the `db` container and return its rows as lists of tab-separated cells.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-for-the-build
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     done = docker(
         "exec",
@@ -133,7 +133,7 @@ def sql(statements, database="wp"):
 def flush():
     """Empty the catalog with `manage.py flush`.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     done = docker("exec", "-T", "web", "python", "manage.py", "flush", "--noinput")
     assert done.returncode == 0, f"Given failed: flush exited {done.returncode}: {done.stderr[-600:]}"
@@ -166,7 +166,7 @@ def orm(script):
 def run_import(*flags, database=None):
     """Run `manage.py import_wordpress` in `web` with the import switched on; return its exit code and output.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#settings
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     args = ["exec", "-T", "-e", "WP_IMPORT_ENABLED=1"]
     if database:
@@ -178,7 +178,7 @@ def run_import(*flags, database=None):
 def imported(*flags, database=None):
     """Run the import and fail the test unless it exits `0`; return its output.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     code, output = run_import(*flags, database=database)
     assert code == 0, f"import exited {code}: {output[-800:]!r}"
@@ -188,7 +188,7 @@ def imported(*flags, database=None):
 def summary(output):
     """Return the four summary lines of an import's output as `{type: {count name: number}}`.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     found = {}
     for line in output.splitlines():
@@ -202,7 +202,7 @@ def summary(output):
 def counts(**nonzero):
     """Return one type's counts: every count `0` except those given.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     return {name: nonzero.get(name, 0) for name in COUNTS}
 
@@ -293,7 +293,7 @@ def test_i125_ac1_native_rows_save_and_the_list_still_answers():
 
     Planted fault: `short_description` or `body_text` remains empty when omitted on creation.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     state = orm(
@@ -340,7 +340,7 @@ def test_i125_ac2_body_html_edit_refreshes_body_text_and_an_explicit_one_wins():
 
     Planted fault: `save()` only fills `body_text` when empty and leaves stale `body_text` after a `body_html` edit.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     got = orm(
@@ -393,7 +393,7 @@ def test_i125_ac3_import_with_prune_leaves_native_rows_and_counts_none_missing()
 
     Planted fault: `missing_and_prune` matches `wp_*_id IS NULL` rows and prunes them.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     before = orm("natives()\nout(native_state())")
@@ -424,7 +424,7 @@ def test_i125_ac3_wordpress_rows_gone_from_the_source_are_still_missing_and_prun
 
     Planted fault: `--prune` is skipped whenever a native row exists.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     before = orm("natives()\nout(native_state())")
@@ -449,7 +449,7 @@ def test_i125_ac4_second_import_changes_nothing_and_the_list_is_identical():
 
     Planted fault: `source_hash` mismatches on the second run and re-updates unchanged rows.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     orm("natives()\nout(1)")
@@ -508,7 +508,7 @@ def test_i125_ac5_a_wordpress_brand_on_a_native_slug_is_rejected_in_plain_words(
 
     Planted fault: `import_wordpress` prints a raw database constraint error instead of the plain-language message.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     before = orm("natives('alpha')\nout(native_state())")
@@ -547,7 +547,7 @@ def test_i125_ac5_a_changed_wordpress_slug_that_hits_a_native_one_is_rejected_th
 
     Planted fault: the check runs only when a row is created.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     with scratch() as database:
@@ -577,7 +577,7 @@ def test_i125_ac5_industry_and_review_slug_collisions_get_the_same_plain_message
 
     Planted fault: only brands get the plain message; the other kinds print the raw database error.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     before = orm("natives()\nout(native_state())")
@@ -617,7 +617,7 @@ def test_i125_ac6_a_wordpress_id_is_unique_when_present_and_free_when_absent():
 
     Planted fault: uniqueness on non-null WordPress IDs is dropped.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#acceptance-criteria
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     got = orm(
@@ -666,7 +666,7 @@ def test_i125_schema_columns_are_nullable_migration_0003_applies_and_the_models_
 
     Planted fault: the models are changed and no migration `0003` is written, or the column is still `NOT NULL`.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     got = orm(
@@ -720,11 +720,17 @@ def test_i125_derivation_edge_cases_in_how_a_row_is_loaded_edited_and_saved():
     d. a row loaded with `only()` and edited in `body_html` is refreshed, and a deferred row saved for an
        unrelated field raises nothing and keeps `body_text` (Option B names this as the trap of `from_db()`);
     e. a hand-set `body_text` that differs from the HTML survives a load, an unrelated edit, and a save;
-    f. a row with no HTML and no text saves, and both stay empty.
+    f. a row with no HTML and no text saves, and both stay empty;
+    g. a row changed by `QuerySet.update()`, then `refresh_from_db()`, then edited in `body_html`, follows the edit;
+    h. `body_html` edited, then `save(update_fields=["name"])` (`title` for a review), then `save()`: the second save
+       still refreshes `body_text`;
+    i. a row loaded with `only("name")` (`only("title")`) and saved unedited changes no field, `updated_at` included;
+    j. Design 4: `short_description` is 22 words and an ellipsis for 30 words, whole for exactly 22, kept when given
+       (through a save and a `body_html` edit), and refilled from the current `body_text` when cleared.
 
-    Planted fault: the remembered `body_html` is never refreshed after a save, or `from_db()` breaks on deferred fields.
+    Planted fault: the text is compared with a copy kept at load time, so a refresh, a partial save, or a deferred load leaves it stale.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     got = orm(
@@ -791,6 +797,57 @@ res["e"] = [fresh(Brand, "b").body_text, fresh(Review, "rb").body_text]
 f = Brand.objects.create(wp_post_id=nid(), name="F", slug="f", industry=ind, body_html="", published_at=NOW)
 fr = Review.objects.create(wp_post_id=nid(), brand=f, reviewer=rev, title="t", slug="rf", body_html="", rating=2, reviewer_name="n", published_at=NOW)
 res["f"] = [fresh(Brand, "f").body_text, fresh(Brand, "f").short_description, fresh(Review, "rf").body_text]
+
+# g. a database change, refresh_from_db(), then an edit
+for model, slug in ((Brand, "b"), (Review, "rb")):
+    x = model.objects.get(slug=slug)
+    model.objects.filter(pk=x.pk).update(body_html="<p>from update</p>", body_text="from update")
+    x.refresh_from_db()
+    x.body_html = "<p>after refresh</p>"
+    x.save()
+res["g"] = [fresh(Brand, "b").body_text, fresh(Review, "rb").body_text]
+
+# h. an edit, a save that names other fields only, then a plain save
+hb = Brand.objects.get(slug="b")
+hb.body_html = "<p>held back</p>"
+hb.name = "Held"
+hb.save(update_fields=["name"])
+hb.save()
+hr = Review.objects.get(slug="rb")
+hr.body_html = "<p>held back review</p>"
+hr.title = "Held"
+hr.save(update_fields=["title"])
+hr.save()
+res["h"] = [fresh(Brand, "b").body_text, fresh(Review, "rb").body_text]
+
+# i. only("name") saved unedited changes no other field
+def snap(model, slug):
+    return model.objects.filter(slug=slug).values().get()
+
+before = [snap(Brand, "b"), snap(Review, "rb")]
+ob = Brand.objects.only("name").get(slug="b")
+ob.save()
+orv = Review.objects.only("title").get(slug="rb")
+orv.save()
+res["i"] = [before[0] == snap(Brand, "b"), before[1] == snap(Review, "rb")]
+
+# j. short_description: cut to 22 words, kept when given, refilled when cleared
+Brand.objects.create(wp_post_id=nid(), name="Long", slug="long", industry=ind, body_html="<p>" + words(30) + "</p>", published_at=NOW)
+Brand.objects.create(wp_post_id=nid(), name="Exact", slug="exact", industry=ind, body_html="<p>" + words(22) + "</p>", published_at=NOW)
+Brand.objects.create(wp_post_id=nid(), name="Given", slug="given", industry=ind, body_html="<p>" + words(30) + "</p>", short_description="Editor wording", published_at=NOW)
+res["long"] = fresh(Brand, "long").short_description
+res["exact"] = fresh(Brand, "exact").short_description
+g = fresh(Brand, "given")
+g.name = "Given renamed"
+g.save()
+g = fresh(Brand, "given")
+g.body_html = "<p>Entirely new body text</p>"
+g.save()
+res["given"] = [fresh(Brand, "given").short_description, fresh(Brand, "given").body_text]
+g = fresh(Brand, "given")
+g.short_description = ""
+g.save()
+res["cleared"] = fresh(Brand, "given").short_description
 out(res)
 """
     )
@@ -801,43 +858,9 @@ out(res)
     assert got["d_unrelated"] == ["fifth", "B renamed"], got["d_unrelated"]
     assert got["e"] == ["Hand set text", "Hand set review text"], got["e"]
     assert got["f"] == ["", "", ""], got["f"]
-
-
-def test_i125_short_description_is_filled_only_when_empty():
-    """I125 Design, Derived Plain Text 4: `short_description` is the first 22 words of `body_text`, and only when empty.
-
-    a. 30 words give 22 words and an ellipsis; exactly 22 words give the whole text with no ellipsis;
-    b. a given `short_description` survives creation, a save, and a `body_html` edit;
-    c. one cleared to the empty string is filled again from the current `body_text` on the next save.
-
-    Planted fault: `save()` overwrites a `short_description` an editor wrote.
-
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
-    """
-    flush()
-    got = orm(
-        """
-ind = Industry.objects.create(wp_term_id=nid(), name="I", slug="i")
-res = {}
-Brand.objects.create(wp_post_id=nid(), name="Long", slug="long", industry=ind, body_html="<p>" + words(30) + "</p>", published_at=NOW)
-Brand.objects.create(wp_post_id=nid(), name="Exact", slug="exact", industry=ind, body_html="<p>" + words(22) + "</p>", published_at=NOW)
-Brand.objects.create(wp_post_id=nid(), name="Given", slug="given", industry=ind, body_html="<p>" + words(30) + "</p>", short_description="Editor wording", published_at=NOW)
-res["long"] = Brand.objects.get(slug="long").short_description
-res["exact"] = Brand.objects.get(slug="exact").short_description
-g = Brand.objects.get(slug="given")
-g.name = "Given renamed"
-g.save()
-g = Brand.objects.get(slug="given")
-g.body_html = "<p>Entirely new body text</p>"
-g.save()
-res["given"] = [Brand.objects.get(slug="given").short_description, Brand.objects.get(slug="given").body_text]
-g = Brand.objects.get(slug="given")
-g.short_description = ""
-g.save()
-res["cleared"] = Brand.objects.get(slug="given").short_description
-out(res)
-"""
-    )
+    assert got["g"] == ["after refresh", "after refresh"], got["g"]
+    assert got["h"] == ["held back", "held back review"], got["h"]
+    assert got["i"] == [True, True], got["i"]
     assert got["long"] == first_words(words(30), 22), got
     assert got["exact"] == words(22) and ELLIPSIS not in got["exact"], got
     assert got["given"] == ["Editor wording", "Entirely new body text"], got

@@ -95,8 +95,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| `test_count_max` | 9 | 6 criteria plus half again, rounded up (`ceil(6 * 1.5) = 9`). |
-| `runtime_seconds_max` | 5 | Under 1s measured across all 6 tests on SQLite, padded for PostgreSQL + Docker overhead. |
+| `test_count_max` | 11 | 11 tests in `backend/tests/acceptance/test_i125_module_230.py`: 6 criteria, 3 of them with a second test for a case the criterion does not name (a prune that still removes WordPress rows, a slug changed to a native one, the industry and review kinds), plus the schema and migration test and one test for every way a row is loaded, edited, and saved. The earlier 9 was `ceil(6 * 1.5)`. |
+| `runtime_seconds_max` | 30 | 27.2s measured for all 11 tests on PostgreSQL 18 through Docker Compose (`docker compose exec` per step; the six import tests take 2.5s to 3.7s each). The earlier 5 was a SQLite figure. |
 
 ## Not Proven
 
@@ -117,3 +117,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v1 | Initial draft folding Spec 240 into Spec 230 with nullable WordPress IDs and `save()` derivation. |
 | Dec 15 2026 | v2 | Updated per `@Helper - MacBook Pro (adbf8def)` review: added `from_db()` edit detection, plain-language slug collision message, `skipped` reviews for rejected brands, `I125-AC*` criteria, `Budget` table, `Option B` table, and moved `0002` rollback to `Drawbacks`. |
 | Dec 15 2026 | v3 | Replaced load-time `from_db()` caching with a single shared stored-row comparison in `save()` so deferred loads (`only`/`defer`), `refresh_from_db()`, and partial `update_fields` saves all refresh `body_text` while `only("name")` saves leave deferred fields untouched. |
+| Dec 15 2026 | v4 | Budget now states the measured 11 tests and 27.2s on PostgreSQL through Docker, with its source. |
