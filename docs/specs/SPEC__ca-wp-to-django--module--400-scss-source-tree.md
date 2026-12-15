@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v7 | Tue Dec 15 2026 - 07:45 AM (MST)
+v8 | Tue Dec 15 2026 - 12:54 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -235,6 +235,12 @@ The compile command is the one printed in the README section Compile The SCSS. E
 - **`C`**: `Keep Compiling With npm` -- rejected: the stylesheet belongs to pages Django serves, and the Python package brings the same compiler without Node.js ([D41][d41]).
 - **`D`**: `A Style Linter` -- rejected under decision `400.12`: the criteria check the same rules directly, with nothing more to pin.
 
+## What This Spec Missed
+
+- **`A`**: `What Was Observed` -- on Dec 15 2026, after [pull request #86](https://github.com/flavioespinoza/ca-wp-to-django/pull/86) merged with all tests passing, the lead looked at the rendered pages and they did not look right. Placed on the original WordPress pages, the compiled stylesheet left much of them unstyled. On our own pages, badges were stretched and the brands page had no green banner.
+- **`B`**: `What We Deduced` -- versions 1 to 5 of this spec gave every WordPress class a new name through a map we wrote ourselves ([D22][d22]). Its acceptance criteria checked values rule by rule through that map, and none compared a rendered page in a browser. Because the map held the values, the tests passed even though the stylesheet could not style the WordPress markup, and the faults on our own pages came from the HTML rather than the CSS.
+- **`C`**: `How Each Step Was Proven` -- [pull request #38](https://github.com/flavioespinoza/ca-wp-to-django/pull/38) (`1d94b80`) and [D22][d22] approved the renamed class map. [Pull request #86](https://github.com/flavioespinoza/ca-wp-to-django/pull/86) (`edc5778`) merged the first build with its rule-by-rule tests passing. [Issue #111][i111] and [D41][d41] rebuilt the theme layer on the WordPress theme's own class names and proved equivalence with a browser swap across 9 WordPress pages at 4 widths, 36 screens (`frontend/tests/acceptance/test-i111-swap.mjs`), changing 0 pixels.
+
 ## Change Log
 
 | Date | Version | Change |
@@ -246,6 +252,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | Dec 13 2026 | v5 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 20 tests, and at most 120 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v6 | Rebuilt for [issue #111][i111] (D41). The tree is now two layers: the theme layer keeps the reference's own class names, values, and media query, and the app layer holds what the theme never had. Django compiles it with `sass-embedded`; Node.js no longer takes part. Equivalence is proven by a swap on the running WordPress site. Decisions `400.1` to `400.6`, `400.8` to `400.12`, and criteria `I31-AC1` to `I31-AC5`, `I31-AC7` to `I31-AC9`, `I31-AC11`, and `I31-AC12` are reworded; none is dropped, and the sealed test is changed with them. |
 | Dec 15 2026 | v7 | From the first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113). Goal C and The App Layer said the app layer never reaches into the theme. It can. They now say what is true: it may add to a block of the theme, and it may not change what the theme sets. `I31-AC14` is new and holds the list of additions. `I31-AC2` and `I31-AC3` check the served stylesheet again, as they did before v6, beside the theme layer. The table gains `app/_brand-body` and the wraps on `.brand-hero` and `.review-hero`. From the visual check of the same pull request: the sort box and the wrapping of the controls, and the mixin `full-row-below`. |
+| Dec 15 2026 | v8 | Added What This Spec Missed (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), item M): what was observed after pull request #86, what was deduced about the class map and missing browser check, and how each step was proven. Nothing already written was removed. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
