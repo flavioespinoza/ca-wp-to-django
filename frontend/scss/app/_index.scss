@@ -1,4 +1,5 @@
-// What the theme never had. It loads after the theme, adds to it, and repeats none of its rules.
+// The app layer. Some partials are blocks the theme never had; the others add to a block of the theme.
+// It may add, and it may not change what the theme sets: I31-AC2, I31-AC3, and I31-AC14 hold a written list.
 // One partial for each block, named for it. A new one is a new partial and a new line here.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
 
@@ -11,6 +12,7 @@
 @forward "card";
 @forward "review-item";
 @forward "brand-hero";
+@forward "brand-body";
 @forward "review-hero";
 @forward "pagination";
 @forward "brand-list";

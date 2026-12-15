@@ -1,4 +1,5 @@
-// The brand list: the row of controls, the count, and the room the results keep while they load.
+// The brand list: the row of controls, the count, and the results. The results are never lower than one
+// line of a message; they do not keep the height of the cards, so the page gets shorter while they load.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
 
 @use "../abstracts" as *;

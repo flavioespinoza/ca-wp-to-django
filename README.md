@@ -372,7 +372,7 @@ Both files land in `frontend/dist/` (built, not committed). An error in the SCSS
 The source tree in `frontend/scss/` has two layers ([D41](docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it)):
 
 - **The Theme Layer** -- `abstracts/` (every color, length, and font, and the functions that read them), `base/`, `layout/`, `components/`, and `pages/`. It keeps the class names and the values of [`reference/theme.css`](reference/theme.css) and compiles alone, to `theme.css`. Put that file in place of the theme's stylesheet on the running WordPress site and no pixel moves: a test does this on nine pages at four widths.
-- **The App Layer** -- `app/`, one partial for each block the theme never had: the filter, the sort control, the messages, a class for each inline style of the old templates, and the outline that shows where the keyboard is. `main.css` is the theme layer and then this one, and is what the site serves.
+- **The App Layer** -- `app/`, one partial for each block. Some are new: the filter, the sort control, the messages, and the outline that shows where the keyboard is. Others add to a block of the theme, such as a class for each inline style of the old templates. An addition may not change what the theme sets, and a test holds the list of them. `main.css` is the theme layer and then this one, and is what the site serves.
 
 To add a component, add one partial to `app/` and one line to `app/_index.scss`. A color or a length comes from a function, and a name that does not exist stops the build. The steps are in [the tree's own README](frontend/scss/README.md), and the reasons are in [module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
 
@@ -434,7 +434,7 @@ These need Python 3.13 and Node 24 on your machine, as well as Docker ([module s
 
 ### Run The Proofs Yourself
 
-This lints the code and runs the tests of every module, `100` to `420`. The two lines before the last two fetch the browser image and install the Node packages inside it, because a fresh clone has neither:
+This lints the code and runs the tests of every module, `100` to `420`. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
 
 ```bash
 python3.13 -m venv backend/.venv

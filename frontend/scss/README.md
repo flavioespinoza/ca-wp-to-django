@@ -2,7 +2,7 @@
 
 **File:** `frontend/scss/README.md`
 
-The source of the stylesheet, in two layers. The theme layer is `reference/theme.css` taken apart: the same class names and the same values, in named pieces. The app layer is what the theme never had. Why it is built this way is in [module spec 400](../../docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
+The source of the stylesheet, in two layers. The theme layer is `reference/theme.css` taken apart: the same class names and the same values, in named pieces. The app layer adds to it: blocks the theme never had, and a few additions to the theme's own blocks. Why it is built this way is in [module spec 400](../../docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
 
 ## Compile It
 
@@ -28,13 +28,13 @@ frontend/scss/
   layout/         the frame of every page: container, grid, section, header, footer
   components/     pieces for any page: hero, card, stars, badge, review item, pagination
   pages/          rules for one kind of page: a brand, a review, a plain page
-  app/            what the theme never had, one partial for each block
+  app/            the app layer, one partial for each block: new blocks, and additions to the theme's
 ```
 
 ## Two Ways To Name A Class
 
 - **`C`**: `In The Theme Layer` -- the theme's own names, one block at the root and its parts nested inside it: `.card .excerpt`. They stay as they are, because the swap test needs them.
-- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. It needs no nesting, so it cannot reach into the theme.
+- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. A few partials, such as `_card.scss`, also add to a block of the theme. They may add a property, and they may not change one the theme sets. A test holds the written list of every such addition, and fails on any other.
 
 ## Add A Component
 
@@ -42,6 +42,8 @@ frontend/scss/
 2. Take every color and length from a function: `color(primary)`, `space(22)`, `radius(sm)`. A name that does not exist stops the build. Write a narrow-screen rule with `@include respond-below(narrow)`.
 3. Add one `@forward` line to `app/_index.scss`.
 4. Compile, then run the tests with `FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend`.
+
+If the rule is for a class of the theme, it must add and not change, and it needs a line in `ALLOWED_ADDITIONS` in `frontend/tests/acceptance/test-i31-module-400-scss.test.mjs`, with its reason.
 
 A theme rule changes only when `reference/theme.css` does.
 

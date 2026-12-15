@@ -32,7 +32,7 @@ export function BrandCard({ brand }: BrandCardProps) {
           <a href={`/brand/${brand.slug}/`}>{brand.name}</a>
         </h3>
         <div>
-          <span className="stars" aria-label={ariaLabel}>
+          <span className="stars" role="img" aria-label={ariaLabel}>
             {Array.from({ length: fullCount }, (_, idx) => (
               <span key={`f-${idx}`} className="star-full" aria-hidden="true">
                 &#9733;

@@ -7,6 +7,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 """
 
 import shutil
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -47,10 +48,13 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command
         """
         try:
-            from sass_embedded import compile_file
+            from sass_embedded.simple import CLI, CompileOptions
         except ImportError as exc:
             raise CommandError("sass-embedded is not installed: see backend/requirements-scss.txt") from exc
 
+        # The package's own compile_file drops what Sass says when a file compiles, so its command is run here
+        # and a warning is printed.
+        sass = CLI(CompileOptions())
         source_dir, output_dir = options["source_dir"], options["output_dir"]
         compiled = [(entry, Path(entry).with_suffix(".css")) for entry in options["entries"]]
         with TemporaryDirectory() as scratch:
@@ -59,10 +63,12 @@ class Command(BaseCommand):
                 if not source.is_file():
                     raise CommandError(f"SCSS file not found: {source}")
                 target.parent.mkdir(parents=True, exist_ok=True)
-                # A failed compile is reported in the result, not raised, and leaves a file that only shows the error.
-                result = compile_file(source, target, no_sourcemap=True)
-                if not result.ok:
-                    raise CommandError(f"{source} did not compile.\n{result.error}")
+                # A failed compile leaves a file that only shows the error, so nothing is copied after one.
+                done = subprocess.run(sass.command_with_path(source, target), capture_output=True, text=True)
+                if done.returncode != 0:
+                    raise CommandError(f"{source} did not compile.\n{done.stdout}{done.stderr}")
+                if done.stderr:
+                    self.stderr.write(f"{source}:\n{done.stderr}")
             for entry, css in compiled:
                 (output_dir / css).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(Path(scratch) / css, output_dir / css)
