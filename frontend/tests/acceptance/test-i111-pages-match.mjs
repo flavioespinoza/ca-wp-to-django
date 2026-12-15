@@ -59,10 +59,6 @@ const ONLY_ON_ONE_SITE = [
     reason: "The card shows the brand's top review, which the old card did not (decision 420.11).",
   },
   {
-    site: DJANGO, pages: ["brands"], selector: ".pagination > *",
-    reason: "The brand list always shows its paging buttons; WordPress prints none for a single page (decision 420.12).",
-  },
-  {
     site: DJANGO, pages: ["brands"], selector: ".visually-hidden", takesNoRoom: true,
     reason: "The word reviews after the count is for a screen reader. Taking it off must move nothing.",
   },
@@ -89,10 +85,6 @@ const EXPECTED = [
   {
     pages: /^brands$/, selectors: /^\.grid$/, kinds: /^tag$/,
     reason: "The cards are a list, so a screen reader says how many there are (criterion I29-AC2).",
-  },
-  {
-    pages: /^brands$/, selectors: /^\.pagination$/, kinds: /^tag$/,
-    reason: "The paging buttons sit in a nav landmark.",
   },
   {
     pages: /^(home|brands|brand|review)$/, selectors: /./, kinds: /^style:overflow-wrap$/,
