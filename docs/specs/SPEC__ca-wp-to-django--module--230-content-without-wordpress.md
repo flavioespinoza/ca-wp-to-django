@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md`
 
-v3 | Tue Dec 15 2026 - 11:15 AM (MST)
+v5 | Tue Dec 15 2026 - 12:35 PM (MST)
 
 **Status:** Draft
 **Type:** Module Spec
@@ -38,7 +38,7 @@ At commit `6b19ecf`, all four catalog models require a non-null `wp_term_id`, `w
 |----------|-------|
 | **230.1 -- Nullable Unique WordPress IDs** | `Industry.wp_term_id`, `Reviewer.wp_user_id`, `Brand.wp_post_id`, and `Review.wp_post_id` are `IntegerField(unique=True, null=True, blank=True)`. Multiple `NULL` rows are allowed; non-null IDs remain unique ([models spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models)). |
 | **230.2 -- Derived Text on Save via Stored Comparison** | One shared rule for `Brand` and `Review` compares against the stored `body_html` and `body_text` at save time (rather than caching values on load) when `body_html` is being written. `body_text` is derived via `plain_text(body_html)` when empty or when `body_html` changed and `body_text` did not; explicit `body_text` values still win. Saving a row loaded with `only("name")` without editing `body_html` does not read or alter deferred fields. `Brand.short_description` (first 22 words via `cut_words`) is filled only when empty ([top review spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions)). |
-| **230.3 -- Scope Missing and Prune** | `import_wordpress` excludes `wp_*_id IS NULL` rows before counting `missing` or deleting under `--prune`, so native Django content is never touched ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import)). |
+| **230.3 -- Scope Missing and Prune** | `import_wordpress` excludes `wp_*_id IS NULL` rows before counting `missing` or deleting under `--prune`, and `--prune` refuses to delete a missing WordPress `Brand` that still holds any Django-native `Review` (`wp_post_id IS NULL`), leaving that brand counted as `missing` (not `pruned`) with one plain line naming it and stating why ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#rules-of-the-import)). |
 | **230.4 -- Native Slug Collision** | When an incoming WordPress row collides on `slug` with a Django-native row, the WordPress row is `rejected` with a plain message naming the slug and model, its reviews are `skipped`, the native row and its reviews stay untouched, and the command exits `1` ([import spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints)). |
 
 ## Design
@@ -65,7 +65,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 ### WordPress Import Interaction
 
-1. `import_wordpress` MUST filter out rows where `wp_*_id IS NULL` before computing `missing` counts or deleting rows under `--prune`.
+1. `import_wordpress` MUST filter out rows where `wp_*_id IS NULL` before computing `missing` counts or deleting rows under `--prune`. When `--prune` encounters a missing WordPress `Brand` that still holds one or more `Review` rows with `wp_post_id IS NULL`, `import_wordpress` MUST NOT delete that brand (avoiding `on_delete=CASCADE` loss of native reviews); the brand MUST remain counted as `missing` (not `pruned`), and `import_wordpress` MUST print one line naming the brand and stating why (`kept brand wp_post_id=<id>: holds reviews made in this app`).
 2. When an incoming WordPress `Industry`, `Brand`, or `Review` fails to save because its `slug` already belongs to a row with `wp_*_id IS NULL`, `import_wordpress` MUST reject that WordPress row with the plain message ``rejected {kind} {key}={wp_id}: the slug `{slug}` belongs to a {kind} made in this app``, leave the Django-native row untouched, and exit `1`.
 3. When a WordPress brand is rejected for a slug collision, its WordPress reviews MUST be counted as `skipped` (`skipped review wp_post_id=...: its brand wp_post_id=... was not imported`), none of them may be imported, and any existing Django-native reviews on the native brand remain untouched.
 4. Running `import_wordpress` twice against an unchanged WordPress source MUST still report `unchanged` on the second run and produce identical `/api/brands/` JSON.
@@ -90,6 +90,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **`I125-AC5`**: Given a Django-native `Brand` with slug `alpha` and its own `Review`, When `manage.py import_wordpress` runs with a WordPress brand using slug `alpha` and a review for it, Then the command exits `1`, prints ``rejected brand wp_post_id=777: the slug `alpha` belongs to a brand made in this app``, marks the WordPress brand's reviews `skipped` without importing them, and leaves the Django-native brand and its review untouched. Planted fault: `import_wordpress` prints a raw database constraint error instead of the plain-language message. Prior proof: none
 
 - **`I125-AC6`**: Given an `Industry` with `wp_term_id=501`, When a second `Industry` is created with `wp_term_id=501`, Then the database raises `IntegrityError`. Planted fault: uniqueness on non-null WordPress IDs is dropped. Prior proof: none
+
+- **`I125-AC7`**: Given a WordPress-imported `Brand` that holds a Django-native `Review` (`wp_post_id=None`), When that brand disappears from WordPress and `manage.py import_wordpress --prune` runs, Then neither the brand nor its native review is deleted, the brand is counted as `missing 1, pruned 0`, and stdout prints a line naming the brand and stating that it holds reviews made in this app. Planted fault: `--prune` deletes the brand and `on_delete=CASCADE` silently deletes the native review. Prior proof: none
 
 ## Budget
 
@@ -118,3 +120,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v2 | Updated per `@Helper - MacBook Pro (adbf8def)` review: added `from_db()` edit detection, plain-language slug collision message, `skipped` reviews for rejected brands, `I125-AC*` criteria, `Budget` table, `Option B` table, and moved `0002` rollback to `Drawbacks`. |
 | Dec 15 2026 | v3 | Replaced load-time `from_db()` caching with a single shared stored-row comparison in `save()` so deferred loads (`only`/`defer`), `refresh_from_db()`, and partial `update_fields` saves all refresh `body_text` while `only("name")` saves leave deferred fields untouched. |
 | Dec 15 2026 | v4 | Budget now states the measured 11 tests and 27.2s on PostgreSQL through Docker, with its source. |
+| Dec 15 2026 | v5 | Prevented `--prune` from deleting a WordPress brand that holds Django-native reviews (`230.3`, `I125-AC7`). |
