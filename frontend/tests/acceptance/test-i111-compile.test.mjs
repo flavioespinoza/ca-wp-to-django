@@ -58,7 +58,7 @@ test("I111-AC5: an undefined variable in one partial makes the command fail, and
     fs.appendFileSync(path.join(folder, "components", "_card.scss"), FAULT);
     const before = fs.readFileSync(path.join(DIST_DIR, "main.css"), "utf8");
     const done = run("docker", [
-      "compose", "--profile", "frontend", "run", "--rm", "-T", "-v", `${folder}:/frontend/scss:ro`,
+      "compose", "--profile", "frontend", "run", "--rm", "-T", "--build", "-v", `${folder}:/frontend/scss:ro`,
       "frontend", "python", "manage.py", "compile_scss",
     ]);
     assert.notEqual(done.status, 0, "The command exited 0 on an undefined variable");

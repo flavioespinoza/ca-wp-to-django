@@ -31,6 +31,8 @@ test("I106-AC1: 200-character unbroken word stays inside card box", async () => 
         cardClientWidth: card.clientWidth,
         cardRight: cardRect.right,
         snippetRight: snippetRect.right,
+        cardWidth: cardRect.width,
+        gridColumn: parseFloat(getComputedStyle(card.closest(".grid")).gridTemplateColumns),
       };
     });
     assert.ok(
@@ -40,6 +42,10 @@ test("I106-AC1: 200-character unbroken word stays inside card box", async () => 
     assert.ok(
       metrics.snippetRight <= metrics.cardRight + 1,
       `snippet overflows card right edge: snippetRight=${metrics.snippetRight} > cardRight=${metrics.cardRight}`,
+    );
+    assert.ok(
+      metrics.cardWidth <= metrics.gridColumn + 1,
+      `card grew past its column: cardWidth=${metrics.cardWidth} > gridColumn=${metrics.gridColumn}`,
     );
   } finally {
     await context.close();

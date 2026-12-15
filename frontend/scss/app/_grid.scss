@@ -10,6 +10,8 @@
   padding: 0;
 }
 
+// One column that cannot grow, so a card is never wider than its place in the grid.
 .grid__item {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
 }
