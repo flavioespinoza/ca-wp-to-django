@@ -8,6 +8,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 """
 
 import os
+import re
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -74,7 +75,7 @@ def _env_proxy_ssl_header(name):
     if not raw:
         return None
     parts = [part.strip() for part in raw.split(",")]
-    if len(parts) != 2 or not parts[0].startswith("HTTP_") or not parts[1]:
+    if len(parts) != 2 or not re.fullmatch(r"HTTP_[A-Z0-9_]+", parts[0]) or not parts[1]:
         raise ImproperlyConfigured(f"{name} must be HEADER,value (for example HTTP_X_FORWARDED_PROTO,https)")
     return (parts[0], parts[1])
 
