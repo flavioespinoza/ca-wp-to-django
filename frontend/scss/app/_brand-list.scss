@@ -1,5 +1,7 @@
 // The brand list: the row of controls, the count, and the results. The results are never lower than one
 // line of a message; they do not keep the height of the cards, so the page gets shorter while they load.
+// The heading above them, brand-list__heading, has no rule on purpose: it looks as the theme draws an h2 of a
+// section, and the class is the name I29-AC18 finds it by when the keyboard is moved to it.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
 
 @use "../abstracts" as *;
