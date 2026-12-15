@@ -196,6 +196,10 @@ async function read(site, name, width, selectors) {
               place: element.closest(".stars") && ratedBrand(element) ? "brand rating" : "",
               wraps: element.closest(".card, .review-item, .brand-hero, .brand-body, .review-hero") !== null,
               tag: element.tagName,
+              // Where a link goes, on either site: its path and query, and not the address of the site (issue #129).
+              href: element.hasAttribute("href")
+                ? new URL(element.href).pathname + new URL(element.href).search + new URL(element.href).hash
+                : "",
               text: ownText(element),
               width: Math.round(box.width * 100) / 100,
               height: Math.round(box.height * 100) / 100,
