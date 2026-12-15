@@ -5,6 +5,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 """
 import argparse
 import ast
+import importlib.util
 import os
 import re
 import sys
@@ -15,7 +16,18 @@ SKIP_DIRS = {"__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", "no
 
 WRITTEN_REASONS = {
     "python_nested_scope": "Nested class/function defined inside a function body; Griffe documents module- and class-level members only.",
+    "ts_non_callable_exports": "Exported TypeScript interface, type alias, or constant variable documented by TypeDoc (check-docstrings.py checks file headers and exported callables/components only).",
+    "ts_root_readme": "TypeDoc root package index README.md.",
 }
+
+
+def _load_check_docstrings(root: Path):
+    """Load scripts/trust-gates/check-docstrings.py as a module."""
+    path = root / "scripts" / "trust-gates" / "check-docstrings.py"
+    spec = importlib.util.spec_from_file_location("check_docstrings", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
 
 
 def iter_python_files(root: Path):
@@ -105,19 +117,106 @@ def check_python(root: Path, site_dir: Path) -> bool:
     return len(unexplained) == 0
 
 
+def collect_ts_code_entries(root: Path):
+    """Return (file_modules, exported_callables) matching check-docstrings.py."""
+    cd = _load_check_docstrings(root)
+    ts_files = list(cd.iter_ts_files(str(root)))
+    modules = []
+    callables = []
+    for rel in ts_files:
+        mod = rel[len("frontend/src/"):]
+        mod_no_ext = re.sub(r"\.(?:ts|tsx)$", "", mod)
+        modules.append(mod_no_ext)
+        source = (root / rel).read_text(encoding="utf-8", errors="replace")
+        _, masked = cd.scan_comments_and_mask(source)
+        local_decls = {}
+        offset = 0
+        depth = 0
+        for mline in masked.splitlines(keepends=True):
+            line_start = offset
+            offset += len(mline)
+            if depth == 0:
+                if (m := cd.TS_DIRECT_FN_RE.match(mline)):
+                    callables.append((mod_no_ext, m.group(1) or "default"))
+                elif (m := cd.TS_DIRECT_CLASS_RE.match(mline)):
+                    callables.append((mod_no_ext, m.group(1) or "default"))
+                elif (m := cd.TS_DIRECT_VAR_RE.match(mline)):
+                    if cd.is_callable_or_component_const(masked, line_start + m.end()):
+                        callables.append((mod_no_ext, m.group(1)))
+                elif (m := cd.TS_REEXPORT_DEFAULT_RE.match(mline)):
+                    if m.group(1) in local_decls:
+                        callables.append((mod_no_ext, m.group(1)))
+                elif (m := cd.TS_REEXPORT_NAMED_RE.match(mline)):
+                    for part in m.group(1).split(","):
+                        orig = part.strip().split(" as ", 1)[0].strip()
+                        if orig in local_decls:
+                            callables.append((mod_no_ext, orig))
+                elif (m := cd.TS_LOCAL_FN_RE.match(mline)) or (m := cd.TS_LOCAL_CLASS_RE.match(mline)):
+                    local_decls[m.group(1)] = True
+                elif (m := cd.TS_LOCAL_VAR_RE.match(mline)):
+                    if cd.is_callable_or_component_const(masked, line_start + m.end()):
+                        local_decls[m.group(1)] = True
+            depth += mline.count("{") - mline.count("}")
+    return modules, callables
+
+
+def check_typescript(root: Path, ts_dir: Path) -> bool:
+    """Print TypeScript code vs TypeDoc Markdown/site counts and named differences."""
+    modules, callables = collect_ts_code_entries(root)
+    if not ts_dir.is_dir():
+        print(f"[typescript] ERROR: output directory does not exist: {ts_dir}")
+        return False
+
+    md_files = sorted(p.relative_to(ts_dir).as_posix() for p in ts_dir.rglob("*.md"))
+    expected_files = {f"{m}/README.md" for m in modules} | {f"{m}/functions/{name}.md" for m, name in callables}
+    present_set = set(md_files)
+
+    print(f"[typescript] code_checked={len(modules) + len(callables)} (files={len(modules)}, exported_callables={len(callables)})")
+    print(f"[typescript] site_pages={len(md_files)} (matched_checked={len(expected_files & present_set)})")
+
+    missing = sorted(expected_files - present_set)
+    if missing:
+        print(f"[typescript] ERROR: {len(missing)} checked entries missing from TypeDoc output:")
+        for item in missing:
+            print(f"  - {item}: NO WRITTEN REASON")
+        return False
+
+    extras = sorted(present_set - expected_files)
+    if extras:
+        print(f"[typescript] difference (on site, beyond check-docstrings.py): {len(extras)}")
+        for item in extras:
+            if item == "README.md":
+                reason = WRITTEN_REASONS.get("ts_root_readme")
+            elif "/interfaces/" in item or "/type-aliases/" in item or "/variables/" in item:
+                reason = WRITTEN_REASONS.get("ts_non_callable_exports")
+            else:
+                reason = None
+            if reason:
+                print(f"  - {item}: {reason}")
+            else:
+                print(f"  - {item}: NO WRITTEN REASON")
+                return False
+
+    return True
+
+
 def main() -> int:
     """CLI entrypoint."""
     ap = argparse.ArgumentParser(description="Verify doc counts between code and built site.")
     ap.add_argument("--root", default=".", help="Repository root directory")
     ap.add_argument("--site", default="site", help="Built site directory")
-    ap.add_argument("--lang", choices=("python",), default="python", help="Language to check")
+    ap.add_argument("--ts-dir", default=".docs-build/typescript", help="Generated TypeDoc Markdown directory")
+    ap.add_argument("--lang", choices=("python", "typescript", "all"), default="all", help="Language to check")
     args = ap.parse_args()
 
     root = Path(args.root).resolve()
     site_dir = Path(args.site).resolve()
+    ts_dir = Path(args.ts_dir).resolve()
     ok = True
-    if args.lang == "python":
+    if args.lang in ("python", "all"):
         ok = check_python(root, site_dir) and ok
+    if args.lang in ("typescript", "all"):
+        ok = check_typescript(root, ts_dir) and ok
     return 0 if ok else 1
 
 

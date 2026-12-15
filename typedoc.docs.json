@@ -1,0 +1,17 @@
+{
+  "plugin": ["typedoc-plugin-markdown"],
+  "tsconfig": "frontend/tsconfig.json",
+  "entryPoints": ["frontend/src"],
+  "entryPointStrategy": "expand",
+  "out": ".docs-build/typescript",
+  "treatWarningsAsErrors": true,
+  "compilerOptions": {
+    "ignoreDeprecations": "6.0",
+    "paths": {
+      "react": ["/opt/docs-node/node_modules/@types/react/index.d.ts"],
+      "react/jsx-runtime": ["/opt/docs-node/node_modules/@types/react/jsx-runtime.d.ts"],
+      "react-dom/client": ["/opt/docs-node/node_modules/@types/react-dom/client.d.ts"]
+    },
+    "typeRoots": ["/opt/docs-node/node_modules/@types"]
+  }
+}
