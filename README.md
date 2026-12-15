@@ -4,7 +4,7 @@ Self-contained, reproducible WordPress site used as the source for a WP → Djan
 
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
-Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md).
+Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
 
 The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log. The pages of the recorded working session are published at the end of the build.
 
@@ -594,6 +594,7 @@ Two things this build shows are for the company to decide. Neither reaches produ
 - The brief: [CHALLENGE.md](CHALLENGE.md), the only source of requirements ([D14](docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements)), and [the Architect's brief](docs/briefs/BRIEF__architect--ca-wp-to-django--2026-12-12.md).
 - The audit: [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md).
 - The decisions: [the decision log](docs/logs/LOG__ca-wp-to-django--decisions.md), each entry with its proof.
+- The changelog: [CHANGELOG.md](CHANGELOG.md), what was added, changed, fixed, and removed, and which commit still holds each removed file.
 - The specs: [the canonical spec](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) and one spec per module in [`docs/specs/`](docs/specs/), built in the order of [the build timeline](docs/DOC__ca-wp-to-django--build-timeline.md).
 - The proof: one evidence file per module in [`docs/evidence/`](docs/evidence/), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
 - The method: [how it improved during the build](docs/DOC__ca-wp-to-django--how-the-method-improved.md).
