@@ -200,23 +200,56 @@ def check_typescript(root: Path, ts_dir: Path) -> bool:
     return True
 
 
+def check_scss(root: Path, scss_dir: Path) -> bool:
+    """Print SCSS code vs generated page counts and named differences."""
+    cd = _load_check_docstrings(root)
+    scss_files = list(cd.iter_scss_files(str(root)))
+    expected = {Path(f).relative_to("frontend/scss").with_suffix(".md").as_posix() for f in scss_files}
+    if not scss_dir.is_dir():
+        print(f"[scss] ERROR: output directory does not exist: {scss_dir}")
+        return False
+
+    present = {
+        p.relative_to(scss_dir).as_posix()
+        for p in scss_dir.rglob("*.md")
+        if p.relative_to(scss_dir).as_posix() != "index.md"
+    }
+
+    print(f"[scss] code_entries={len(expected)}")
+    print(f"[scss] site_pages={len(present)}")
+
+    missing = sorted(expected - present)
+    extra = sorted(present - expected)
+    if missing or extra:
+        for item in missing:
+            print(f"  - {item} (missing on site): NO WRITTEN REASON")
+        for item in extra:
+            print(f"  - {item} (extra on site): NO WRITTEN REASON")
+        return False
+    return True
+
+
 def main() -> int:
     """CLI entrypoint."""
     ap = argparse.ArgumentParser(description="Verify doc counts between code and built site.")
     ap.add_argument("--root", default=".", help="Repository root directory")
     ap.add_argument("--site", default="site", help="Built site directory")
     ap.add_argument("--ts-dir", default=".docs-build/typescript", help="Generated TypeDoc Markdown directory")
-    ap.add_argument("--lang", choices=("python", "typescript", "all"), default="all", help="Language to check")
+    ap.add_argument("--scss-dir", default=".docs-build/scss", help="Generated SCSS Markdown directory")
+    ap.add_argument("--lang", choices=("python", "typescript", "scss", "all"), default="all", help="Language to check")
     args = ap.parse_args()
 
     root = Path(args.root).resolve()
     site_dir = Path(args.site).resolve()
     ts_dir = Path(args.ts_dir).resolve()
+    scss_dir = Path(args.scss_dir).resolve()
     ok = True
     if args.lang in ("python", "all"):
         ok = check_python(root, site_dir) and ok
     if args.lang in ("typescript", "all"):
         ok = check_typescript(root, ts_dir) and ok
+    if args.lang in ("scss", "all"):
+        ok = check_scss(root, scss_dir) and ok
     return 0 if ok else 1
 
 
