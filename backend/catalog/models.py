@@ -9,6 +9,9 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 """
 
 from django.db import models
+
+from catalog.plain_text import plain_text
+from catalog.snippets import cut_words
 from django.db.models import Q
 
 
@@ -18,7 +21,7 @@ class Industry(models.Model):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-c
     """
 
-    wp_term_id = models.IntegerField(unique=True)
+    wp_term_id = models.IntegerField(unique=True, null=True, blank=True)
     # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
     source_hash = models.CharField(max_length=64, blank=True, default="")
     name = models.CharField(max_length=200)
@@ -38,7 +41,7 @@ class Reviewer(models.Model):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-h
     """
 
-    wp_user_id = models.IntegerField(unique=True)
+    wp_user_id = models.IntegerField(unique=True, null=True, blank=True)
     # SHA-256 of the source values; empty on a row that did not come from the import (decision 220.6).
     source_hash = models.CharField(max_length=64, blank=True, default="")
     display_name = models.CharField(max_length=200)
@@ -60,13 +63,13 @@ class Brand(models.Model):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-d
     """
 
-    wp_post_id = models.IntegerField(unique=True)
+    wp_post_id = models.IntegerField(unique=True, null=True, blank=True)
     name = models.CharField(max_length=255)
     slug = models.SlugField(max_length=200, unique=True)
     industry = models.ForeignKey(Industry, on_delete=models.PROTECT, related_name="brands")
     body_html = models.TextField()
-    body_text = models.TextField()
-    short_description = models.CharField(max_length=500)
+    body_text = models.TextField(blank=True, default="")
+    short_description = models.CharField(max_length=500, blank=True, default="")
     website_url = models.URLField(max_length=500, blank=True, default="")
     founded_year = models.SmallIntegerField(null=True, blank=True)
     headquarters = models.CharField(max_length=200, blank=True, default="")
@@ -87,6 +90,51 @@ class Brand(models.Model):
         return self.name
 
 
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        """Remember `body_html` and `body_text` as loaded so `save()` can detect HTML edits.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+        """
+        instance = super().from_db(db, field_names, values)
+        if "body_html" in field_names:
+            instance._loaded_body_html = instance.body_html
+        if "body_text" in field_names:
+            instance._loaded_body_text = instance.body_text
+        return instance
+
+    def save(self, *args, **kwargs):
+        """Fill `body_text` when empty or when `body_html` changed alone, and fill `short_description` when empty.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+        """
+        update_fields = kwargs.get("update_fields")
+        fields = set(update_fields) if update_fields is not None else None
+        loaded_html = getattr(self, "_loaded_body_html", None)
+        loaded_text = getattr(self, "_loaded_body_text", None)
+
+        can_derive_text = fields is None or "body_text" in fields or "body_html" in fields
+        html_changed_alone = (
+            loaded_html is not None
+            and loaded_text is not None
+            and self.body_html != loaded_html
+            and self.body_text == loaded_text
+        )
+        if can_derive_text and ((not self.body_text and self.body_html) or html_changed_alone):
+            self.body_text = plain_text(self.body_html)
+            if fields is not None and "body_text" not in fields:
+                fields.add("body_text")
+                kwargs["update_fields"] = list(fields)
+
+        if (fields is None or "short_description" in fields) and not self.short_description and self.body_text:
+            self.short_description = cut_words(self.body_text, 22)
+
+        super().save(*args, **kwargs)
+        self._loaded_body_html = self.body_html
+        self._loaded_body_text = self.body_text
+
+
 class Review(models.Model):
     """One review of one brand by one reviewer.
 
@@ -97,13 +145,13 @@ class Review(models.Model):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
     """
 
-    wp_post_id = models.IntegerField(unique=True)
+    wp_post_id = models.IntegerField(unique=True, null=True, blank=True)
     brand = models.ForeignKey(Brand, on_delete=models.CASCADE, related_name="reviews")
     reviewer = models.ForeignKey(Reviewer, on_delete=models.PROTECT, related_name="reviews")
     title = models.CharField(max_length=255)
     slug = models.SlugField(max_length=200, unique=True)
     body_html = models.TextField()
-    body_text = models.TextField()
+    body_text = models.TextField(blank=True, default="")
     rating = models.SmallIntegerField()
     reviewer_name = models.CharField(max_length=200)
     reviewer_location = models.CharField(max_length=200, blank=True, default="")
@@ -132,3 +180,43 @@ class Review(models.Model):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
         """
         return self.title
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        """Remember `body_html` and `body_text` as loaded so `save()` can detect HTML edits.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+        """
+        instance = super().from_db(db, field_names, values)
+        if "body_html" in field_names:
+            instance._loaded_body_html = instance.body_html
+        if "body_text" in field_names:
+            instance._loaded_body_text = instance.body_text
+        return instance
+
+    def save(self, *args, **kwargs):
+        """Fill `body_text` from `body_html` when empty or when `body_html` changed alone.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+        """
+        update_fields = kwargs.get("update_fields")
+        fields = set(update_fields) if update_fields is not None else None
+        loaded_html = getattr(self, "_loaded_body_html", None)
+        loaded_text = getattr(self, "_loaded_body_text", None)
+
+        can_derive_text = fields is None or "body_text" in fields or "body_html" in fields
+        html_changed_alone = (
+            loaded_html is not None
+            and loaded_text is not None
+            and self.body_html != loaded_html
+            and self.body_text == loaded_text
+        )
+        if can_derive_text and ((not self.body_text and self.body_html) or html_changed_alone):
+            self.body_text = plain_text(self.body_html)
+            if fields is not None and "body_text" not in fields:
+                fields.add("body_text")
+                kwargs["update_fields"] = list(fields)
+
+        super().save(*args, **kwargs)
+        self._loaded_body_html = self.body_html
+        self._loaded_body_text = self.body_text

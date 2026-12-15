@@ -329,8 +329,18 @@ class Command(BaseCommand):
                 except Rejected as exc:
                     self.name_row("rejected", singular, key, plan.wp_id, str(exc))
                 except DatabaseError as exc:
-                    reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
-                    self.name_row("rejected", singular, key, plan.wp_id, f"does not fit the catalog: {reason}")
+                    slug = plan.values.get("slug")
+                    if slug and model.objects.filter(slug=slug, **{f"{key}__isnull": True}).exists():
+                        self.name_row(
+                            "rejected",
+                            singular,
+                            key,
+                            plan.wp_id,
+                            f"the slug `{slug}` belongs to a {singular} made in this app",
+                        )
+                    else:
+                        reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
+                        self.name_row("rejected", singular, key, plan.wp_id, f"does not fit the catalog: {reason}")
         return written
 
     def resolve(self, values, refs):
@@ -363,7 +373,7 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-l
         """
         tally = self.tallies[label]
-        for row in model.objects.exclude(**{f"{key}__in": published_ids}):
+        for row in model.objects.filter(**{f"{key}__isnull": False}).exclude(**{f"{key}__in": published_ids}):
             tally["missing"] += 1
             if not prune:
                 continue
