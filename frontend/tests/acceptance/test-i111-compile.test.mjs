@@ -75,7 +75,7 @@ test("I111-AC6: the same fault stops the image build, at the compile step", () =
     for (const file of listed.output.split("\n").filter((name) => name && fs.existsSync(path.join(REPO_ROOT, name)))) {
       fs.cpSync(path.join(REPO_ROOT, file), path.join(folder, file));
     }
-    const build = ["build", "--quiet", "--file", path.join(folder, "backend", "Dockerfile"), folder];
+    const build = ["build", "--progress=plain", "--file", path.join(folder, "backend", "Dockerfile"), folder];
     const sound = run("docker", build);
     assert.equal(sound.status, 0, `The image does not build without the fault: ${sound.output.slice(-2000)}`);
     fs.appendFileSync(path.join(folder, "frontend", "scss", "components", "_card.scss"), FAULT);

@@ -84,7 +84,7 @@ const EXPECTED = [
   },
   {
     pages: /^(brand|review)$/, selectors: /^\.brand-body \.content$/, kinds: /^text$/,
-    reason: "WordPress turns straight quotes and dashes into curly ones when it prints; we print the stored text.",
+    reason: "WordPress turns straight quotes into curly ones when it prints; we print the stored text.",
   },
   {
     pages: /^brands$/, selectors: /^\.grid$/, kinds: /^tag$/,
