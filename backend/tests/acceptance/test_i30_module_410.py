@@ -67,7 +67,6 @@ CLASS_MAP_ALLOWED = {
     "env-watermark",
     "env-watermark__label",
     "env-watermark__label--on-hero",
-    "env-watermark--on-hero",
 }
 
 

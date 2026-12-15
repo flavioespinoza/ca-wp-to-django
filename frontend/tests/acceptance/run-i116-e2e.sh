@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Host-side runner for issue #116 environment watermark browser acceptance tests (I116-AC3 and I116-AC4).
+# Host-side runner for issue #116 environment watermark browser acceptance tests (I116-AC3, I116-AC4, and I116-AC5).
 # Cycles `web` through production, development, and preview so test-i116-watermark.mjs can verify
 # production leaves no trace in HTML and non-production watermarks do not move any page heading by 1px.
 # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#acceptance-criteria
