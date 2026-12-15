@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v7 | Tue Dec 15 2026 - 01:58 PM (MST)
+v8 | Tue Dec 15 2026 - 02:27 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -162,7 +162,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
 - **`I116-AC3`**: Given `ENVIRONMENT=development` and then `ENVIRONMENT=preview`, When `/`, `/brand/`, `/brand/<slug>/`, `/review/<slug>/`, and a `404` page are read, Then each renders `DEVELOPMENT` or `PREVIEW` as real text without `role="status"` or `role="banner"`; and given `ENVIRONMENT=production`, Then no watermark element or text appears in the HTML. Planted fault: the watermark is hidden with CSS in `production` instead of omitted from HTML. Prior proof: none.
 - **`I116-AC4`**: Given `ENVIRONMENT=development` at 320px and 1280px wide, When a link beneath the watermark area is clicked, Tab is pressed, and horizontal scroll width is measured, Then the click reaches the link, keyboard focus skips the watermark, and `scrollWidth <= clientWidth` at 320px. Planted fault: the watermark lacks `pointer-events: none` and intercepts clicks. Prior proof: none.
-- **`I116-AC5`**: Given `ENVIRONMENT=development`, When `/` and `/brand/` are drawn at 320, 390, 768, 1024, 1280, and 1920 pixels wide, Then the box of the label touches no box of the page's own text and the heading is where `production` has it; at 1280 and 1920 the right edge of the label is the right edge of the container and its letters are between 0.8 and 1.2 times the size of the heading; at 320 and 390 it ends above the heading and is smaller than it; and the opacity is 0.5 when it is big, and 0.7 on the banner when it is small. Planted fault: the label stays at the right at 390 pixels and covers the heading. Prior proof: none.
+- **`I116-AC5`**: Given `ENVIRONMENT=development`, When `/`, `/brand/`, and one `/brand/<slug>/` (a page without the green banner) are drawn at 320, 390, 768, 1024, 1280, and 1920 pixels wide, Then the box of the label touches no box of the page's own text and the heading is where `production` has it; at 1280 and 1920 the right edge of the label is the right edge of the container and its letters are between 0.8 and 1.2 times the size of the heading; at 320 and 390 it ends above the heading and is smaller than it; and the opacity is 0.5 when it is big, 0.7 when it is small on the banner, and 0.5 at every size on a page without it. Planted fault: the label stays at the right at 390 pixels and covers the heading. Prior proof: none.
 - **`I118-AC7`**: Given `/`, `/brand/`, `/brand/<slug>/` (with and without `seo_title`), `/review/<slug>/`, and a `404` page, When each page's `<title>` element is read, Then each ends with ` - Brand Reviews Challenge` except a brand page with `seo_title`, which uses `seo_title` verbatim without ` - Brand Reviews Challenge`. Planted fault: `brand.html` appends ` - {{ site_name }}` even when `brand.seo_title` is set, or other templates omit ` - {{ site_name }}`. Prior proof: none.
 
 ## Budget
@@ -201,6 +201,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 15 2026 | v4 | The markup is the old theme's own ([issue #111][i111], D41): decision `410.12`, the page descriptions, and `I30-AC25` name its classes. The "All brands" link, the home page's sentence, the white band, and the badge's wrapper are back. No other criterion changed; the sealed test reads the new names. |
 | Dec 15 2026 | v6 | Added `410.18`, `I116-AC3`, and `I116-AC4` for [issue #116][i116]: non-production environment watermark via context processor and `base.html`; updated `test_count_max` to 44. |
 | Dec 15 2026 | v7 | The lead moved the watermark in [issue #116][i116]: big and at the right where there is room, small and above the heading where there is none, 70 percent white when it is small on the banner. `410.18` changed, and `I116-AC5` added; `test_count_max` is 45. |
+| Dec 15 2026 | v8 | `I116-AC5` also reads a page without the green banner. Both pages in version 7 have one. |
 | Dec 15 2026 | v5 | Closed [issue #118][i118] item `G`: updated `410.11` and added `I118-AC7` requiring `{title} - Brand Reviews Challenge` on all page titles; updated Budget to 41 tests. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
