@@ -314,6 +314,10 @@ if (inGroup("g2")) {
       assert.equal(await page.getByRole("combobox", { name: "Sort by" }).count(), 1);
       assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
       assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
+      // Both buttons carry the theme's page-numbers class, as the links of a brand's page do (issue #129).
+      assert.equal(
+        await page.locator("nav.pagination button.page-numbers").count(), 2, "Previous and Next have lost the class page-numbers",
+      );
     });
   });
 
