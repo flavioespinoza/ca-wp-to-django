@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v25 | Updated: Tue Dec 15 2026 - 06:09 AM (MST)
+v26 | Updated: Tue Dec 15 2026 - 08:11 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -352,3 +352,23 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** the lead's decision, said on Tue Dec 15 2026 at about 05:50 AM (MST): "I want to go with the Django approach to CSS or SCSS per the issue 111, and so I rejected the other one." The other one was an earlier, unposted draft for a design pass on the old SCSS. The team's reason is in [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111): the old tree carried the same values under new names, so placed on the original pages it styled nothing, and a person could not see that the two are equal. On the theme's own names the proof is one swap. The trade-off is that the theme layer keeps the theme's nesting, which [finding `AZ`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-az) counts against it: an `h3` inside a card is styled because it is an `h3`. The app layer shows how new work avoids that.
 - **Proof:** [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111). Built as [module spec 400](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md), version 6, with the runs in [its evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md): 36 pairs of pictures, nine WordPress pages at four widths, and no pixel changed. Approved by the merge of the pull request that adds this entry.
 - **Session point:** issue #111.
+
+## D42. Silent Connections Meet Threads, And The Limit Is Written Down
+
+- **Time:** Tue Dec 15 2026 - 08:11 AM (MST)
+- **What:** both services start gunicorn with `--workers 2 --threads 16`, in `backend/entrypoint.sh` and `authservice/entrypoint.sh`. Before, the main app ran one plain worker and the auth service two. The limit is written down: 15 silent connections, which is one fewer than a worker's threads, never delay a page, whichever worker takes them. More than that is not promised. In front of gunicorn, a proxy is the usual protection, and the README says so in one line. What two editors saving at once get is written in decision `330.9`: both are told `200`, one whole text stays, and the other editor's text is lost with no notice.
+- **Why:** [issue #115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115). A plain worker serves one connection at a time and waits for it to speak. A connection that stays silent, which a browser may open ahead of need, held the only worker for 30 seconds. gunicorn 27's threaded worker gives each new connection to a thread that waits at most 5 seconds for a first byte (`DEFAULT_WORKER_DATA_TIMEOUT` in `gunicorn/workers/gthread.py`, read from the pinned `27.0.1`), then sets the connection aside, so a silent connection costs a thread 5 seconds in place of the server 30. The number of threads was chosen by measuring, not by guessing. `scripts/idle-connections/measure.py` held N silent connections on a gunicorn started with each setting, and timed `/brand/` three times for each N (five times for the plain worker). Slowest answer in seconds, and how many of the 3 answered under 1 second:
+
+| Setting | 1 silent | 6 silent | 20 silent | 40 silent |
+|---------|----------|----------|-----------|-----------|
+| 1 plain worker (before) | 31.6, 0 of 3 | no answer in 45, 0 of 3 | no answer in 45, 0 of 3 | not tried |
+| 2 workers of 4 threads | 0.03, 3 of 3 | 4.01, 2 of 3 | 14.02, 1 of 3 | 34.03, 0 of 3 |
+| 2 workers of 8 threads | 0.01, 3 of 3 | 0.02, 3 of 3 | 9.03, 1 of 3 | 24.02, 0 of 3 |
+| 2 workers of 16 threads (chosen) | 0.02, 3 of 3 | 0.01, 3 of 3 | 0.01, 3 of 3 | 9.02, 0 of 3 |
+| 2 workers of 32 threads | 0.01, 3 of 3 | 0.02, 3 of 3 | 0.01, 3 of 3 | 0.02, 3 of 3 |
+
+  - Why 16: a worker with `T` threads cannot be filled by `T - 1` silent connections, so `T - 1` is a limit that holds whichever worker takes them. 8 threads gives 7, which is more than the 6 the issue asks for but too close to it; 16 gives 15 and was seen to hold 20. 32 holds more, but every thread may hold a database connection, and 2 workers of 32 is 64 of the 100 PostgreSQL allows by default, for each service; 16 is 32. A number past the limit only moves it: a client that opens connections without end gets past any number, and that is the proxy's work.
+  - Why 2 workers: a second worker is a second process, so a crash or a long Python task in one does not take the other with it. The auth service already ran two.
+  - The main app and the auth service use the same setting, so there is one number to remember and one limit to state.
+- **Proof:** the tests `I115-AC1` to `I115-AC6` in `backend/tests/acceptance/test_i115_idle_connections.py`, red on the plain workers and green on these, with every planted fault caught, in [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md). Specs: [100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections) v5, [310](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions) v4, [330](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions) v4. Approved by the merge of the pull request that adds this entry.
+- **Session point:** issue #115.

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v4 | Sun Dec 13 2026 - 02:59 PM (MST)
+v5 | Tue Dec 15 2026 - 08:06 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -28,7 +28,7 @@ The main Django project, running in its own container with its own PostgreSQL da
 - **`B`**: `The API` -- the 300 series.
 - **`C`**: `The Auth Service And The Shared Library` -- the 400 series; this module adds no `auth` service.
 - **`D`**: `Pages And Static Files` -- the 500 series. This module serves no stylesheet and no template.
-- **`E`**: `Production Hardening` -- TLS, secure cookies, and worker tuning are not set here.
+- **`E`**: `Production Hardening` -- TLS and secure cookies are not set here. How many workers and threads the app server runs is decision `100.11`.
 
 ## Decisions
 
@@ -44,6 +44,7 @@ The main Django project, running in its own container with its own PostgreSQL da
 | `100.8` Time and URLs | `USE_TZ = True`, `TIME_ZONE = "UTC"`, and `APPEND_SLASH = True`, each written out in settings, not left to a default. Reason: [finding `F`][f-f], [finding `AV`][f-av]. |
 | `100.9` Migrations | The container runs `manage.py migrate` before it starts gunicorn. Reason: [finding `BB`][f-bb]. |
 | `100.10` The health endpoint | `GET /healthz/` answers with JSON and no login. It shows no version number and no setting. Reason: [finding `BB`][f-bb]. |
+| `100.11` Workers and threads | gunicorn is started with `--workers 2 --threads 16`: two worker processes, each with 16 threads, so 32 requests can be served at the same moment and a connection that sends nothing does not stop the others. Chosen by measurement, with the written limit of [Silent Connections](#silent-connections). Reason: [issue #115][i115], [D42][d42], [finding `AE`][f-ae]. |
 
 ## Design
 
@@ -81,6 +82,17 @@ docker-compose.yml         two services added: web, web-db
 README.md                  one section added: how to run the main app and its checks
 docs/evidence/             the evidence file for this module's build
 ```
+
+### Silent Connections
+
+- **`A`**: `What Went Wrong` -- the server started with one plain worker, which serves one connection at a time and waits for that connection to speak. A browser may open a connection ahead of need and send nothing. That one connection held the only worker until gunicorn's timeout of 30 seconds ended it, and every other visitor waited behind it. Measured on Dec 15 2026: `/brand/` took 31.0 seconds with one silent connection open, and under 0.1 seconds without it ([issue #115][i115]).
+- **`B`**: `What Threads Change` -- with `--threads`, gunicorn uses its threaded worker. A worker hands each new connection to a thread, and the thread waits at most 5 seconds for the first byte (`DEFAULT_WORKER_DATA_TIMEOUT` in `gunicorn/workers/gthread.py` of the pinned `27.0.1`, read from the package). If none arrives, the thread is freed and the connection waits on the worker's poller for 2 seconds (`--keep-alive`) and is closed. So a silent connection holds one thread for 5 seconds, not the whole server for 30.
+- **`C`**: `The Written Limit` -- 15 silent connections never delay a page. A worker has 16 threads; 15 silent connections cannot hold more than 15 of them, even when one worker takes every one, so each worker keeps a thread free and the page is served at once. The tests hold both services to this number (`I115-AC4`).
+- **`D`**: `Beyond The Limit` -- more than 15 depends on how the connections spread over the two workers. The measurement is in [D42][d42]: 20 silent connections did not delay a page in any of the tries, and 40 did. Nothing here claims more than 15.
+- **`E`**: `Why Not More Threads` -- every thread may hold a database connection while it serves a request. 2 workers of 16 threads is at most 32 connections to PostgreSQL, which allows 100 by default. A larger number lifts the limit and moves toward that ceiling, and a client that opens connections without end still gets past any number.
+- **`F`**: `The Real Protection` -- a proxy in front of gunicorn, such as nginx, reads a whole request before it passes it on and drops a connection that stays silent. The README says so in one line. Nothing here installs one.
+- **`G`**: `The Auth Service` -- it starts the same way ([module spec 310][s310], decision `310.2`), and `I115-AC3` and `I115-AC4` hold it to the same limit.
+- **`H`**: `How It Is Checked` -- `backend/tests/acceptance/test_i115_idle_connections.py` holds `I115-AC1` to `I115-AC6`, listed with their planted faults in [the evidence file][evidence-115]. They are written for [issue #115][i115] and are not criteria of this module's table, so the eight of this module stay eight.
 
 ### Rules For The Build
 
@@ -120,7 +132,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 - **`A`**: `The Pins` -- no criterion reads a version, because the endpoint shows none on purpose. The pins are shown by the output of `pip freeze` inside the built image, pasted into the build pull request.
 - **`B`**: `Not Root` -- that the process does not run as root is shown by the Dockerfile and by `docker compose exec web id` in the build pull request, not by a criterion.
 - **`C`**: `The 60 Seconds` -- the time limit in `I19-AC1` and `I19-AC7` was not measured on this build. Delta's own destination answered about 2 seconds after start ([Not Required, item `N`][not-required]); 60 is headroom for a first image build, not a measured need.
-- **`D`**: `More Than One Request At Once` -- gunicorn's default is one worker. How many workers and threads the app runs is decided with the write endpoint, where it changes behavior ([finding `AE`][f-ae]).
+- **`D`**: `More Than One Request At Once` -- gunicorn's default is one worker. Decision `100.11` sets two workers of 16 threads, and [Silent Connections](#silent-connections) says what that holds and what it does not. Two editors saving at once is decision `330.9` of [module spec 330][s330].
 - **`E`**: `make up` -- the shipped `Makefile` starts three named services, so `make up` does not start `web`. The criteria use `docker compose up -d`, the command in `CHALLENGE.md` line 24.
 - **`F`**: `The Import Path` -- that `web` can reach MariaDB over the compose network is not tested here. The import module tests it.
 - **`G`**: `The Declared Fault Of I19-AC2` -- with `DJANGO_ALLOWED_HOSTS` set to `*` the app refuses to start, as row `100.7` requires, so that fault never reaches a running app and the test fails with no answer, not with a `200`. The build added a second fault, set past the start check, to show the `400` assertion failing against a `200`; it is recorded in [the module 100 evidence][evidence-100].
@@ -134,6 +146,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 | Dec 13 2026 | v2 | Brought in line with the build (pull request #22). Row `100.2` said "and nothing else", which clashed with spec 000 row `0.2`; it now names the three direct packages and pins every package they bring in, and row `100.3` does the same for the check packages. Row `100.5` gains the control socket flag the build needed (D17). The file list gains `backend/.gitignore`, `backend/Dockerfile.dockerignore`, and `docs/evidence/`. Row `100.6` and Rule G link D15. Two Not Proven items come from the build's evidence. Both unresolved questions are closed: the README now tells readers to use `docker compose up -d`, and D15 records the lead's word on shipped files. Status is Active. No criterion and no planted fault changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 12 tests, and at most 60 seconds for one green run. The run time rests on three measured green runs. No decision and no criterion changed. |
 | Dec 13 2026 | v4 | Each of the eight criteria gains its `Prior proof` field, which the spec method page has required since its second version: five name an audit finding with its run and claim ids, three say none. Nothing else in a criterion changed, word for word, so the sealed tests of this module are untouched. This module was built before the field existed, so its eight tests were written new and none was ported from the audit. |
+| Dec 15 2026 | v5 | One silent connection froze the app for 30 seconds ([issue #115][i115]). New decision `100.11`: two workers of 16 threads. New design section Silent Connections, with the written limit of 15. Non-Goal `E` and Not Proven item `D`, which left the worker count open, now point to it. No criterion and no sealed test of this module changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts
@@ -150,3 +163,8 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [evidence-100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md
+[i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
+[d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down
+[s310]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+[s330]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
+[evidence-115]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md
