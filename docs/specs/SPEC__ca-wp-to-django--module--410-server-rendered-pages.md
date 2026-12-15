@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Tue Dec 15 2026 - 12:15 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -36,7 +36,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 |----------|-------|
 | `410.1` Where the code lives | In the app `backend/catalog/`: the page views, the templates, one template filter module, and one module that cleans HTML. Reason: [spec 000, row `0.3`][s000-0]. |
 | `410.2` The addresses | `/`, `/brand/<slug>/`, and `/review/<slug>/`, and no other page. An unknown slug answers `404` on a page that still carries the site header. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av]. |
-| `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase address, the way a missing trailing slash already is. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
+| `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase same-site path with any query string after `?` preserved, and percent-encoded so crafted input can never redirect to another site. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
 | `410.4` The rating on a page | The average and the count come from the same query code the endpoint uses, rounded the same way. Full stars are the average rounded down, as the old theme drew them. A brand with no reviews shows five empty stars and the words "Not yet rated". Reason: [finding `A`][f-a], [finding `X`][f-x], [module spec 200, decisions][s200-decisions]. |
 | `410.5` The homepage | The hero; then Featured Brands, the six best by average with unrated brands last and ties broken by id; then Recent Reviews, the six newest. A brand card shows its industry, name, stars, headquarters, and short description. A review card shows its brand, title, stars, the first 24 words of its plain text, and its byline. The 24 words are cut by the snippet function of module spec 210 (its decision `210.5`), so a cut text ends in `…` here exactly as it does in the API. Reason: [spec 000, row `1.2`][s000-1], [finding `AS`][f-as], [D27][d27]. |
 | `410.6` The brand page | The industry, name, stars, and review count; headquarters, founding year, and website; the body; then the brand's reviews, newest first, 20 to a page, with `?page=`. The count comes from a count query, never from the length of the list on the page. A page past the end answers `404`. Reason: [spec 000, row `1.13`][s000-1], [finding `AT`][f-at]. |
@@ -159,15 +159,16 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC24`**: Given the homepage, When the address in its stylesheet link is fetched, Then the status is `200`, the content type is `text/css`, and the body holds `.site-header`. Planted fault: WhiteNoise is left out, so the app serves no static file. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
 - **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one in the New class column of module spec 400's Class Map, and no `style` attribute exists. Planted fault: the brand grid uses the old class `grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
+- **`I131-AC6`**: Given a brand with the slug `acme-insurance` and a review with the slug `great-service`, When `/brand/Acme-Insurance/?page=2&sort=newest` or `/review/Great-Service/?ref=home` is read without following redirects, Then the status is `301`, `Location` is the lowercase same-site path with the original query string intact, and a crafted uppercase slug never produces a `Location` with a host or scheme. Planted fault: `brand_detail` and `review_detail` redirect to `f"/brand/{lowered}/"` and `f"/review/{lowered}/"` without preserving the query string or percent-encoding the slug segment. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 39 |
-| `runtime_seconds_max` | 210 |
+| `test_count_max` | 41 |
+| `runtime_seconds_max` | 240 |
 
-- **`A`**: `Where The Numbers Come From` -- 26 criteria, with half again as headroom, rounded up, gives 39 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 27 criteria, with half again as headroom, rounded up, gives 41 tests. The run time is an estimate, not a measurement: 5 seconds a test plus headroom gives 240 seconds, rounded up to the next 30. Both numbers are tuned once the new criterion is timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -193,6 +194,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 13 2026 | v1 | Initial draft: three pages, seventeen decisions, twenty-six criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 210 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | Added `I131-AC6` for issue #131: uppercase slug `301` redirects on `/brand/<slug>/` and `/review/<slug>/` preserve any query string and always target a percent-encoded same-site path. Updated decision `410.3` and raised the test budget estimate to 41 tests and 240 seconds. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
