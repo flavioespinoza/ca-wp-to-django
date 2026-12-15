@@ -377,6 +377,9 @@ class Command(BaseCommand):
             tally["missing"] += 1
             if not prune:
                 continue
+            if model is Brand and row.reviews.filter(wp_post_id__isnull=True).exists():
+                self.stdout.write(f"kept brand {key}={getattr(row, key)}: holds reviews made in this app")
+                continue
             try:
                 with transaction.atomic():
                     row.delete()
