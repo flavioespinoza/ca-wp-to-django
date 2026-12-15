@@ -13,59 +13,45 @@ const SRC_DIR = path.join(FRONTEND_DIR, "src");
 const ALLOWED_CLASSES = new Set([
   "container",
   "site-header",
-  "site-header__inner",
-  "site-header__title",
-  "site-header__title-link",
+  "site-title",
   "site-nav",
-  "site-nav__link",
   "hero",
-  "hero__title",
-  "hero__lead",
   "section",
-  "section__title",
-  "section__header",
-  "section__title--flush",
-  "section__more",
-  "card-grid",
+  "section-header",
+  "grid",
   "card",
-  "card__title",
-  "card__title-link",
-  "card__meta",
-  "card__excerpt",
+  "meta",
+  "excerpt",
+  "stars",
+  "star-full",
+  "star-empty",
+  "rating-value",
+  "badge",
+  "brand-hero",
+  "brand-meta",
+  "brand-body",
+  "content",
+  "reviews-section",
+  "review-item",
+  "review-head",
+  "review-byline",
+  "review-body",
+  "review-hero",
+  "brand-link",
+  "site-footer",
+  "page-body",
+  "pagination",
+  "page-numbers",
+  "current",
+  "hero--compact",
+  "grid--list",
+  "grid__item",
   "card__count",
   "card__snippet",
   "card__snippet-source",
-  "stars",
-  "stars__star--full",
-  "stars__star--empty",
-  "stars__value",
-  "badge",
-  "brand-hero",
-  "brand-hero__title",
-  "brand-hero__meta",
-  "brand-hero__meta-value",
-  "brand-body",
-  "brand-body__content",
-  "reviews-section",
-  "reviews-section__title",
-  "review-item",
-  "review-item__head",
-  "review-item__title",
-  "review-item__title-link",
-  "review-item__byline",
-  "review-item__body",
-  "review-hero",
-  "review-hero__brand-link",
-  "review-hero__title",
-  "site-footer",
-  "site-footer__link",
-  "page-body",
-  "page-body__title",
-  "pagination",
-  "pagination__item",
-  "pagination__item--current",
-  "pagination__item--disabled",
+  "pagination__button",
   "pagination__status",
+  "visually-hidden",
   "brand-list__controls",
   "brand-list__status",
   "brand-list__results",
@@ -173,9 +159,9 @@ if (inGroup("g2")) {
       const first = cards.first();
       assert.equal(await first.locator('a[href^="/brand/"]').count(), 1);
       assert.equal(await first.locator(".badge").count(), 1);
-      assert.match(await first.locator(".stars__value").textContent(), /^\d\.\d$/);
+      assert.match(await first.locator(".rating-value").textContent(), /^\d\.\d$/);
       assert.match(await first.locator(".card__count").textContent(), /\d+\s+review/);
-      assert.ok((await first.locator(".card__excerpt").textContent()).trim().length > 0);
+      assert.ok((await first.locator(".excerpt").textContent()).trim().length > 0);
     });
   });
 
@@ -428,7 +414,7 @@ if (inGroup("g3")) {
       await page.getByLabel("Sort by").selectOption("-review_count");
       await page.waitForFunction(() => new URLSearchParams(location.search).get("ordering") === "-review_count");
       await page.waitForFunction(() =>
-        (document.querySelector("article.card .card__title")?.textContent || "").includes("Brand 13")
+        (document.querySelector("article.card h3")?.textContent || "").includes("Brand 13")
       );
     });
   });
