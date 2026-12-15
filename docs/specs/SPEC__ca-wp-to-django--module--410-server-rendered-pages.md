@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v6 | Tue Dec 15 2026 - 01:15 PM (MST)
+v7 | Tue Dec 15 2026 - 01:58 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -51,7 +51,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.15` Dates | Shown in UTC as `May 19, 2026`, inside a `time` element that also carries the full timestamp. Reason: [finding `F`][f-f]. |
 | `410.16` New packages | `nh3` and `whitenoise==6.12.0` are added to `backend/requirements.txt`, with what they bring in. Reason: [spec 000, row `0.2`][s000-0]. |
 | `410.17` The site name | One setting, read from `SITE_NAME`, with the default `Brand Reviews Challenge`, the old site's title. Reason: [finding `AU`][f-au]. |
-| `410.18` The environment watermark | One context processor (`catalog.context_processors.environment`) passes `environment` to templates. When `environment` is `development` or `preview`, `base.html` renders `.env-watermark` (`.env-watermark--on-hero` inside `.hero`, dark text elsewhere) at the left above the heading without moving the heading, with `pointer-events: none`, no `status`/`banner` role, skipped by keyboard, non-printing, and no overflow at 320px. In `production` (or when context is absent on a bare crash template), nothing is rendered. Comparison tests against WordPress run with `ENVIRONMENT=production`. Reason: [issue #116][i116]. |
+| `410.18` The environment watermark | One context processor (`catalog.context_processors.environment`) passes `environment` to templates. When `environment` is `development` or `preview`, the page renders `.env-watermark` with one `.env-watermark__label` inside it. On the green banner (`.hero`) the label also has `.env-watermark__label--on-hero`. **With room beside the text:** the label is at the right end of the container, about as big as the heading, at 50 percent opacity, white on the banner and the dark text color elsewhere. **Without room, as on a phone:** it is small and above the heading, white at 70 percent opacity on the banner and the dark text color at 50 percent elsewhere. At no width does it cover text of the page or move the heading, and the banner stays green. It has `pointer-events: none`, no `status` or `banner` role, and it is skipped by the keyboard, non-printing, and no overflow at 320px. In `production` (or when context is absent on a bare crash template), nothing is rendered. Comparison tests against WordPress run with `ENVIRONMENT=production`. Reason: [issue #116][i116]. |
 
 ## Design
 
@@ -162,16 +162,17 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
 - **`I116-AC3`**: Given `ENVIRONMENT=development` and then `ENVIRONMENT=preview`, When `/`, `/brand/`, `/brand/<slug>/`, `/review/<slug>/`, and a `404` page are read, Then each renders `DEVELOPMENT` or `PREVIEW` as real text without `role="status"` or `role="banner"`; and given `ENVIRONMENT=production`, Then no watermark element or text appears in the HTML. Planted fault: the watermark is hidden with CSS in `production` instead of omitted from HTML. Prior proof: none.
 - **`I116-AC4`**: Given `ENVIRONMENT=development` at 320px and 1280px wide, When a link beneath the watermark area is clicked, Tab is pressed, and horizontal scroll width is measured, Then the click reaches the link, keyboard focus skips the watermark, and `scrollWidth <= clientWidth` at 320px. Planted fault: the watermark lacks `pointer-events: none` and intercepts clicks. Prior proof: none.
+- **`I116-AC5`**: Given `ENVIRONMENT=development`, When `/` and `/brand/` are drawn at 320, 390, 768, 1024, 1280, and 1920 pixels wide, Then the box of the label touches no box of the page's own text and the heading is where `production` has it; at 1280 and 1920 the right edge of the label is the right edge of the container and its letters are between 0.8 and 1.2 times the size of the heading; at 320 and 390 it ends above the heading and is smaller than it; and the opacity is 0.5 when it is big, and 0.7 on the banner when it is small. Planted fault: the label stays at the right at 390 pixels and covers the heading. Prior proof: none.
 - **`I118-AC7`**: Given `/`, `/brand/`, `/brand/<slug>/` (with and without `seo_title`), `/review/<slug>/`, and a `404` page, When each page's `<title>` element is read, Then each ends with ` - Brand Reviews Challenge` except a brand page with `seo_title`, which uses `seo_title` verbatim without ` - Brand Reviews Challenge`. Planted fault: `brand.html` appends ` - {{ site_name }}` even when `brand.seo_title` is set, or other templates omit ` - {{ site_name }}`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 44 |
+| `test_count_max` | 45 |
 | `runtime_seconds_max` | 210 |
 
-- **`A`**: `Where The Numbers Come From` -- 27 criteria (26 from `I30` plus `I118-AC7`), with half again as headroom, rounded up, gives 41 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 30 criteria (26 from `I30`, `I118-AC7`, and `I116-AC3` to `I116-AC5`), with half again as headroom, gives 45 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -199,6 +200,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 210 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | The markup is the old theme's own ([issue #111][i111], D41): decision `410.12`, the page descriptions, and `I30-AC25` name its classes. The "All brands" link, the home page's sentence, the white band, and the badge's wrapper are back. No other criterion changed; the sealed test reads the new names. |
 | Dec 15 2026 | v6 | Added `410.18`, `I116-AC3`, and `I116-AC4` for [issue #116][i116]: non-production environment watermark via context processor and `base.html`; updated `test_count_max` to 44. |
+| Dec 15 2026 | v7 | The lead moved the watermark in [issue #116][i116]: big and at the right where there is room, small and above the heading where there is none, 70 percent white when it is small on the banner. `410.18` changed, and `I116-AC5` added; `test_count_max` is 45. |
 | Dec 15 2026 | v5 | Closed [issue #118][i118] item `G`: updated `410.11` and added `I118-AC7` requiring `{title} - Brand Reviews Challenge` on all page titles; updated Budget to 41 tests. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
