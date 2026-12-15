@@ -189,7 +189,7 @@ The defaults work on a laptop with no change.
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
 
-In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
+In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. The time limit belongs to the proxy: gunicorn's threaded worker waits at most 5 seconds for the first byte, but sets no limit after it, so a connection that sends one byte and stops holds its thread until the client closes it. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
 
 ## Run The Migration
 

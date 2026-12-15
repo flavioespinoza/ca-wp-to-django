@@ -53,7 +53,7 @@ Every command of the README section Run The Proofs Yourself, run on this branch,
 ## Not Proven
 
 - **`A`**: `More Than 15` -- the written limit is 15. At 20 silent connections the main app and the auth service each had a try of 3 that took about 4 seconds on the running stack. Past 15 the answer depends on how the connections spread over the two workers.
-- **`B`**: `A Client That Never Stops` -- a client that opens connections without end gets past any number of threads. A proxy in front of gunicorn is the protection, and the README says so; none is installed here.
+- **`B`**: `A Client That Never Stops` -- a client that opens connections without end gets past any number of threads, and so does a connection that sends its first byte and then stops: the threaded worker sets no time limit after the first byte, so that connection holds its thread until the client closes it. Measured: 32 such connections left 4 of 5 page requests without an answer for 20 seconds on both services, and 15 of them did no harm. The time limit is the proxy's work; the README says so, and none is installed here.
 - **`C`**: `The Spread Over Workers` -- no test chooses which worker takes a connection. The limit of 15 is the number that holds whichever one does, and the faults show a lower number does not.
 - **`D`**: `One Browser` -- the silent connections are plain sockets. A browser's own pre-connection was not driven.
 - **`E`**: `Database Connections` -- 2 workers of 16 threads may hold up to 32 database connections at once for each service. No test counts them.
