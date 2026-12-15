@@ -10,7 +10,9 @@ ELLIPSIS = "…"
 def cut_words(text, limit=SNIPPET_WORDS):
     """Return the first `limit` words of `text` joined by single spaces, with `…` after them when words were cut.
 
-    A text of `limit` words or fewer comes back whole, its words joined by
+    When truncated, any trailing ASCII periods (`.`, `...`, `e.g.`) on the last
+    kept word are stripped before appending `…` so the snippet never ends in
+    four or more dots. A text of `limit` words or fewer comes back whole, its words joined by
     single spaces, with no `…`. The caller passes plain text, `body_text`,
     never the HTML (finding AC).
 
