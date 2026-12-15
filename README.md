@@ -481,9 +481,10 @@ pass 3
 pass 2
 pass 2
 pass 2
+pass 1
 ```
 
-The last script compares our pages with the running WordPress site. Its four results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, and the filter and sort controls in three browser engines. Every difference from WordPress that remains is listed in [the test](frontend/tests/acceptance/test-i111-pages-match.mjs) with its reason.
+The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed in [the test](frontend/tests/acceptance/test-i111-pages-match.mjs) with its reason.
 
 The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
 
@@ -537,7 +538,7 @@ evidence ok: 19/19 criteria verified
 evidence ok: 23/23 criteria verified
 evidence ok: 18/18 criteria verified
 evidence ok: 15/15 criteria verified
-evidence ok: 13/13 criteria verified
+evidence ok: 14/14 criteria verified
 evidence ok: 26/26 criteria verified
 docstrings ok
 ```
