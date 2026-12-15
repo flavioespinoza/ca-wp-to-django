@@ -1,0 +1,21 @@
+site_name: ca-wp-to-django Docs
+docs_dir: .docs-build
+
+theme:
+  name: mkdocs
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: ["."]
+          options:
+            allow_inspection: false
+            docstring_style: null
+            filters: []
+            show_root_heading: true
+            show_source: false
+
+markdown_extensions:
+  - pymdownx.magiclink
