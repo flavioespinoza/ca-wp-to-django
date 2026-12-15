@@ -154,32 +154,36 @@ def collect_ts_code_entries(root: Path):
     return modules, callables
 
 
-def check_typescript(root: Path, ts_dir: Path) -> bool:
-    """Print TypeScript code vs TypeDoc Markdown/site counts and named differences."""
+def check_typescript(root: Path, site_dir: Path) -> bool:
+    """Print TypeScript code vs built site counts and named differences."""
     modules, callables = collect_ts_code_entries(root)
-    if not ts_dir.is_dir():
-        print(f"[typescript] ERROR: output directory does not exist: {ts_dir}")
+    ts_site = site_dir / "typescript"
+    if not ts_site.is_dir():
+        print(f"[typescript] ERROR: site directory does not exist: {ts_site}")
         return False
 
-    md_files = sorted(p.relative_to(ts_dir).as_posix() for p in ts_dir.rglob("*.md"))
-    expected_files = {f"{m}/README.md" for m in modules} | {f"{m}/functions/{name}.md" for m, name in callables}
-    present_set = set(md_files)
+    present_pages = sorted(
+        "index" if p == ts_site / "index.html" else p.parent.relative_to(ts_site).as_posix()
+        for p in ts_site.rglob("index.html")
+    )
+    expected_pages = set(modules) | {f"{m}/functions/{name}" for m, name in callables}
+    present_set = set(present_pages)
 
     print(f"[typescript] code_checked={len(modules) + len(callables)} (files={len(modules)}, exported_callables={len(callables)})")
-    print(f"[typescript] site_pages={len(md_files)} (matched_checked={len(expected_files & present_set)})")
+    print(f"[typescript] site_pages={len(present_pages)} (matched_checked={len(expected_pages & present_set)})")
 
-    missing = sorted(expected_files - present_set)
+    missing = sorted(expected_pages - present_set)
     if missing:
-        print(f"[typescript] ERROR: {len(missing)} checked entries missing from TypeDoc output:")
+        print(f"[typescript] ERROR: {len(missing)} checked entries missing from built site:")
         for item in missing:
             print(f"  - {item}: NO WRITTEN REASON")
         return False
 
-    extras = sorted(present_set - expected_files)
+    extras = sorted(present_set - expected_pages)
     if extras:
         print(f"[typescript] difference (on site, beyond check-docstrings.py): {len(extras)}")
         for item in extras:
-            if item == "README.md":
+            if item == "index":
                 reason = WRITTEN_REASONS.get("ts_root_readme")
             elif "/interfaces/" in item or "/type-aliases/" in item or "/variables/" in item:
                 reason = WRITTEN_REASONS.get("ts_non_callable_exports")
@@ -194,19 +198,20 @@ def check_typescript(root: Path, ts_dir: Path) -> bool:
     return True
 
 
-def check_scss(root: Path, scss_dir: Path) -> bool:
-    """Print SCSS code vs generated page counts and named differences."""
+def check_scss(root: Path, site_dir: Path) -> bool:
+    """Print SCSS code vs built site page counts and named differences."""
     cd = _load_check_docstrings(root)
     scss_files = list(cd.iter_scss_files(str(root)))
-    expected = {Path(f).relative_to("frontend/scss").with_suffix(".md").as_posix() for f in scss_files}
-    if not scss_dir.is_dir():
-        print(f"[scss] ERROR: output directory does not exist: {scss_dir}")
+    expected = {Path(f).relative_to("frontend/scss").with_suffix("").as_posix() for f in scss_files}
+    scss_site = site_dir / "scss"
+    if not scss_site.is_dir():
+        print(f"[scss] ERROR: site directory does not exist: {scss_site}")
         return False
 
     present = {
-        p.relative_to(scss_dir).as_posix()
-        for p in scss_dir.rglob("*.md")
-        if p.relative_to(scss_dir).as_posix() != "index.md"
+        p.parent.relative_to(scss_site).as_posix()
+        for p in scss_site.rglob("index.html")
+        if p != scss_site / "index.html"
     }
 
     print(f"[scss] code_entries={len(expected)}")
@@ -228,22 +233,18 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Verify doc counts between code and built site.")
     ap.add_argument("--root", default=".", help="Repository root directory")
     ap.add_argument("--site", default="site", help="Built site directory")
-    ap.add_argument("--ts-dir", default="/tmp/.docs-build/typescript", help="Generated TypeDoc Markdown directory")
-    ap.add_argument("--scss-dir", default="/tmp/.docs-build/scss", help="Generated SCSS Markdown directory")
     ap.add_argument("--lang", choices=("python", "typescript", "scss", "all"), default="all", help="Language to check")
     args = ap.parse_args()
 
     root = Path(args.root).resolve()
     site_dir = Path(args.site).resolve()
-    ts_dir = Path(args.ts_dir).resolve()
-    scss_dir = Path(args.scss_dir).resolve()
     ok = True
     if args.lang in ("python", "all"):
         ok = check_python(root, site_dir) and ok
     if args.lang in ("typescript", "all"):
-        ok = check_typescript(root, ts_dir) and ok
+        ok = check_typescript(root, site_dir) and ok
     if args.lang in ("scss", "all"):
-        ok = check_scss(root, scss_dir) and ok
+        ok = check_scss(root, site_dir) and ok
     return 0 if ok else 1
 
 

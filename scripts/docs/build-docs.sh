@@ -30,6 +30,4 @@ properdocs build -f /repo/mkdocs.docs.yml --strict -d /site
 python3 /repo/scripts/docs/check_doc_counts.py \
   --root /repo \
   --site /site \
-  --ts-dir /tmp/.docs-build/typescript \
-  --scss-dir /tmp/.docs-build/scss \
   --lang all
