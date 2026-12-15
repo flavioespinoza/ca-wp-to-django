@@ -144,7 +144,7 @@ The specs are [the main app](docs/specs/SPEC__ca-wp-to-django--module--100-main-
 
 ## Run Everything
 
-You need Docker. Run every command on this page from the root folder of a clone of this repository, in the order of the page. Copy the example settings, then build and start every service:
+You need Docker. Run the commands below this point from the root folder of a clone of this repository, in the order they appear. Copy the example settings, then build and start every service:
 
 ```bash
 cp .env.example .env
@@ -479,7 +479,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: the tests were committed while failing, and not changed after. The evidence check confirms that against that commit, for every module:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from two recorded exceptions:
 
 ```bash
 gate() {
@@ -519,11 +519,11 @@ evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-Modules 330 and 410 each had one recorded change to a test after it was sealed; their evidence files give the reason. What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330 and 410, which each had one change to a test after it was sealed; their evidence files give the reason. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 
-This page has its own test. It stops your stack, makes a fresh clone, runs every command above there, removes only that clone's containers and volumes, and starts your stack again ([D33](docs/logs/LOG__ca-wp-to-django--decisions.md#d33-the-fresh-clone-test-removes-only-its-own-throwaway-project)):
+These sections have their own test. It stops your stack, makes a fresh clone, runs every command block above this one there, from The Django Rebuild down, removes only that clone's containers and volumes, and starts your stack again ([D33](docs/logs/LOG__ca-wp-to-django--decisions.md#d33-the-fresh-clone-test-removes-only-its-own-throwaway-project)):
 
 ```bash
 backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
