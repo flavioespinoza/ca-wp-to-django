@@ -64,6 +64,10 @@ CLASS_MAP_ALLOWED = {
     "section--surface",
     "brand-hero__count",
     "review-hero__byline",
+    "env-watermark",
+    "env-watermark__label",
+    "env-watermark__label--on-hero",
+    "env-watermark--on-hero",
 }
 
 
