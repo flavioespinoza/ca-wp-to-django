@@ -244,6 +244,27 @@ reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, p
 
 The specs are [the content import](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) and [the account import](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md).
 
+### Add A Brand Without WordPress
+
+After cut-over (or alongside WordPress), you can create industries, reviewers, brands, and reviews directly in Django with `wp_*_id` omitted (`None`). Saving a `Brand` or `Review` derives `body_text` from `body_html` automatically, and saving a `Brand` with an empty `short_description` fills it from the first 22 words (capped at 500 characters). Every `slug` must be lower case, because `/brand/<slug>/` and `/review/<slug>/` match lower-case slugs and redirect upper-case paths to lower case:
+
+```bash
+docker compose exec -T web python manage.py shell -c "
+from django.utils import timezone
+from catalog.models import Brand, Industry
+ind, _ = Industry.objects.get_or_create(slug='insurance', defaults={'name': 'Insurance'})
+Brand.objects.create(
+    name='Northstar Mutual',
+    slug='northstar-mutual',
+    industry=ind,
+    body_html='<p>Independent mutual insurer with nationwide coverage.</p>',
+    published_at=timezone.now(),
+)
+"
+```
+
+See [module spec 230](docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md) for the full native-content and `--prune` rules.
+
 ## Get A Token And Call The Protected Endpoint
 
 A token is a signed pass that says who you are and what your role is. The auth service issues it. `PATCH /api/brands/<slug>/` changes one brand's short description, and only an `editor` may call it. The main app checks the token itself with the auth service's public key, and never calls the auth service.

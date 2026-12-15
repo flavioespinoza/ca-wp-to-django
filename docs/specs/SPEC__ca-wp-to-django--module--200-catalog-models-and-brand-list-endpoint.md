@@ -59,12 +59,12 @@ Every model lives in the app `catalog`. Every text field that the table marks "m
 
 | Model | Field | Rule |
 |-------|-------|------|
-| `Industry` | `wp_term_id` | whole number, unique |
+| `Industry` | `wp_term_id` | whole number, unique, may be null (empty on rows made in Django; [module spec 230][s230]) |
 | | `name` | text, at most 200 characters |
 | | `slug` | slug, at most 200 characters, unique |
-| `Reviewer` | `wp_user_id` | whole number, unique |
+| `Reviewer` | `wp_user_id` | whole number, unique, may be null (empty on rows made in Django; [module spec 230][s230]) |
 | | `display_name` | text, at most 200 characters |
-| `Brand` | `wp_post_id` | whole number, unique |
+| `Brand` | `wp_post_id` | whole number, unique, may be null (empty on rows made in Django; [module spec 230][s230]) |
 | | `name` | text, at most 255 characters |
 | | `slug` | slug, at most 200 characters, unique |
 | | `industry` | foreign key to `Industry`, required; an industry in use cannot be deleted |
@@ -79,7 +79,7 @@ Every model lives in the app `catalog`. Every text field that the table marks "m
 | | `seo_description` | text, may be empty |
 | | `published_at` | date and time, with time zone |
 | | `created_at`, `updated_at` | date and time; set when the row is created, and on every save |
-| `Review` | `wp_post_id` | whole number, unique |
+| `Review` | `wp_post_id` | whole number, unique, may be null (empty on rows made in Django; [module spec 230][s230]) |
 | | `brand` | foreign key to `Brand`, required; deleting a brand deletes its reviews |
 | | `reviewer` | foreign key to `Reviewer`, required; a reviewer with reviews cannot be deleted |
 | | `title` | text, at most 255 characters |
@@ -266,3 +266,4 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 [f-bb]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
 [d7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d7-page-numbers-for-the-brand-listing
 [d10]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved
+[s230]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#decisions
