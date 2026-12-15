@@ -253,7 +253,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.docs
-    user: "${UID:-1000}:${GID:-1000}"
     environment:
       HOME: /tmp
     volumes:

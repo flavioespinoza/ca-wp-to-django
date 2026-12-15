@@ -1,6 +1,23 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+if [ "$(id -u)" -eq 0 ]; then
+  TARGET_UID="$(stat -c '%u' /repo)"
+  TARGET_GID="$(stat -c '%g' /repo)"
+  mkdir -p /tmp/.docs-build /site
+  chown -R "${TARGET_UID}:${TARGET_GID}" /tmp/.docs-build /site
+  if [ "${TARGET_UID}" -ne 0 ]; then
+    export HOME=/tmp
+    exec python3 -c '
+import os, sys
+uid, gid = int(sys.argv[1]), int(sys.argv[2])
+os.setgid(gid)
+os.setuid(uid)
+os.execv("/bin/bash", ["bash", "/repo/scripts/docs/build-docs.sh"])
+' "${TARGET_UID}" "${TARGET_GID}"
+  fi
+fi
+
 rm -rf /tmp/.docs-build
 mkdir -p /tmp/.docs-build /site
 
