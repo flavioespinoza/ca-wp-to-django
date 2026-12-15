@@ -1,7 +1,7 @@
 {% extends "catalog/base.html" %}
 {% load catalog_pages %}
 
-{% block title %}{% if brand.seo_title %}{{ brand.seo_title }}{% else %}{{ brand.name }}{% endif %} - {{ site_name }}{% endblock %}
+{% block title %}{% if brand.seo_title %}{{ brand.seo_title }}{% else %}{{ brand.name }} - {{ site_name }}{% endif %}{% endblock %}
 {% block meta_description %}{% if brand.seo_description %}<meta name="description" content="{{ brand.seo_description }}">{% endif %}{% endblock %}
 
 {% block content %}
