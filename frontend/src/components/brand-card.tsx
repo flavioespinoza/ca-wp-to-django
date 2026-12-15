@@ -54,7 +54,7 @@ export function BrandCard({ brand }: BrandCardProps) {
         <p className="excerpt">{brand.short_description}</p>
         {brand.top_review !== null && (
           <p className="card__snippet">
-            {brand.top_review.snippet}{" "}
+            &ldquo;{brand.top_review.snippet}&rdquo; &mdash; Review by{" "}
             <a className="card__snippet-source" href={`/review/${brand.top_review.slug}/`}>
               {brand.top_review.reviewer_name}
             </a>
