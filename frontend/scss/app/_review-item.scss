@@ -1,0 +1,6 @@
+// A word longer than the review wraps inside it (issue #106).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+.review-item {
+  overflow-wrap: anywhere;
+}

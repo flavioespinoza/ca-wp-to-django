@@ -1,0 +1,19 @@
+// What the theme never had. It loads after the theme, adds to it, and repeats none of its rules.
+// One partial for each block, named for it. A new one is a new partial and a new line here.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@forward "root";
+@forward "focus";
+@forward "visually-hidden";
+@forward "hero";
+@forward "section";
+@forward "grid";
+@forward "card";
+@forward "review-item";
+@forward "brand-hero";
+@forward "review-hero";
+@forward "pagination";
+@forward "brand-list";
+@forward "filter-group";
+@forward "sort-control";
+@forward "status-message";

@@ -1,0 +1,10 @@
+// The lower banner of the brands page. It was an inline style in archive-brand.php,
+// which beat the narrow rule of .hero, so it holds at every width here too.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.hero--compact {
+  padding: space(48) 0;
+}
