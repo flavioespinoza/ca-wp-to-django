@@ -556,6 +556,17 @@ backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
 - **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere.
 - **From A Git Worktree** -- the tests run `docker compose` from the repository root. In a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's.
 
+## Code Documentation
+
+Build the static API and stylesheet reference site from code comments into `site/` without modifying the app images:
+
+```bash
+mkdir -p site
+UID=$(id -u) GID=$(id -g) docker compose run --rm docs
+```
+
+Published on GitHub Pages from `main` at <https://flavioespinoza.github.io/ca-wp-to-django/>.
+
 ## What Waits On The Company
 
 Two things this build shows are for the company to decide. Neither reaches production until the company's leadership signs off:

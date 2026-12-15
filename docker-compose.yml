@@ -245,6 +245,21 @@ services:
       timeout: 5s
       retries: 20
 
+  # Documentation site builder (module 510). Under profile `docs`, so `docker compose up`
+  # never builds or starts it. Mounts the repo read-only and writes the built site to ./site.
+  # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md#decisions
+  docs:
+    profiles: ["docs"]
+    build:
+      context: .
+      dockerfile: Dockerfile.docs
+    user: "${UID:-1000}:${GID:-1000}"
+    environment:
+      HOME: /tmp
+    volumes:
+      - .:/repo:ro
+      - ./site:/site:rw
+
 volumes:
   db_data:
   wp_files:
