@@ -437,6 +437,12 @@ if (inGroup("g3")) {
       await cb.focus();
       const outline = await cb.evaluate((el) => getComputedStyle(el).outlineStyle);
       assert.notEqual(outline, "none");
+      // Our outline, not the browser's own: 2px solid in the primary colour (issue #129).
+      const ours = await cb.evaluate((el) => {
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el);
+        return `${outlineWidth} ${outlineStyle} ${outlineColor}`;
+      });
+      assert.equal(ours, "2px solid rgb(15, 118, 110)", "The focus outline is not the one of the app layer");
       await page.keyboard.press("Space");
       await page.waitForFunction(() => new URLSearchParams(location.search).getAll("industry").includes("insurance"));
       const nextBtn = page.getByRole("button", { name: "Next" });
