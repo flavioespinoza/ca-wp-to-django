@@ -49,4 +49,5 @@ docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpr
 docker compose --profile frontend run --rm -T --build frontend </dev/null >/dev/null
 browser_test test-i111-swap.mjs
 browser_test test-i111-pages-match.mjs
+browser_test test-i111-controls.mjs
 exit "$RC"
