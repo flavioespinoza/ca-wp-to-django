@@ -100,9 +100,11 @@ export function BrandList({ industries }: BrandListProps) {
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const statusText =
     status === "ready"
-      ? `${results.length} of ${count} brands`
+      ? count === 1 && results.length === 1
+        ? "1 brand"
+        : `${results.length} of ${count} brands`
       : status === "empty"
-        ? "0 of 0 brands"
+        ? "0 brands"
         : "";
 
   return (
