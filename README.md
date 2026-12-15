@@ -195,6 +195,36 @@ The defaults work on a laptop with no change.
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
 
+For production behind a TLS-terminating reverse proxy that sets `X-Forwarded-Proto: https` (and strips any client-supplied value), set values like these in `.env` (each secret key must be at least 50 random characters so `security.W009` does not fire; ramp HSTS up gradually before setting `PRELOAD=1`):
+
+```env
+DJANGO_DEBUG=0
+DJANGO_SECRET_KEY=<50+ random characters>
+DJANGO_ALLOWED_HOSTS=example.com
+DJANGO_SECURE_SSL_REDIRECT=1
+DJANGO_SECURE_HSTS_SECONDS=31536000
+DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+DJANGO_SECURE_HSTS_PRELOAD=1
+DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+DJANGO_CSRF_COOKIE_SECURE=1
+
+AUTH_DEBUG=0
+AUTH_SECRET_KEY=<50+ random characters>
+AUTH_ALLOWED_HOSTS=auth.example.com
+AUTH_SECURE_SSL_REDIRECT=1
+AUTH_SECURE_HSTS_SECONDS=31536000
+AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+AUTH_SECURE_HSTS_PRELOAD=1
+AUTH_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+```
+
+Verify both services against Django's deployment checks (with those variables set, both exit `0` with no warnings):
+
+```bash
+docker compose exec -T web python manage.py check --deploy
+docker compose exec -T auth python manage.py check --deploy
+```
+
 ## Run The Migration
 
 Two commands copy WordPress into Django. `import_wordpress`, in the main app, reads the published industries, review authors, brands, and reviews. `import_wp_users`, in the auth service, makes one account for every WordPress user. Both read the WordPress database directly and only read it. Both refuse to run unless `WP_IMPORT_ENABLED` is `1`, so a stack that is simply started never imports.

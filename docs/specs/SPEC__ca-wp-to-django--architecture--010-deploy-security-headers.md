@@ -78,7 +78,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 - **`I126-AC6`**: Given `DJANGO_SECURE_SSL_REDIRECT=1` and `DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https`, When `GET /api/brands/` is requested with the header `X-Forwarded-Proto: https`, Then the response is `200` with no redirect. Planted fault: `SECURE_PROXY_SSL_HEADER` is not parsed into a `(header, value)` tuple, causing a `301` redirect loop. Prior proof: none
 
-- **`I126-AC7`**: Given the repository after the change, When `.env.example`, `README.md`, and `docker-compose.yml` are inspected, Then `.env.example` has zero changes while `README.md` and `docker-compose.yml` document the `DJANGO_SECURE_*`, `DJANGO_CSRF_COOKIE_SECURE`, and `AUTH_SECURE_*` variables and omit `DJANGO_SESSION_COOKIE_SECURE`. Planted fault: `.env.example` is modified or `DJANGO_SESSION_COOKIE_SECURE` is documented. Prior proof: none
+- **`I126-AC7`**: Given the repository after the change, When `.env.example`, `README.md`, and `docker-compose.yml` are inspected, Then `.env.example` has zero changes while `README.md` and `docker-compose.yml` document the `DJANGO_SECURE_*`, `DJANGO_CSRF_COOKIE_SECURE`, and `AUTH_SECURE_*` variables (including a production `.env` example with 50+ character keys and `manage.py check --deploy` command in `README.md`) and omit `DJANGO_SESSION_COOKIE_SECURE`. Planted fault: `.env.example` is modified, `DJANGO_SESSION_COOKIE_SECURE` is documented, or the production example is missing. Prior proof: none
 
 ## Budget
 
