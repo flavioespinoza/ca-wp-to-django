@@ -7,10 +7,11 @@ setting can be tried without rebuilding the image:
     docker compose exec -T web python - 127.0.0.1:8100 /brand/ 1 6 20 < scripts/idle-connections/measure.py
 
 The arguments are `host:port`, the path to ask for, and then the numbers of silent connections to try.
-Each number is tried `MEASURE_TRIES` times (five if unset). For each, the script prints the number, the slowest and the fastest of
-the answers in seconds, and how many of the tries answered 200 in under one second. A number of
-connections that is not one a gunicorn worker can hold open makes the slowest answer long; that is the
-limit the decision log writes down.
+Each number is tried `MEASURE_TRIES` times (5 if it is not set). For each number the script prints
+three things: the slowest answer in seconds, the fastest answer in seconds, and how many of the tries
+got a 200 answer in under 1 second. When the number is more than the server holds without a delay,
+the slowest answer is long (several seconds, or no answer at all). The largest number that never gets
+a long answer is the limit that the decision log writes down.
 
 Standard library only, so it runs in the image as it is.
 
