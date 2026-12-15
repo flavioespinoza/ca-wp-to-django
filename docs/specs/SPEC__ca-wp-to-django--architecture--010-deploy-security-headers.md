@@ -14,7 +14,7 @@ v5 | Tue Dec 15 2026 - 12:40 PM (MST)
 
 ## Summary
 
-Expose opt-in HTTPS redirect, HSTS, proxy SSL header, and (for the main app only) secure CSRF cookie settings via environment variables (`DJANGO_*` on `backend`, `AUTH_*` on `authservice`), defaulting to off so local `docker compose` runs on plain `http://localhost` with debug off continue working identically. Exempt `/healthz/` from HTTPS redirects, validate all security envars at startup, resolve `authservice` `check --deploy` warnings (`W002` and `W003`), and leave `.env.example` untouched.
+Expose opt-in HTTPS redirect, HSTS, proxy SSL header, and (for the main app only) secure CSRF cookie settings via environment variables (`DJANGO_*` on `backend`, `AUTH_*` on `authservice`), defaulting to off so local `docker compose` runs on plain `http://localhost` with debug off continue working identically (apart from the new `X-Frame-Options: DENY` header on normal `authservice` responses). Exempt `/healthz/` from HTTPS redirects, validate all security envars at startup, resolve `authservice` `check --deploy` warnings (`W002` and `W003`), and leave `.env.example` untouched.
 
 ## Motivation
 
@@ -38,7 +38,7 @@ Running `manage.py check --deploy` with debug off currently emits `security.W004
 
 | Decision | Value |
 |----------|-------|
-| **010.1 -- Default to Off When Omitted** | All security envars default to `False` / `0` / `None` when omitted, including `$DJANGO_CSRF_COOKIE_SECURE` when `$DJANGO_DEBUG=0`, so local `http://localhost` runs behave identically to commit `6b19ecf` ([skeleton spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions)). |
+| **010.1 -- Default to Off When Omitted** | All security envars default to `False` / `0` / `None` when omitted, including `$DJANGO_CSRF_COOKIE_SECURE` when `$DJANGO_DEBUG=0`, so local `http://localhost` runs behave identically to commit `6b19ecf` (apart from the new `X-Frame-Options: DENY` header on normal `authservice` responses) ([skeleton spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions)). |
 | **010.2 -- Service Prefix and Cookie Split** | `backend` uses `DJANGO_*` and includes `DJANGO_CSRF_COOKIE_SECURE` (no session cookie setting). `authservice` uses `AUTH_*` (`AUTH_SECURE_SSL_REDIRECT`, `AUTH_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_PROXY_SSL_HEADER`) and configures no cookie settings because it sets no cookies, has no sessions or CSRF middleware, and accepts JSON + bearer tokens only ([auth spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions)). |
 | **010.3 -- Health Check Redirect Exemption** | Both services set `SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]` so internal container health probes over plain HTTP still return `200` when `SECURE_SSL_REDIRECT` is enabled ([skeleton spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions)). |
 | **010.4 -- Auth Service `W002` and `W003`** | Add `"django.middleware.clickjacking.XFrameOptionsMiddleware"` to `authservice/config/settings.py` `MIDDLEWARE` to clear `security.W002` (stateless header, breaks no JSON/bearer callers). Silence `security.W003` via `SILENCED_SYSTEM_CHECKS = ["security.W003"]` with an inline comment explaining that `authservice` sets no cookies, has no sessions or HTML forms, and uses bearer tokens only ([auth spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions)). |
@@ -98,7 +98,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 - **The proxy header is trusted as it comes:** `*_SECURE_PROXY_SSL_HEADER` MUST be set only behind a proxy that always sets or removes that header. Without one, a visitor can send it and the app takes a plain request for HTTPS.
 - **Redirect loop without the proxy header:** turning on `*_SECURE_SSL_REDIRECT=1` behind a proxy that terminates HTTPS without setting `*_SECURE_PROXY_SSL_HEADER` sends every page into an infinite `301` redirect loop while `/healthz/` still answers `200` (because `/healthz/` is exempt); `manage.py check --deploy` does not catch this.
 - **Only `/healthz/` is exempt:** the address without the last slash is redirected like any other.
-- **One header is new even when nothing is set:** the auth service now always sends `X-Frame-Options: DENY`.
+- **One header is new even when nothing is set:** the auth service now sends `X-Frame-Options: DENY` on normal responses (responses cut short before `XFrameOptionsMiddleware`, such as a `400` for a disallowed host or a `301` HTTPS redirect, do not carry it).
+- **`DJANGO_CSRF_COOKIE_SECURE` protects nothing today:** the main app currently sets no CSRF cookie (it has no HTML forms or sessions), but keeping the setting clears `security.W016` cleanly without silencing `CsrfViewMiddleware` and protects any future form or admin view automatically.
 
 ## Change Log
 
