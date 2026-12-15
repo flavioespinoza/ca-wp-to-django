@@ -48,6 +48,7 @@ Every command of the README section Run The Proofs Yourself, run on this branch,
 - **`G`**: `The Swap` -- `36 pairs of pictures compared, 0 differ`, `1138 WordPress elements read, 938 listed differences, 0 unlisted`, `21 elements hovered on each site, 0 differences`, and the issue `#106` tests `pass 2`.
 - **`H`**: `The Gates` -- the evidence gate on every module: `8/8`, `22/22`, `19/19`, `23/23`, `18/18`, `15/15`, `13/13`, `26/26` as the README lists them, exit `0`; `check-docstrings.py`: `docstrings ok: 135 files checked`; `check-specs.py --all`: `specs ok: 18 files checked`; `check-proof-links.py`: `proof links ok: 57 audit rows, 242 evidence rows verified`.
 - **`I`**: `Not Changed` -- no sealed test of any module changed, and no criterion of any module's table: the six criteria of this issue live in this file and in `backend/tests/acceptance/test_i115_idle_connections.py`.
+- **`J`**: `The README Test` -- `backend/tests/acceptance/test_i28_module_500.py`, which makes a fresh clone and runs every command block: `16 passed in 1035.69s`. The first run failed `1 failed, 15 passed`: the README said `pass 11` for module 400's container run, which prints `pass 12` since that module's test `I31-AC14` was added before this issue. The README line is changed to `pass 12` in its own commit, `1c2e5c9`.
 
 ## Not Proven
 
