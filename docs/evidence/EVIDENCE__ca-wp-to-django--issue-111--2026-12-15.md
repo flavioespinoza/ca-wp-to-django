@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md`
 
-v2 | Tue Dec 15 2026 - 09:41 AM (MST)
+v3 | Tue Dec 15 2026 - 11:24 AM (MST)
 
 Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Decision [D41](../logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it). Specs: [400](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) v7, [410](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) v4, and [420](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) v4. Red commit `af91221`. Code commits `5030c92` (theme layer), `d5ff84c` (Django compile), `90fce1e` (app layer), `c7efe46` (HTML), and `87837f7` (a card cannot outgrow its column). After the first review: red commit `0b62813`, code commit `40c8053`. After the visual check: red commit `72c302a`, code commit `23fe798`. For the number beside the stars: red commit `05ac684`, code commit `1c0db81`.
 
@@ -16,7 +16,7 @@ Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Dec
 - **`F`**: `The Compile` -- `node --test frontend/tests/acceptance/test-i111-compile.test.mjs`: `5 passed`.
 - **`G`**: `The Controls` -- the same script as `C`: `2 passed`, `33 pages looked at`. The sort box is `40.3` pixels tall in Chromium, Firefox, and WebKit.
 - **`H`**: `The Stars` -- the same script: `1 passed`, `90 rows of stars read, 36 with a number beside them`, in the same three engines.
-- **`I`**: `Everything Else` -- all on commit `1c0db81`. Module 400: host `2 passed`, container `12 passed`. Backend, modules 100 to 410: `116 passed, 1 failed`. The one is `I19-AC8`: that run had ports of its own, and WordPress answers only at `localhost:8080`. Run again with the README's ports, module 100 gives `8 passed`. Module 500, with its fresh clone: first `14 passed, 2 failed`. Both failures were the evidence gate, which did not find `I31-AC14`: the clone was made before the evidence files were committed. It is run again on the commit that completes them. Auth: `33 passed`. Shared library: `18 passed, 1 deselected`, `6 passed`, and `1 passed`. Module 420: `26 passed` in the browser and `3 passed` unit tests. Ruff, the docstring gate, the spec gate, the evidence gate, the proof links, and the gates' own tests pass.
+- **`I`**: `Everything Else` -- all on commit `1c0db81`. Module 400: host `2 passed`, container `12 passed`. Backend, modules 100 to 410: `116 passed, 1 failed`. The one is `I19-AC8`: that run had ports of its own, and WordPress answers only at `localhost:8080`. Run again with the README's ports, module 100 gives `8 passed`. Module 500, with its fresh clone: first `14 passed, 2 failed`. Both failures were the evidence gate, which did not find `I31-AC14`: the clone was made before the evidence files were committed. Run again from a fresh clone of `5425f32`: `14 passed, 2 failed`, and the evidence gate passes. Both failures were the first request to `/healthz/` right after the start, which was cut off on that machine and answered `200` within a second when sent again. That wait is [issue #110](https://github.com/flavioespinoza/ca-wp-to-django/issues/110). Auth: `33 passed`. Shared library: `18 passed, 1 deselected`, `6 passed`, and `1 passed`. Module 420: `26 passed` in the browser and `3 passed` unit tests. Ruff, the docstring gate, the spec gate, the evidence gate, the proof links, and the gates' own tests pass.
 
 ## Table
 
@@ -29,7 +29,7 @@ Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Dec
 | [`I111-AC5`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L55) | the command made to ignore a failed compile | `The command exited 0 on an undefined variable` |
 | [`I111-AC6`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L71) | the same | `The image was built with an undefined variable in the SCSS` |
 | [`I111-AC7`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L89) | the final image built from the compile stage | `The input did not match the regular expression /^None None$/m` |
-| [`I111-AC8`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L310) | `.card:hover` with no transform and no shadow, in `app/_card.scss` | `home, .card:hover, box-shadow: rgba(0, 0, 0, 0.06) 0px 2px 8px 0px -> none` |
+| [`I111-AC8`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | no, green from the start; its planted fault is the proof | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L310) | `.card:hover` with no transform and no shadow, in `app/_card.scss` | `home, .card:hover, box-shadow: rgba(0, 0, 0, 0.06) 0px 2px 8px 0px -> none` |
 | [`I111-AC9`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L101) | the warning print removed from `compile_scss` | `The input did not match the regular expression /planted warning/` |
 | [`I111-AC10`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer) | yes | yes | yes | [`test-i111-controls.mjs`](../../frontend/tests/acceptance/test-i111-controls.mjs#L36) | the sort box drawn by the browser again; then with no arrow | `webkit: 44 pixels tall, Chromium 36`; `chromium: nothing shows that the sort box opens` |
 | [`I111-AC11`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer) | yes | yes | yes | [`test-i111-controls.mjs`](../../frontend/tests/acceptance/test-i111-controls.mjs#L58) | the sort box keeps its own width when it wraps; then the industries in rows on a narrow screen | `chromium at 320: the sort box is under the filter and leaves 72 pixels empty`; `chromium at 320: options in rows of 2, 2, 1` |
@@ -102,7 +102,7 @@ A separate check compared the pages by eye. Two of its findings are in the app l
 
 ## Every Difference That Remains
 
-Our home, brands, brand, review, and not-found pages against WordPress, at 1280 and 390 pixels wide. The test holds this list, apart from its last three rows, and fails on a difference that is not in it and on an entry that no longer applies.
+Our home, brands, brand, review, and not-found pages against WordPress, at 1280 and 390 pixels wide. The test holds this list, apart from its last four rows, and fails on a difference that is not in it and on an entry that no longer applies.
 
 | Page | Difference | Reason |
 |------|------------|--------|
@@ -120,8 +120,9 @@ Our home, brands, brand, review, and not-found pages against WordPress, at 1280 
 | all | No `id="main"` on `main`, and no classes on `body` | WordPress writes the classes, and they are not carried ([spec 000, row `6.5`](../specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture)). No rule of the theme and no link uses either one. |
 | brand | Page buttons under the reviews when a brand has more than 20 | Ours shows 20 to a page (decision `410.6`). WordPress prints up to 100 on one page. |
 | brand | The month in a review's date is written in full | Ours writes every date one way (decision `410.15`). WordPress shortens it on this page only. |
+| home, brands, review, not-found | The page title | WordPress adds the site's name, `Brand Reviews Challenge`, after each one, and calls the first two `Home` and `Brands Archive`. Ours are the site's name on the home page, `Brands`, the review's title, and `Page not found`. A brand page has the same title on both. |
 
-The test cannot see the last three rows. It does not read ids or the classes of `body`, no brand in the sample data has more than 12 reviews, and every review is from May, which is the same short and long. They were found by reading the two templates.
+The test cannot see the last four rows. It does not read ids, page titles, or the classes of `body`, no brand in the sample data has more than 12 reviews, and every review is from May, which is the same short and long. The first three were found by reading the two templates, and the titles by the second review.
 
 Once those are set aside, every other element the theme styles has the same text, width, height, and computed style on both sites, for the styles the test reads.
 

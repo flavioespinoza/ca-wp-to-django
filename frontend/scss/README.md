@@ -34,7 +34,7 @@ frontend/scss/
 ## Two Ways To Name A Class
 
 - **`C`**: `In The Theme Layer` -- the theme's own names, one block at the root and its parts nested inside it: `.card .excerpt`. They stay as they are, because the swap test needs them.
-- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. A few partials, such as `_card.scss`, also add to a block of the theme. They may add a property, and they may not change one the theme sets. A test holds the written list of every such addition, and fails on any other.
+- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. A few partials, such as `_card.scss`, also add to a block of the theme. They may add a property, and they may not change one the theme sets. A test holds the written list of every such addition, and fails on any other. A modifier is a class of our own, such as `.hero--compact`: it carries a value that WordPress wrote as an inline style on that element, so it may differ from the theme's rule.
 
 ## Add A Component
 
