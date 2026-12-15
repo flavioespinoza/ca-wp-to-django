@@ -70,6 +70,7 @@ const ALLOWED_CLASSES = new Set([
   "brand-list__status",
   "brand-list__results",
   "brand-list__heading",
+  "brand-list__grid",
   "filter-group",
   "filter-group__legend",
   "filter-group__option",

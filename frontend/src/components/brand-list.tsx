@@ -99,7 +99,7 @@ export function BrandList({ industries }: BrandListProps) {
           />
         )}
         {status === "ready" && (
-          <ul className="card-grid">
+          <ul className="card-grid brand-list__grid">
             {results.map((brand) => (
               <BrandCard key={brand.slug} brand={brand} />
             ))}

@@ -4,7 +4,7 @@
 **Red Commit:** `7ceec85` (`26 failed, 0 passed`)
 **Green Run:** `26 passed, 0 failed` in `26s` (`g1`: 4, `g2`: 16, `g3`: 5, `g4`: 1) inside `mcr.microsoft.com/playwright:v1.66.0-noble` (WebKit), plus `3 passed, 0 failed` unit tests (`node --test frontend/tests/unit/test-list-params.mjs`)
 **Test Budget:** `29/39` tests, `26.00s/390.00s`
-**Seal:** Intact (`git diff 7ceec85..HEAD -- frontend/tests/acceptance/test-i29-module-420.mjs` is empty)
+**Seal:** Disclosed seal break (issue `#106`, approved by Flavio): added `"brand-list__grid"` to `ALLOWED_CLASSES` in `frontend/tests/acceptance/test-i29-module-420.mjs` (`I29-AC21`) because the bullets come from the React list (`<ul className="card-grid brand-list__grid">`), keeping module `400`'s `theme.css` comparison untouched.
 
 ## Criteria Coverage
 

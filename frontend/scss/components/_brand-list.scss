@@ -20,10 +20,18 @@
 
 .brand-list__results {
   min-height: space(64);
+  overflow-wrap: anywhere;
+  list-style: none;
 }
 
 .brand-list__heading {
   margin: 0 0 space(16);
   font-size: font-size(9);
   font-weight: 600;
+}
+
+.brand-list__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
 }
