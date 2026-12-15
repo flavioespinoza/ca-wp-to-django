@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md`
 
-v4 | Tue Dec 15 2026 - 11:42 AM (MST)
+v5 | Tue Dec 15 2026 - 12:40 PM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -96,6 +96,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 - Running `manage.py check --deploy` with `*_SECURE_HSTS_SECONDS=31536000` while intentionally keeping `INCLUDE_SUBDOMAINS=0` and `PRELOAD=0` still reports `security.W005` and `security.W021`; operators who want zero warnings without preloading must either accept those two warnings or silence them explicitly in their deployment.
 - **The proxy header is trusted as it comes:** `*_SECURE_PROXY_SSL_HEADER` MUST be set only behind a proxy that always sets or removes that header. Without one, a visitor can send it and the app takes a plain request for HTTPS.
+- **Redirect loop without the proxy header:** turning on `*_SECURE_SSL_REDIRECT=1` behind a proxy that terminates HTTPS without setting `*_SECURE_PROXY_SSL_HEADER` sends every page into an infinite `301` redirect loop while `/healthz/` still answers `200` (because `/healthz/` is exempt); `manage.py check --deploy` does not catch this.
 - **Only `/healthz/` is exempt:** the address without the last slash is redirected like any other.
 - **One header is new even when nothing is set:** the auth service now always sends `X-Frame-Options: DENY`.
 
@@ -107,3 +108,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v2 | Defaulted all envars to off, dropped `DJANGO_SESSION_COOKIE_SECURE`, added `XFrameOptionsMiddleware` and `SILENCED_SYSTEM_CHECKS` for `authservice`, preserved `.env.example`. |
 | Dec 15 2026 | v3 | Converted to repo Markdown spec format for Issue #126 (`I126-AC1`--`I126-AC7`), added `AUTH_*` prefix contract, `SECURE_REDIRECT_EXEMPT` for `/healthz/`, strict startup validation, and HSTS subdomains/preload guidance (`W005`/`W021`). |
 | Dec 15 2026 | v4 | After the blind tests: the budget is the measured time, `I126-AC6` names the header as a client sends it, a number must be plain digits `0` to `9`, and three drawbacks are written down. |
+| Dec 15 2026 | v5 | Documented the redirect-loop hazard when `*_SECURE_SSL_REDIRECT=1` is set behind a TLS proxy without `*_SECURE_PROXY_SSL_HEADER`, added a production `.env` example and `check --deploy` command to README, tightened proxy header name validation to `HTTP_[A-Z0-9_]+`, and corrected three inaccurate statements in Spec 010 and README. |

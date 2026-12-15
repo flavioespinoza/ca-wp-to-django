@@ -186,7 +186,7 @@ The defaults work on a laptop with no change.
 | `AUTH_DB_NAME`, `AUTH_DB_USER` | `auth`, `auth` | The auth service's database, `auth-db` |
 | `AUTH_TOKEN_ISSUER`, `AUTH_TOKEN_AUDIENCE` | `auth-service`, `brands-api` | The issuer and audience named in every token |
 | `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
-| `DJANGO_SECURE_SSL_REDIRECT`, `AUTH_SECURE_SSL_REDIRECT` | unset (off) | Redirect HTTP to HTTPS when `1`; `/healthz/` is always exempt |
+| `DJANGO_SECURE_SSL_REDIRECT`, `AUTH_SECURE_SSL_REDIRECT` | unset (off) | Redirect HTTP to HTTPS when `1`; `/healthz/` is always exempt. Behind a TLS-terminating proxy, also set `*_SECURE_PROXY_SSL_HEADER` or every non-health page will loop `301` to itself while `/healthz/` still answers `200` (`check --deploy` does not warn about this) |
 | `DJANGO_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_SECONDS` | unset (`0`) | HSTS `max-age` in seconds; set in production behind TLS |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS` | unset (off) | Add `includeSubDomains` to HSTS when `1` |
 | `DJANGO_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_HSTS_PRELOAD` | unset (off) | Add `preload` to HSTS when `1` (hard to undo; enable only after full HTTPS verification) |
