@@ -41,6 +41,8 @@ PAGE_LIMIT_SECONDS = 1.0
 SETTLE_SECONDS = 1.0
 GIVEN_SILENT = 1
 SIX_SILENT = 6
+# Pages asked for together while the written limit of silent connections is held (I115-AC4).
+PAGES_AT_ONCE = 8
 # The number of silent connections the main app and the auth service are written to hold
 # without a delay, whichever worker takes them (decision D42): one fewer than a worker's threads.
 WRITTEN_LIMIT = 15
@@ -50,6 +52,9 @@ LIST_PATH = "/api/brands/"
 ORIGINAL_NAME = "Acme Insurance"
 ORIGINAL_SHORT = "Acme Insurance short description."
 ORIGINAL_HEADQUARTERS = "Springfield"
+SECOND_SLUG = "beta-insurance"
+SECOND_NAME = "Beta Insurance"
+SECOND_SHORT = "Beta Insurance short description."
 STAMP = "2026-01-01T00:00:00Z"
 ROUNDS = 40
 EDITORS_AT_ONCE = 2
@@ -147,10 +152,35 @@ def silent_connections(count, base):
             sock.close()
 
 
-def assert_page_is_quick_with(silent, base, path):
-    """Given the service is up and answers fast alone, hold `silent` silent connections and time `path`.
+def get_together(path, base, count):
+    """Ask for `path` `count` times at the same moment, each on its own connection; return the replies in order.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections
+    """
+    start = threading.Barrier(count)
+    replies = [None] * count
+
+    def one(index):
+        """Wait for the others, then ask for the page and keep the reply.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections
+        """
+        start.wait(timeout=10)
+        replies[index] = try_request("GET", path, base=base, timeout=45.0)
+
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(count)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(timeout=60)
+    return replies
+
+
+def assert_page_is_quick_with(silent, base, path, pages=1):
+    """Given the service is up and answers fast alone, hold `silent` silent connections and time `pages` requests.
 
     The Given is checked first, so a slow cold start is not blamed on the connections.
+    With more than one page, they are asked for at the same moment and every one must be quick.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections
     """
@@ -162,13 +192,14 @@ def assert_page_is_quick_with(silent, base, path):
         f"Given failed: {path} took {warm.seconds:.2f} s with no silent connection"
     )
     with silent_connections(silent, base):
-        reply = try_request("GET", path, base=base, timeout=45.0)
-    assert reply is not None, f"{path} got no answer with {silent} silent connection(s) open"
-    assert reply.status == 200, f"{path} answered {reply.status} with {silent} silent connection(s) open"
-    assert reply.seconds < PAGE_LIMIT_SECONDS, (
-        f"{base}{path} took {reply.seconds:.2f} s with {silent} silent connection(s) open; "
-        f"the limit is {PAGE_LIMIT_SECONDS} s"
-    )
+        replies = get_together(path, base, pages)
+    for reply in replies:
+        assert reply is not None, f"{path} got no answer with {silent} silent connection(s) open"
+        assert reply.status == 200, f"{path} answered {reply.status} with {silent} silent connection(s) open"
+        assert reply.seconds < PAGE_LIMIT_SECONDS, (
+            f"{base}{path} took {reply.seconds:.2f} s with {silent} silent connection(s) open; "
+            f"the limit is {PAGE_LIMIT_SECONDS} s"
+        )
 
 
 def test_i115_ac1_one_silent_connection_does_not_delay_the_main_app():
@@ -202,16 +233,19 @@ def test_i115_ac3_six_silent_connections_do_not_delay_the_auth_service():
 
 
 def test_i115_ac4_the_written_limit_holds_on_both_services():
-    """I115-AC4: with the written limit of silent connections open, both services still answer in under one second.
+    """I115-AC4: with the written limit of silent connections open, 8 pages asked for together answer in under 1 s.
 
     The limit is one fewer than a worker's threads, so even when every silent
-    connection is taken by one worker, that worker keeps a thread free. Planted
-    fault: `--threads` lowered to 8, which holds six but not the written limit.
+    connection is taken by one worker, that worker keeps a thread free. One page
+    can be answered by that free thread, even on workers of 8 threads, so 8 are
+    asked for together on each service: they need more threads than the faulty
+    setting has left. Planted fault: `--threads` lowered to 8, which holds six
+    but not the written limit.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down
     """
-    assert_page_is_quick_with(WRITTEN_LIMIT, BASE_URL, "/brand/")
-    assert_page_is_quick_with(WRITTEN_LIMIT, AUTH_URL, "/healthz/")
+    assert_page_is_quick_with(WRITTEN_LIMIT, BASE_URL, "/brand/", pages=PAGES_AT_ONCE)
+    assert_page_is_quick_with(WRITTEN_LIMIT, AUTH_URL, "/healthz/", pages=PAGES_AT_ONCE)
 
 
 def run(args, *, stdin=None, cwd=REPO_ROOT, timeout=600):
@@ -241,8 +275,40 @@ def explain(done):
     return f"{' '.join(str(a) for a in done.args)} exited {done.returncode}: {(done.stdout + done.stderr)[-800:]}"
 
 
+def brand_row(pk, slug, name, short):
+    """Return the fixture row of one brand, with fixed values in every column.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#planting-rows-in-a-test
+    """
+    return {
+        "model": "catalog.brand",
+        "pk": pk,
+        "fields": {
+            "wp_post_id": 3000 + pk,
+            "name": name,
+            "slug": slug,
+            "industry": 1,
+            "body_html": f"<p>{name} body.</p>",
+            "body_text": f"{name} body.",
+            "short_description": short,
+            "website_url": f"https://{slug}.example.com/",
+            "founded_year": 1990 + pk,
+            "headquarters": ORIGINAL_HEADQUARTERS,
+            "wp_average_rating": None,
+            "seo_title": f"{name} SEO title",
+            "seo_description": f"{name} SEO description",
+            "published_at": STAMP,
+            "created_at": STAMP,
+            "updated_at": STAMP,
+        },
+    }
+
+
 def plant_brand():
-    """Empty the catalog and plant one industry and the brand `acme-insurance`, as module 200's tests do.
+    """Empty the catalog and plant one industry and two brands, `acme-insurance` and `beta-insurance`.
+
+    Every column of both brands has a value, so a save that writes one it
+    should not is seen. As module 200's tests do.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#planting-rows-in-a-test
     """
@@ -252,28 +318,8 @@ def plant_brand():
             "pk": 1,
             "fields": {"wp_term_id": 1001, "name": "Insurance", "slug": "insurance"},
         },
-        {
-            "model": "catalog.brand",
-            "pk": 1,
-            "fields": {
-                "wp_post_id": 3001,
-                "name": ORIGINAL_NAME,
-                "slug": SLUG,
-                "industry": 1,
-                "body_html": "<p>Acme body.</p>",
-                "body_text": "Acme body.",
-                "short_description": ORIGINAL_SHORT,
-                "website_url": "",
-                "founded_year": None,
-                "headquarters": ORIGINAL_HEADQUARTERS,
-                "wp_average_rating": None,
-                "seo_title": "",
-                "seo_description": "",
-                "published_at": STAMP,
-                "created_at": STAMP,
-                "updated_at": STAMP,
-            },
-        },
+        brand_row(1, SLUG, ORIGINAL_NAME, ORIGINAL_SHORT),
+        brand_row(2, SECOND_SLUG, SECOND_NAME, SECOND_SHORT),
     ]
     done = compose(
         "exec",
@@ -287,23 +333,24 @@ def plant_brand():
     assert done.returncode == 0, f"Given failed: the brand could not be planted: {explain(done)}"
 
 
-def stored_brand():
-    """Return `(name, short_description, headquarters, updated_at)` of the planted brand, read from the database.
+def stored_brand(slug=SLUG):
+    """Return every column of the brand `slug` as a dict, read from the database.
 
     The list endpoint does not show every column, so the row is read with the
-    Django shell inside `web`, as module 200's tests do.
+    Django shell inside `web`, as module 200's tests do. The columns are the
+    model's own, so a column added later is read back too.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#planting-rows-in-a-test
     """
     script = (
         "import json\n"
         "from catalog.models import Brand\n"
-        f"b = Brand.objects.get(slug={SLUG!r})\n"
-        "print(json.dumps([b.name, b.short_description, b.headquarters, b.updated_at.isoformat()]))\n"
+        f"b = Brand.objects.get(slug={slug!r})\n"
+        "print(json.dumps({f.attname: getattr(b, f.attname) for f in Brand._meta.concrete_fields}, default=str))\n"
     )
     done = compose("exec", "-T", "web", "python", "manage.py", "shell", "--no-imports", "-c", script)
     assert done.returncode == 0, f"could not read the brand: {explain(done)}"
-    return tuple(json.loads(done.stdout.strip().splitlines()[-1]))
+    return json.loads(done.stdout.strip().splitlines()[-1])
 
 
 _ACCOUNT = {}
@@ -348,23 +395,24 @@ def _is_uuid(word):
         return False
 
 
-def save_together(token, texts):
-    """Send one `PATCH` per text at the same moment, each from its own thread; return the replies in order.
+def save_together(token, saves):
+    """Send one `PATCH` per `(slug, text)` pair at the same moment, each in its own thread; return the replies in order.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ae
     """
-    start = threading.Barrier(len(texts))
-    replies = [None] * len(texts)
+    start = threading.Barrier(len(saves))
+    replies = [None] * len(saves)
 
     def one(index):
         """Wait for the others, then send this editor's `PATCH` and keep the reply.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ae
         """
+        slug, text = saves[index]
         start.wait(timeout=10)
-        replies[index] = try_request("PATCH", WRITE_PATH, token=token, payload={"short_description": texts[index]})
+        replies[index] = try_request("PATCH", f"/api/brands/{slug}/", token=token, payload={"short_description": text})
 
-    threads = [threading.Thread(target=one, args=(i,)) for i in range(len(texts))]
+    threads = [threading.Thread(target=one, args=(i,)) for i in range(len(saves))]
     for t in threads:
         t.start()
     for t in threads:
@@ -372,43 +420,53 @@ def save_together(token, texts):
     return replies
 
 
-def listed_short_description():
-    """Return the short description `GET /api/brands/` shows for the planted brand, and its name.
+def listed_brands():
+    """Return `{slug: (name, short_description)}` for every brand `GET /api/brands/` lists.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#contract
     """
     reply = request("GET", LIST_PATH)
     assert reply.status == 200, f"the list answered {reply.status}"
-    for row in (reply.json() or {}).get("results", []):
-        if row.get("slug") == SLUG:
-            return row.get("name"), row.get("short_description")
-    raise AssertionError("the planted brand is not listed")
+    return {
+        row["slug"]: (row.get("name"), row.get("short_description")) for row in (reply.json() or {}).get("results", [])
+    }
 
 
-def test_i115_ac5_two_editors_saving_at_once_leave_one_whole_text():
-    """I115-AC5: two editors save one brand at once, forty times; both are told 200 and one whole text stays.
+def test_i115_ac5_editors_saving_at_once_leave_each_brand_one_whole_text_of_its_own():
+    """I115-AC5: four editors save two brands at once, forty times; each brand keeps one whole text of its own.
 
-    Never an error, and never a blend of the two. Which text stays is not
-    decided: the last write wins (decision `330.9`). The time of the change
-    moves forward.
+    Two editors save each brand, so the last write wins on each (decision
+    `330.9`), and the two brands are saved at the same moment, so a text kept
+    where the threads share it would turn up on the other brand. Never an
+    error, never a blend of two texts, never a text of the other brand. The
+    names are unchanged and the time of the change moves forward.
 
-    Planted fault: the endpoint joins the new text to the old one, so what is
-    stored is neither editor's text.
+    Planted faults: the endpoint joins the new text to the old one, so what is
+    stored is neither editor's text; and the view class keeps the text in an
+    attribute that every thread shares, so one brand shows another's text.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
     """
     plant_brand()
     token = editor_token()
-    first_stamp = stored_brand()[3]
+    first_stamp = stored_brand()["updated_at"]
     for round_number in range(ROUNDS):
-        texts = [f"Round {round_number}, editor {i}, {secrets.token_hex(6)}." for i in range(EDITORS_AT_ONCE)]
-        replies = save_together(token, texts)
-        statuses = [None if r is None else r.status for r in replies]
-        assert statuses == [200] * EDITORS_AT_ONCE, f"round {round_number}: statuses {statuses}"
-        name, short = listed_short_description()
-        assert short in texts, f"round {round_number}: stored {short!r}, which is neither of {texts!r}"
-        assert name == ORIGINAL_NAME, f"round {round_number}: the name is now {name!r}"
-    assert stored_brand()[3] > first_stamp, "the time of the change did not move"
+        mine = {
+            slug: [f"Round {round_number}, {slug}, editor {i}, {secrets.token_hex(6)}." for i in range(EDITORS_AT_ONCE)]
+            for slug in (SLUG, SECOND_SLUG)
+        }
+        saves = [(slug, text) for i in range(EDITORS_AT_ONCE) for slug in mine for text in [mine[slug][i]]]
+        statuses = [None if r is None else r.status for r in save_together(token, saves)]
+        assert statuses == [200] * len(saves), f"round {round_number}: statuses {statuses}"
+        listed = listed_brands()
+        for slug, texts in mine.items():
+            name, short = listed[slug]
+            assert short in texts, f"round {round_number}: {slug} stored {short!r}, which is neither of {texts!r}"
+        assert listed[SLUG][0] == ORIGINAL_NAME, f"round {round_number}: the name is now {listed[SLUG][0]!r}"
+        assert listed[SECOND_SLUG][0] == SECOND_NAME, (
+            f"round {round_number}: the name is now {listed[SECOND_SLUG][0]!r}"
+        )
+    assert stored_brand()["updated_at"] > first_stamp, "the time of the change did not move"
 
 
 CHANGER = """
@@ -417,34 +475,46 @@ from catalog.models import Brand
 rows = Brand.objects.filter(slug={slug!r})
 print("ready", flush=True)
 changes = clobbered = 0
+last = {{}}
 deadline = time.monotonic() + {seconds}
 while time.monotonic() < deadline:
     changes += 1
-    text = "HQ %d" % changes
-    rows.update(headquarters=text)
+    last = {{
+        "headquarters": "HQ %d" % changes,
+        "name": "Name %d" % changes,
+        "website_url": "https://changed.example.com/%d" % changes,
+    }}
+    rows.update(**last)
     time.sleep(0.004)
-    if rows.get().headquarters != text:
+    row = rows.get()
+    if any(getattr(row, column) != value for column, value in last.items()):
         clobbered += 1
-print(json.dumps({{"changes": changes, "clobbered": clobbered}}))
+print(json.dumps({{"changes": changes, "clobbered": clobbered, "last": last}}))
 """
 CHANGER_SECONDS = 10
 
 
 def test_i115_ac6_a_save_writes_the_short_description_and_its_time_and_nothing_else():
-    """I115-AC6: while editors save, the headquarters keep changing; no save puts an old one back.
+    """I115-AC6: while editors save, no save puts an old headquarters back, and no other column changes.
 
     The endpoint names the two columns it writes, so a save never puts back an
     old copy of a column it did not mean to touch. Another part of the system, a
     process inside `web`, changes the headquarters every few milliseconds and
-    reads each one back while two editors save. None may be overwritten.
+    reads each one back while two editors save, and does the same with the name
+    and the website address. None may be overwritten. After the saves, every
+    other column of the brand except the short description and the time of the
+    change is read back and equals what was planted.
 
-    Planted fault: the endpoint saves the whole row, which writes back the
-    headquarters it read a moment before.
+    Planted faults: the endpoint saves the whole row, which writes back the
+    columns it read a moment before; and a save that also writes the name and
+    the website address, with the values it read; and a save that also writes
+    the SEO title, which only the read-back of the other columns sees.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
     """
     plant_brand()
     token = editor_token()
+    before = stored_brand()
     script = CHANGER.format(slug=SLUG, seconds=CHANGER_SECONDS)
     changer = subprocess.Popen(
         ["docker", "compose", "exec", "-T", "web", "python", "manage.py", "shell", "--no-imports", "-c", script],
@@ -458,8 +528,8 @@ def test_i115_ac6_a_save_writes_the_short_description_and_its_time_and_nothing_e
         assert ready == "ready", f"Given failed: the process that changes the headquarters said {ready!r}"
         rounds = 0
         while changer.poll() is None:
-            texts = [f"Round {rounds}, editor {i}." for i in range(EDITORS_AT_ONCE)]
-            statuses = [None if r is None else r.status for r in save_together(token, texts)]
+            saves = [(SLUG, f"Round {rounds}, editor {i}.") for i in range(EDITORS_AT_ONCE)]
+            statuses = [None if r is None else r.status for r in save_together(token, saves)]
             assert statuses == [200] * EDITORS_AT_ONCE, f"round {rounds}: statuses {statuses}"
             rounds += 1
         out, err = changer.communicate(timeout=60)
@@ -474,3 +544,12 @@ def test_i115_ac6_a_save_writes_the_short_description_and_its_time_and_nothing_e
     assert result["clobbered"] == 0, (
         f"{result['clobbered']} of {result['changes']} headquarters were overwritten by a save"
     )
+    after = stored_brand()
+    for column, value in result["last"].items():
+        assert after[column] == value, (
+            f"a save changed {column!r}: the last change made it {value!r}, it is {after[column]!r}"
+        )
+    for column, was in before.items():
+        if column not in ("short_description", "updated_at", *result["last"]):
+            assert after[column] == was, f"a save changed {column!r}: it was {was!r} and is {after[column]!r}"
+    assert after["short_description"].startswith("Round "), f"the short description is {after['short_description']!r}"
