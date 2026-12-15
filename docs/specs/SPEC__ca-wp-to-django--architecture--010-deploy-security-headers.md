@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md`
 
-v3 | Tue Dec 15 2026 - 11:20 AM (MST)
+v4 | Tue Dec 15 2026 - 11:42 AM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -42,7 +42,7 @@ Running `manage.py check --deploy` with debug off currently emits `security.W004
 | **010.2 -- Service Prefix and Cookie Split** | `backend` uses `DJANGO_*` and includes `DJANGO_CSRF_COOKIE_SECURE` (no session cookie setting). `authservice` uses `AUTH_*` (`AUTH_SECURE_SSL_REDIRECT`, `AUTH_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_PROXY_SSL_HEADER`) and configures no cookie settings because it sets no cookies, has no sessions or CSRF middleware, and accepts JSON + bearer tokens only ([auth spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions)). |
 | **010.3 -- Health Check Redirect Exemption** | Both services set `SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]` so internal container health probes over plain HTTP still return `200` when `SECURE_SSL_REDIRECT` is enabled ([skeleton spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions)). |
 | **010.4 -- Auth Service `W002` and `W003`** | Add `"django.middleware.clickjacking.XFrameOptionsMiddleware"` to `authservice/config/settings.py` `MIDDLEWARE` to clear `security.W002` (stateless header, breaks no JSON/bearer callers). Silence `security.W003` via `SILENCED_SYSTEM_CHECKS = ["security.W003"]` with an inline comment explaining that `authservice` sets no cookies, has no sessions or HTML forms, and uses bearer tokens only ([auth spec](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions)). |
-| **010.5 -- Strict Startup Validation** | Boolean envars accept only unset, `""`, `"0"`, or `"1"`. `*_SECURE_HSTS_SECONDS` accepts only unset, `""`, or a non-negative integer. `*_SECURE_PROXY_SSL_HEADER` accepts only unset, `""`, or `HEADER,value` where `HEADER` starts with `HTTP_` and `value` is non-empty. Any other value raises `ImproperlyConfigured` naming the variable ([audit finding BB](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb)). |
+| **010.5 -- Strict Startup Validation** | Boolean envars accept only unset, `""`, `"0"`, or `"1"`. `*_SECURE_HSTS_SECONDS` accepts only unset, `""`, or a non-negative integer in the digits `0` to `9`. `*_SECURE_PROXY_SSL_HEADER` accepts only unset, `""`, or `HEADER,value` where `HEADER` starts with `HTTP_` and `value` is non-empty. Any other value raises `ImproperlyConfigured` naming the variable ([audit finding BB](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb)). |
 | **010.6 -- HSTS Subdomains and Preload Rollout** | Setting `*_SECURE_HSTS_SECONDS=31536000` without `*_SECURE_HSTS_INCLUDE_SUBDOMAINS=1` and `*_SECURE_HSTS_PRELOAD=1` clears `W004` while intentionally leaving `security.W005` and `security.W021`. Because HSTS preload is difficult to undo on a real domain (browser preload removal takes months and breaks any non-HTTPS subdomain), production operators SHOULD ramp `SECURE_HSTS_SECONDS` up gradually (e.g., `300` -> `31536000`), enable `INCLUDE_SUBDOMAINS=1` only after every subdomain serves HTTPS, and enable `PRELOAD=1` only as a final deliberate commitment. |
 | **010.7 -- Preserve `.env.example`** | Document all security envars in `README.md` and `docker-compose.yml` only; `.env.example` MUST NOT be modified. |
 
@@ -76,7 +76,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 - **`I126-AC5`**: Given an invalid security envar such as `DJANGO_SECURE_HSTS_SECONDS=abc`, `DJANGO_SECURE_SSL_REDIRECT=yes`, `DJANGO_SECURE_PROXY_SSL_HEADER=bad`, or `AUTH_SECURE_HSTS_SECONDS=-1`, When Django loads settings, Then startup fails with `ImproperlyConfigured` naming the offending variable. Planted fault: invalid security envars are silently coerced to `False` / `0` instead of raising `ImproperlyConfigured`. Prior proof: none
 
-- **`I126-AC6`**: Given `DJANGO_SECURE_SSL_REDIRECT=1` and `DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https`, When `GET /api/brands/` is requested with header `HTTP_X_FORWARDED_PROTO: https`, Then the response is `200` with no redirect. Planted fault: `SECURE_PROXY_SSL_HEADER` is not parsed into a `(header, value)` tuple, causing a `301` redirect loop. Prior proof: none
+- **`I126-AC6`**: Given `DJANGO_SECURE_SSL_REDIRECT=1` and `DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https`, When `GET /api/brands/` is requested with the header `X-Forwarded-Proto: https`, Then the response is `200` with no redirect. Planted fault: `SECURE_PROXY_SSL_HEADER` is not parsed into a `(header, value)` tuple, causing a `301` redirect loop. Prior proof: none
 
 - **`I126-AC7`**: Given the repository after the change, When `.env.example`, `README.md`, and `docker-compose.yml` are inspected, Then `.env.example` has zero changes while `README.md` and `docker-compose.yml` document the `DJANGO_SECURE_*`, `DJANGO_CSRF_COOKIE_SECURE`, and `AUTH_SECURE_*` variables and omit `DJANGO_SESSION_COOKIE_SECURE`. Planted fault: `.env.example` is modified or `DJANGO_SESSION_COOKIE_SECURE` is documented. Prior proof: none
 
@@ -85,7 +85,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Metric | Value | Source |
 |--------|-------|--------|
 | `test_count_max` | 11 | 7 criteria plus half again, rounded up (`ceil(7 * 1.5) = 11`). |
-| `runtime_seconds_max` | 10 | Subprocess settings-load and `check --deploy` tests across two services, padded for Docker + PostgreSQL overhead. |
+| `runtime_seconds_max` | 70 | `11 passed in 55.04s` on PostgreSQL through Docker, where each test starts containers of its own, and a quarter more. |
 
 ## Not Proven
 
@@ -95,6 +95,9 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 ## Drawbacks
 
 - Running `manage.py check --deploy` with `*_SECURE_HSTS_SECONDS=31536000` while intentionally keeping `INCLUDE_SUBDOMAINS=0` and `PRELOAD=0` still reports `security.W005` and `security.W021`; operators who want zero warnings without preloading must either accept those two warnings or silence them explicitly in their deployment.
+- **The proxy header is trusted as it comes:** `*_SECURE_PROXY_SSL_HEADER` MUST be set only behind a proxy that always sets or removes that header. Without one, a visitor can send it and the app takes a plain request for HTTPS.
+- **Only `/healthz/` is exempt:** the address without the last slash is redirected like any other.
+- **One header is new even when nothing is set:** the auth service now always sends `X-Frame-Options: DENY`.
 
 ## Change Log
 
@@ -103,3 +106,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v1 | Initial draft for deploy security headers. |
 | Dec 15 2026 | v2 | Defaulted all envars to off, dropped `DJANGO_SESSION_COOKIE_SECURE`, added `XFrameOptionsMiddleware` and `SILENCED_SYSTEM_CHECKS` for `authservice`, preserved `.env.example`. |
 | Dec 15 2026 | v3 | Converted to repo Markdown spec format for Issue #126 (`I126-AC1`--`I126-AC7`), added `AUTH_*` prefix contract, `SECURE_REDIRECT_EXEMPT` for `/healthz/`, strict startup validation, and HSTS subdomains/preload guidance (`W005`/`W021`). |
+| Dec 15 2026 | v4 | After the blind tests: the budget is the measured time, `I126-AC6` names the header as a client sends it, a number must be plain digits `0` to `9`, and three drawbacks are written down. |

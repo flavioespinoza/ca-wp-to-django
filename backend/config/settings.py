@@ -60,7 +60,7 @@ def _env_non_negative_int(name):
     raw = os.environ.get(name, "").strip()
     if not raw:
         return 0
-    if not raw.isdigit():
+    if not (raw.isascii() and raw.isdigit()):
         raise ImproperlyConfigured(f"{name} must be a non-negative integer")
     return int(raw)
 

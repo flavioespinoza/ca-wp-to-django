@@ -190,7 +190,7 @@ The defaults work on a laptop with no change.
 | `DJANGO_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_SECONDS` | unset (`0`) | HSTS `max-age` in seconds; set in production behind TLS |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS` | unset (off) | Add `includeSubDomains` to HSTS when `1` |
 | `DJANGO_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_HSTS_PRELOAD` | unset (off) | Add `preload` to HSTS when `1` (hard to undo; enable only after full HTTPS verification) |
-| `DJANGO_SECURE_PROXY_SSL_HEADER`, `AUTH_SECURE_PROXY_SSL_HEADER` | unset | Proxy HTTPS header pair `HEADER,value` (for example `HTTP_X_FORWARDED_PROTO,https`) |
+| `DJANGO_SECURE_PROXY_SSL_HEADER`, `AUTH_SECURE_PROXY_SSL_HEADER` | unset | Proxy HTTPS header pair `HEADER,value` (for example `HTTP_X_FORWARDED_PROTO,https`). Set it only behind a proxy that always sets or removes that header itself; otherwise a visitor can send it and pass for HTTPS |
 | `DJANGO_CSRF_COOKIE_SECURE` | unset (off) | Mark the main app's CSRF cookie `Secure` when `1` (not used by the cookie-less auth service) |
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
