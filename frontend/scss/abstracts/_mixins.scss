@@ -1,4 +1,5 @@
-// The one way to write a media query, and the two surfaces the theme repeats.
+// The one way to write a media query, a row that fills when it is short of room, and the two surfaces
+// the theme repeats.
 // The query is the reference's own, max-width, so the narrow rules sit beside the rules they change.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-token-interface
 
@@ -14,6 +15,12 @@
   @media (max-width: map.get(tokens.$breakpoints, $name)) {
     @content;
   }
+}
+
+/// A whole row to itself while its flex container is narrower than $width, and its own width above that.
+/// Below $width the product is far more than 100%, so min() gives 100%; above it, it is negative, which means none.
+@mixin full-row-below($width) {
+  min-width: min(100%, calc(($width - 100%) * 999));
 }
 
 /// A white box with a hairline border and the theme's corner.

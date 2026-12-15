@@ -1,4 +1,4 @@
-// The industry filter: a group of checkboxes.
+// The industry filter: a group of checkboxes, in one row, or one under the other on a narrow screen.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
 
 @use "../abstracts" as *;
@@ -8,12 +8,16 @@
   display: flex;
   flex-wrap: wrap;
   gap: space(8) space(16);
-  min-width: 0;
   margin: 0;
   padding: space(8) space(14) space(10);
   background: color(card);
   border: border-width(thin) solid color(border);
   border-radius: radius(sm);
+
+  @include full-row-below(size(controls-row));
+  @include respond-below(narrow) {
+    flex-direction: column;
+  }
 }
 
 .filter-group__legend {

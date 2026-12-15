@@ -1,4 +1,5 @@
-// The sort control: a label above a select, the full width of a narrow screen.
+// The sort control: a label above a select, beside the filter or, when there is no room, in a row of its own.
+// Every browser draws a select its own way and WebKit ignores its padding, so it is drawn here, arrow included.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
 
 @use "../abstracts" as *;
@@ -12,15 +13,20 @@
   font-size: font-size(2);
   font-weight: 600;
 
-  @include respond-below(narrow) {
-    flex: 1 1 100%;
-  }
+  @include full-row-below(size(controls-row));
 }
 
 .sort-control {
   min-width: size(select-min);
-  padding: space(8) space(12);
-  background: color(card);
+  padding: space(8) space(32) space(8) space(12);
+  appearance: none;
+  background-color: color(card);
+  background-image:
+    linear-gradient(45deg, transparent 50%, color(muted) 50%),
+    linear-gradient(-45deg, transparent 50%, color(muted) 50%);
+  background-position: right space(18) center, right space(12) center;
+  background-repeat: no-repeat;
+  background-size: space(6) space(6);
   border: border-width(thin) solid color(border);
   border-radius: radius(sm);
   color: color(text);

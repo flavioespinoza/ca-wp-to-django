@@ -6,7 +6,7 @@
 **Test Budget:** `26/39` tests, `24.42s/210.00s`
 **Seal Note:** Two lint/docstring lines were added to `backend/tests/acceptance/test_i30_module_410.py` after `2352dfa` (`TreeBuilder.__init__` docstring for `D107` and `strict=True` on `zip()` for `B905`); no assertion or test logic changed.
 
-**Changed on Dec 15 2026 for issue `#111`.** The pages print the old theme's class names, so the tests that read a class name read the new one. No assertion was dropped. Their faults were planted again and caught: [the evidence of issue #111](EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-sealed-test-changed-and-why). The links below point at the lines as they are now.
+**Changed on Dec 15 2026 for issue `#111`.** The pages print the old theme's class names, so the tests that read a class name read the new one. No assertion of this file was dropped: each changed line reads the same thing under its new name. That was not true of the whole issue. Module 400's check of the stylesheet these pages are served was lost for a time, the first review of pull request #113 caught it, and it has been put back: [The Check That Was Lost](EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#the-check-that-was-lost). The faults of the changed tests were planted again and caught: [the evidence of issue #111](EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-sealed-test-changed-and-why). The links below point at the lines as they are now.
 
 ## Criteria Coverage
 

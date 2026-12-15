@@ -34,7 +34,7 @@ frontend/scss/
 ## Two Ways To Name A Class
 
 - **`C`**: `In The Theme Layer` -- the theme's own names, one block at the root and its parts nested inside it: `.card .excerpt`. They stay as they are, because the swap test needs them.
-- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. A few partials, such as `_card.scss`, also add to a block of the theme. They may add a property, and they may not change one the theme sets. A test holds the written list of every such addition, and fails on any other.
+- **`D`**: `In The App Layer` -- block, element, modifier, and one class to a selector: `.status-message__action`. A few partials, such as `_card.scss`, also add to a block of the theme. They may add a property, and they may not change one the theme sets. A test holds the written list of every such addition, and fails on any other. A modifier is a class of our own, such as `.hero--compact`: it carries a value that WordPress wrote as an inline style on that element, so it may differ from the theme's rule.
 
 ## Add A Component
 
@@ -47,6 +47,33 @@ If the rule is for a class of the theme, it must add and not change, and it need
 
 A theme rule changes only when `reference/theme.css` does.
 
+## Pick A Font Size
+
+The theme has fourteen text sizes and no names for them, so they are numbered, from the smallest, `1` (`0.78rem`), to the largest, `14` (`2.25rem`). Pick a step by what the text does:
+
+| The text | Step |
+|----------|------|
+| Plain text | none: it inherits `1rem` from the page |
+| A badge | `1` |
+| A label, a byline, a small note | `2` |
+| A control, a count, a secondary link | `3` |
+| A card's excerpt | `4` |
+| A review's body, a menu link, a brand's details | `5` |
+| A card's title | `8` |
+| A section's title | `11` |
+| A page's title | `12` to `14` |
+
+When two steps seem right, take the one the nearest similar element uses. Use a step that exists before adding one: a new size in the middle changes the number of every size after it.
+
+## Why Some Colors Are Variables
+
+`color(name)` is written the same way for every color. What it prints depends on where the color comes from:
+
+- **`E`**: `A Variable` -- `color(primary)` prints `var(--color-primary)`. The theme names nine colors as custom properties in `:root`, and they stay as they were. The app layer adds three of its own, the colors of an error.
+- **`F`**: `A Fixed Value` -- `color(footer-bg)` prints `#111827`. The theme wrote these ten colors straight into its rules and never named them. A new custom property would be something the theme does not have, so each is named in `abstracts/_tokens.scss` only.
+
+To change a color of either kind, change it in `abstracts/_tokens.scss` and compile. A custom property set in the browser, for a dark look for example, reaches the first kind only.
+
 ## What Was Left Out
 
-- **`E`**: `--color-accent` -- the reference defines it, never uses it, and gives it the value of `--color-star`.
+- **`G`**: `--color-accent` -- the reference defines it, never uses it, and gives it the value of `--color-star`.

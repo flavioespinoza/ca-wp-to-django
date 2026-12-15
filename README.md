@@ -371,10 +371,10 @@ docker compose --profile frontend run --rm --build frontend python manage.py com
 
 Both files land in `frontend/dist/` (built, not committed). An error in the SCSS makes the command fail and changes neither file. The `web` image runs the same command when it is built, so an error stops that build too.
 
-The source tree in `frontend/scss/` has two layers ([D41](docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it)):
+The source tree in `frontend/scss/` has two layers, and one folder under both. `abstracts/` holds every color, length, and font, and the functions that read them. It prints no CSS, and each layer takes its values from it ([D41](docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it)):
 
-- **The Theme Layer** -- `abstracts/` (every color, length, and font, and the functions that read them), `base/`, `layout/`, `components/`, and `pages/`. It keeps the class names and the values of [`reference/theme.css`](reference/theme.css) and compiles alone, to `theme.css`. Put that file in place of the theme's stylesheet on the running WordPress site and no pixel moves: a test does this on nine pages at four widths.
-- **The App Layer** -- `app/`, one partial for each block. Some are new: the filter, the sort control, the messages, and the outline that shows where the keyboard is. Others add to a block of the theme, such as a class for each inline style of the old templates. An addition may not change what the theme sets, and a test holds the list of them. `main.css` is the theme layer and then this one, and is what the site serves.
+- **The Theme Layer** -- `base/`, `layout/`, `components/`, and `pages/`. It keeps the class names and the values of [`reference/theme.css`](reference/theme.css) and compiles alone, to `theme.css`. Put that file in place of the theme's stylesheet on the running WordPress site and no pixel moves: a test does this on nine pages at four widths.
+- **The App Layer** -- `app/`, one partial for each block. Some are new: the filter, the sort control, the messages, and the outline that shows where the keyboard is. Others add to a block of the theme, such as a long word that wraps inside its card. A rule on one of the theme's own class names may not change what the theme sets there, and a test holds the list of them. The old templates also had inline styles, and each is now a class of its own, such as `.hero--compact`, with the same value the inline style had. `main.css` is the theme layer and then this one, and is what the site serves.
 
 To add a component, add one partial to `app/` and one line to `app/_index.scss`. A color or a length comes from a function, and a name that does not exist stops the build. The steps are in [the tree's own README](frontend/scss/README.md), and the reasons are in [module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
 
@@ -472,19 +472,21 @@ files already formatted
 6 passed
 1 passed
 pass 2
-pass 4
+pass 5
 pass 12
 pass 3
 pass 4
 pass 16
 pass 5
 pass 1
+pass 3
+pass 2
 pass 2
 pass 2
 pass 1
 ```
 
-The last script compares our pages with the running WordPress site. Its three results are the two layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, and our pages against WordPress, where every difference that remains is listed in [the test](frontend/tests/acceptance/test-i111-pages-match.mjs) with its reason.
+The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
 
 The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
 
@@ -538,12 +540,12 @@ evidence ok: 19/19 criteria verified
 evidence ok: 23/23 criteria verified
 evidence ok: 18/18 criteria verified
 evidence ok: 15/15 criteria verified
-evidence ok: 13/13 criteria verified
+evidence ok: 14/14 criteria verified
 evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every line that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 
