@@ -24,15 +24,19 @@ rows = [
     ("industry", 1, {"wp_term_id": 1001, "name": "Insurance", "slug": "insurance"}),
     ("reviewer", 1, {"wp_user_id": 2001, "display_name": "Reviewer 1"}),
 ]
-for pk in (1, 2):
+LONG = "x" * 120
+brands = [(1, "Brand 01", "brand-01"), (2, "Brand 02", "brand-02"), (3, f"Brand {LONG}", "long-name")]
+for pk, name, slug in brands:
     rows.append(("brand", pk, {
-        "wp_post_id": 3000 + pk, "name": f"Brand 0{pk}", "slug": f"brand-0{pk}", "industry": 1,
+        "wp_post_id": 3000 + pk, "name": name, "slug": slug, "industry": 1,
         "body_html": "<p>Body</p>", "body_text": "Body", "short_description": f"Summary {pk}", **dates,
     }))
-rows.append(("review", 1, {
-    "wp_post_id": 4001, "brand": 1, "reviewer": 1, "title": "Long Word", "slug": "long-word", "rating": 5,
-    "body_html": f"<p>{WORD}</p>", "body_text": WORD, "reviewer_name": "Reviewer 1", **dates,
-}))
+reviews = [(1, 1, "Long Word", "long-word", 5, WORD), (2, 3, f"Title {LONG}", "long-title", 4, "Body")]
+for pk, brand, title, slug, rating, body in reviews:
+    rows.append(("review", pk, {
+        "wp_post_id": 4000 + pk, "brand": brand, "reviewer": 1, "title": title, "slug": slug, "rating": rating,
+        "body_html": f"<p>{body}</p>", "body_text": body, "reviewer_name": "Reviewer 1", **dates,
+    }))
 print(json.dumps([{"model": f"catalog.{model}", "pk": pk, "fields": fields} for model, pk, fields in rows]))
 PY
 )

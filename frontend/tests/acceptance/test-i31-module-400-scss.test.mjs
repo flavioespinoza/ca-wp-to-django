@@ -116,6 +116,17 @@ const REPLACED_CLASSES = [
   "stars__value",
 ];
 
+// What the app layer may say about a class of the theme, and why. Everything else it says about one fails
+// I31-AC2, I31-AC3, or I31-AC14: the site is served main.css, so main.css must still draw the theme.
+// An entry that changes a property the theme sets on that selector would have to say so in its reason.
+const ALLOWED_ADDITIONS = [
+  { selector: ".card", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps inside its card (issue #106)" },
+  { selector: ".review-item", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps inside its review (issue #106)" },
+  { selector: ".brand-body", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a brand's or a review's own text (issue #106)" },
+  { selector: ".brand-hero", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a brand's name (issue #106)" },
+  { selector: ".review-hero", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a review's title (issue #106)" },
+];
+
 async function loadPostcss() {
   const mod = await import("postcss");
   return mod.default;
@@ -221,10 +232,9 @@ function collectDecls(root, targetSelectors, width) {
       return;
     }
     if (node.type === "atrule") {
-      if (node.name.toLowerCase() === "media") {
-        if (mediaMatchesWidth(node.params, width)) {
-          for (const child of node.nodes) walkNode(child, true);
-        }
+      assert.equal(node.name.toLowerCase(), "media", `Unexpected @${node.name} in a stylesheet`);
+      if (mediaMatchesWidth(node.params, width)) {
+        for (const child of node.nodes) walkNode(child, true);
       }
       return;
     }
@@ -232,7 +242,7 @@ function collectDecls(root, targetSelectors, width) {
       const ruleSels = node.selectors.map(normalizeSelector);
       if (ruleSels.some((s) => targets.has(s))) {
         node.walkDecls((decl) => {
-          decls[decl.prop.toLowerCase()] = resolveValue(decl.value, rootVars);
+          decls[decl.prop.toLowerCase()] = resolveValue(decl.value, rootVars) + (decl.important ? " !important" : "");
         });
       }
     }
@@ -242,7 +252,8 @@ function collectDecls(root, targetSelectors, width) {
   return decls;
 }
 
-function compareReferenceAndDistAtWidth(refRoot, distRoot, width) {
+/** Compare every selector of the reference, hover included. `additions` are the declarations allowed on top. */
+function compareReferenceAndDistAtWidth(refRoot, distRoot, width, additions = []) {
   for (const bare of BARE_ELEMENT_ROWS) {
     const expected = collectDecls(refRoot, bare.selectors, width);
     const actual = collectDecls(distRoot, bare.selectors, width);
@@ -256,6 +267,9 @@ function compareReferenceAndDistAtWidth(refRoot, distRoot, width) {
     const expected = collectDecls(refRoot, row.selectors, width);
     const actual = collectDecls(distRoot, row.selectors, width);
     assert.ok(Object.keys(expected).length > 0, `No reference declarations found for ${row.selectors.join(" + ")}`);
+    for (const { selector, property, value } of additions) {
+      if (row.selectors.includes(selector)) expected[property] = value;
+    }
     assert.deepEqual(
       actual,
       expected,
@@ -307,21 +321,23 @@ function snapshotDir(dir) {
   return snap;
 }
 
-test("I31-AC2: compiled theme layer matches reference declarations at 1280px", async () => {
+test("I31-AC2: the theme layer and the served stylesheet both match the reference at 1280px", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
   const refRoot = postcss.parse(fs.readFileSync(REF_CSS, "utf8"));
-  const distRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
-  compareReferenceAndDistAtWidth(refRoot, distRoot, 1280);
+  compareReferenceAndDistAtWidth(refRoot, postcss.parse(fs.readFileSync(THEME_CSS, "utf8")), 1280);
+  compareReferenceAndDistAtWidth(refRoot, postcss.parse(fs.readFileSync(DIST_CSS, "utf8")), 1280, ALLOWED_ADDITIONS);
 });
 
-test("I31-AC3: compiled theme layer matches reference declarations at 320px, 640px, and 641px", async () => {
+test("I31-AC3: the theme layer and the served stylesheet both match the reference at 320px, 640px, and 641px", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
   const refRoot = postcss.parse(fs.readFileSync(REF_CSS, "utf8"));
-  const distRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
+  const themeRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
+  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
   for (const width of [320, 640, 641]) {
-    compareReferenceAndDistAtWidth(refRoot, distRoot, width);
+    compareReferenceAndDistAtWidth(refRoot, themeRoot, width);
+    compareReferenceAndDistAtWidth(refRoot, distRoot, width, ALLOWED_ADDITIONS);
   }
 });
 
@@ -608,4 +624,28 @@ test("I31-AC12: no SCSS file uses @import and compile writes nothing to stderr",
   const direct = spawnSync(vm, [snapshot, "--no-source-map", path.join(SCSS_DIR, "main.scss")], { encoding: "utf8" });
   assert.equal(direct.status, 0, direct.stderr);
   assert.equal(direct.stderr.trim(), "", `Expected no warning from Sass, got: ${direct.stderr}`);
+});
+
+test("I31-AC14: the app layer says nothing about a class of the theme beyond the listed additions", async () => {
+  assertDistExists();
+  const postcss = await loadPostcss();
+  const themeClasses = new Set();
+  postcss.parse(fs.readFileSync(REF_CSS, "utf8")).walkRules((rule) => {
+    for (const cls of extractClassNamesFromSelector(rule.selector)) themeClasses.add(cls);
+  });
+
+  const { status, stderr, css } = compile(["app/_index.scss"]);
+  assert.equal(status, 0, `Compiling the app layer alone failed: ${stderr}`);
+  const said = [];
+  postcss.parse(css["app/_index.scss"]).walkRules((rule) => {
+    const media = rule.parent?.type === "atrule" ? `@${rule.parent.name} ${normalizeWhitespace(rule.parent.params)} ` : "";
+    for (const rawSel of rule.selectors) {
+      if (!extractClassNamesFromSelector(rawSel).some((cls) => themeClasses.has(cls))) continue;
+      rule.walkDecls((decl) => {
+        said.push(`${media}${normalizeSelector(rawSel)} { ${decl.prop}: ${decl.value}${decl.important ? " !important" : ""} }`);
+      });
+    }
+  });
+  const allowed = ALLOWED_ADDITIONS.map((one) => `${one.selector} { ${one.property}: ${one.value} }`);
+  assert.deepEqual(said.sort(), allowed.sort(), "What the app layer says about the theme's classes is not the written list");
 });

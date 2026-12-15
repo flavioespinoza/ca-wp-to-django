@@ -11,7 +11,9 @@ const PAGES = {
   brands: "/brand/",
   brand: "/brand/acme-insurance/",
   review: "/review/return-policy-is-generous-with-caveats/",
+  "not found": "/no-such-page/",
 };
+const EVERY_PAGE = Object.keys(PAGES);
 const WIDTHS = [1280, 390];
 
 // The classes the old templates print with no rule of their own, or with an inline style.
@@ -32,7 +34,7 @@ const STYLES = [
 // like with like. A step that finds nothing to take fails the test, so this list cannot go stale.
 const ONLY_ON_ONE_SITE = [
   {
-    site: WORDPRESS, pages: ["home", "brands", "brand", "review"],
+    site: WORDPRESS, pages: EVERY_PAGE,
     selector: '.site-nav a[href$="/review/"], .site-nav a[href$="/about/"]',
     reason: "The Reviews and About pages are not part of this work, so their two menu links are left out.",
   },
@@ -61,8 +63,8 @@ const ONLY_ON_ONE_SITE = [
     reason: "The brand list always shows its paging buttons; WordPress prints none for a single page (decision 420.12).",
   },
   {
-    site: DJANGO, pages: ["brands"], selector: ".visually-hidden",
-    reason: "The word reviews after the count is for a screen reader and takes no room.",
+    site: DJANGO, pages: ["brands"], selector: ".visually-hidden", takesNoRoom: true,
+    reason: "The word reviews after the count is for a screen reader. Taking it off must move nothing.",
   },
 ];
 
@@ -71,6 +73,7 @@ const ONLY_ON_ONE_SITE = [
 const CARDS_IN_OWN_ORDER = ["home", "brands"];
 
 // Each entry: the pages, the selectors, and the kinds of difference it covers, and why the difference stays.
+// `only` narrows it to some of the elements a selector matches, and to the values it may excuse.
 // An entry that covers nothing fails the test too.
 const EXPECTED = [
   {
@@ -79,12 +82,9 @@ const EXPECTED = [
   },
   {
     pages: /^(home|brands|brand)$/, selectors: /^\.stars( \.star-full| \.star-empty| \.rating-value)?$/,
-    kinds: /^(count|text|width)$/,
-    reason: "The rating is computed from the reviews and differs from WordPress's stored number (D16).",
-  },
-  {
-    pages: /^(brand|review)$/, selectors: /^\.brand-body \.content$/, kinds: /^text$/,
-    reason: "WordPress turns straight quotes into curly ones when it prints; we print the stored text.",
+    kinds: /^(count|text|width)$/, only: ({ place }) => place === "brand rating",
+    reason: "A brand's rating is computed from its reviews and differs from WordPress's stored number (D16). "
+      + "What it must be is checked below, against the reviews WordPress shows.",
   },
   {
     pages: /^brands$/, selectors: /^\.grid$/, kinds: /^tag$/,
@@ -95,10 +95,18 @@ const EXPECTED = [
     reason: "The paging buttons sit in a nav landmark.",
   },
   {
-    pages: /./, selectors: /./, kinds: /^style:overflow-wrap$/,
-    reason: "A long word wraps inside its card (issue #106).",
+    pages: /^(home|brands|brand|review)$/, selectors: /./, kinds: /^style:overflow-wrap$/,
+    only: ({ wraps, ours }) => wraps && ours === "anywhere",
+    reason: "A long word wraps inside its card, its review, or its page's own text (issue #106).",
   },
 ];
+
+// What the mouse can rest on. The first of each that a WordPress page holds is hovered on both sites.
+const HOVERED = [
+  ".site-title a", ".site-nav a", ".section-header a", ".card", ".card h3 a", ".card .meta a", ".brand-meta a",
+  ".review-item", ".review-item h3 a", ".brand-link a", ".page-body a",
+];
+const HOVER_STYLES = [...STYLES.filter((name) => name !== "overflow-wrap"), "transform", "text-decoration-line"];
 
 let browser;
 let closeSites;
@@ -111,36 +119,49 @@ test.after(async () => {
   closeSites?.();
 });
 
-/** Read every element each selector matches on one page: its tag, its own text, its size, and its styles. */
-async function read(site, name, width, selectors) {
+/** Open one page of one site, and take off what only that site has. */
+async function open(site, name, width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
-  try {
-    const address = PAGES[name];
-    const reply = await page.goto(site + address, { waitUntil: "networkidle" });
-    assert.equal(reply.status(), 200, `${site}${address} answered ${reply.status()}`);
-    if (site === DJANGO && name === "brands") await page.locator("article.card").first().waitFor();
+  const address = PAGES[name];
+  const reply = await page.goto(site + address, { waitUntil: "networkidle" });
+  assert.equal(reply.status(), name === "not found" ? 404 : 200, `${site}${address} answered ${reply.status()}`);
+  if (site === DJANGO && name === "brands") await page.locator("article.card").first().waitFor();
 
-    for (const { selector, text } of ONLY_ON_ONE_SITE.filter((one) => one.site === site && one.pages.includes(name))) {
-      const taken = await page.evaluate(({ selector, text }) => {
-        let count = 0;
-        for (const element of document.querySelectorAll(selector)) {
-          const before = element.textContent;
-          if (text) element.textContent = before.replace(new RegExp(text, "s"), "");
-          else element.remove();
-          if (!text || element.textContent !== before) count += 1;
-        }
-        return count;
-      }, { selector, text });
-      assert.ok(taken > 0, `${site}${address} no longer has ${selector}`);
-    }
-    if (CARDS_IN_OWN_ORDER.includes(name)) {
-      assert.ok(await page.locator(".grid").count(), `${site}${address} has no .grid`);
-      await page.evaluate(() => {
-        const grid = document.querySelector(".grid");
-        const title = (item) => item.querySelector("h3").textContent.trim();
-        grid.append(...[...grid.children].sort((a, b) => title(a).localeCompare(title(b))));
-      });
-    }
+  for (const step of ONLY_ON_ONE_SITE.filter((one) => one.site === site && one.pages.includes(name))) {
+    const { taken, moved } = await page.evaluate(({ selector, text }) => {
+      const boxes = () =>
+        [...document.querySelectorAll("body *")]
+          .filter((element) => !element.closest(selector))
+          .map((element) => [element, JSON.stringify(element.getBoundingClientRect())]);
+      const before = new Map(boxes());
+      let taken = 0;
+      for (const element of document.querySelectorAll(selector)) {
+        const was = element.textContent;
+        if (text) element.textContent = was.replace(new RegExp(text, "s"), "");
+        else element.remove();
+        if (!text || element.textContent !== was) taken += 1;
+      }
+      const moved = boxes().filter(([element, box]) => before.get(element) !== box);
+      return { taken, moved: moved.map(([element]) => `${element.tagName}.${element.className}`) };
+    }, { selector: step.selector, text: step.text });
+    assert.ok(taken > 0, `${site}${address} no longer has ${step.selector}`);
+    if (step.takesNoRoom) assert.deepEqual(moved, [], `${step.selector} takes room on ${address} at ${width}`);
+  }
+  if (CARDS_IN_OWN_ORDER.includes(name)) {
+    assert.ok(await page.locator(".grid").count(), `${site}${address} has no .grid`);
+    await page.evaluate(() => {
+      const grid = document.querySelector(".grid");
+      const title = (item) => item.querySelector("h3").textContent.trim();
+      grid.append(...[...grid.children].sort((a, b) => title(a).localeCompare(title(b))));
+    });
+  }
+  return page;
+}
+
+/** Read every element each selector matches: its tag, its own text, its size, and its styles; and every row of stars. */
+async function read(site, name, width, selectors) {
+  const page = await open(site, name, width);
+  try {
     return await page.evaluate(
       ({ selectors, styles }) => {
         // An element's own text: without the text of anything inside it that another selector reads.
@@ -154,7 +175,17 @@ async function read(site, name, width, selectors) {
             const owner = parent.closest(read);
             if (owner === element || (!owner && !element.matches(read))) parts.push(walker.currentNode.data);
           }
-          return parts.join("").replace(/\s+/g, " ").trim();
+          // WordPress prints a body with curly quotes and a line break between paragraphs; we print it as stored.
+          const body = element.matches(".brand-body .content");
+          const text = parts.join(body ? " " : "").replace(/\s+/g, " ").trim();
+          return body ? text.replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"') : text;
+        };
+        // The brand a row of stars speaks for, or null when it is the rating of one review.
+        const ratedBrand = (element) => {
+          const hero = element.closest(".brand-hero");
+          const card = element.closest(".card");
+          if (hero) return hero.querySelector("h1").textContent.trim();
+          return card?.querySelector(".badge") ? card.querySelector("h3").textContent.trim() : null;
         };
         const found = {};
         for (const selector of selectors) {
@@ -162,15 +193,25 @@ async function read(site, name, width, selectors) {
             const box = element.getBoundingClientRect();
             const computed = getComputedStyle(element);
             return {
+              place: element.closest(".stars") && ratedBrand(element) ? "brand rating" : "",
+              wraps: element.closest(".card, .review-item, .brand-hero, .brand-body, .review-hero") !== null,
               tag: element.tagName,
               text: ownText(element),
               width: Math.round(box.width * 100) / 100,
               height: Math.round(box.height * 100) / 100,
-              styles: Object.fromEntries(styles.map((name) => [name, computed.getPropertyValue(name)])),
+              ...Object.fromEntries(styles.map((name) => [`style:${name}`, computed.getPropertyValue(name)])),
             };
           });
         }
-        return found;
+        const stars = [...document.querySelectorAll(".stars")].map((element) => ({
+          brand: ratedBrand(element),
+          full: element.querySelectorAll(".star-full").length,
+          empty: element.querySelectorAll(".star-empty").length,
+          value: element.querySelector(".rating-value")?.textContent.trim() ?? null,
+          label: element.getAttribute("aria-label"),
+          role: element.getAttribute("role"),
+        }));
+        return { found, stars };
       },
       { selectors, styles: STYLES },
     );
@@ -179,49 +220,136 @@ async function read(site, name, width, selectors) {
   }
 }
 
-/** List what differs for one selector, as `kind: theirs -> ours`, one line for each kind. */
+/** Compute each brand's rating from the review stars its WordPress page shows. */
+async function ratingsFromReviews() {
+  const page = await browser.newPage();
+  try {
+    await page.goto(`${WORDPRESS}/brand/`, { waitUntil: "networkidle" });
+    const addresses = await page.locator(".card h3 a").evaluateAll((links) => links.map((link) => link.href));
+    const ratings = new Map();
+    for (const address of addresses) {
+      await page.goto(address, { waitUntil: "networkidle" });
+      const [name, given] = await page.evaluate(() => [
+        document.querySelector(".brand-hero h1").textContent.trim(),
+        [...document.querySelectorAll(".review-item .stars")].map((row) => row.querySelectorAll(".star-full").length),
+      ]);
+      const sum = given.reduce((total, one) => total + one, 0);
+      ratings.set(name, Math.round((sum * 10) / given.length) / 10);
+    }
+    return ratings;
+  } finally {
+    await page.close();
+  }
+}
+
+/** List every element that differs for one selector. A brand's own rating is paired apart from the reviews' stars. */
 function differences(theirs, ours) {
-  const found = new Map();
-  const note = (kind, a, b) => {
-    if (a !== b && !found.has(kind)) found.set(kind, `${String(a).slice(0, 90)} -> ${String(b).slice(0, 90)}`);
-  };
-  note("count", theirs.length, ours.length);
-  for (let i = 0; i < Math.min(theirs.length, ours.length); i += 1) {
-    for (const kind of ["tag", "text", "width", "height"]) note(kind, theirs[i][kind], ours[i][kind]);
-    for (const name of STYLES) note(`style:${name}`, theirs[i].styles[name], ours[i].styles[name]);
+  const found = [];
+  for (const place of ["", "brand rating"]) {
+    const [a, b] = [theirs, ours].map((list) => list.filter((one) => one.place === place));
+    if (a.length !== b.length) found.push({ kind: "count", place, theirs: a.length, ours: b.length });
+    for (let i = 0; i < Math.min(a.length, b.length); i += 1) {
+      for (const kind of Object.keys(a[i])) {
+        if (kind === "place" || kind === "wraps" || a[i][kind] === b[i][kind]) continue;
+        found.push({ kind, place, wraps: b[i].wraps, theirs: a[i][kind], ours: b[i][kind] });
+      }
+    }
   }
   return found;
 }
 
 test("I111-AC3: our pages match WordPress, and every remaining difference is listed with its reason", async (t) => {
   const selectors = [...themeSelectors(), ...EXTRA_SELECTORS];
+  const ratings = await ratingsFromReviews();
+  assert.equal(ratings.size, 5, "Expected the five brands of the WordPress site");
   const used = new Set();
-  const unlisted = [];
+  const unlisted = new Set();
   let listed = 0;
   let elements = 0;
-  for (const name of Object.keys(PAGES)) {
+  for (const name of EVERY_PAGE) {
     for (const width of WIDTHS) {
       const theirs = await read(WORDPRESS, name, width, selectors);
       const ours = await read(DJANGO, name, width, selectors);
       for (const selector of selectors) {
-        elements += theirs[selector].length;
-        for (const [kind, values] of differences(theirs[selector], ours[selector])) {
+        elements += theirs.found[selector].length;
+        for (const one of differences(theirs.found[selector], ours.found[selector])) {
           const entry = EXPECTED.find(
-            (one) => one.pages.test(name) && one.selectors.test(selector) && one.kinds.test(kind),
+            ({ pages, selectors, kinds, only }) =>
+              pages.test(name) && selectors.test(selector) && kinds.test(one.kind) && (!only || only(one)),
           );
           if (entry) {
             used.add(entry);
             listed += 1;
           } else {
-            unlisted.push(`${name} at ${width}, ${selector}, ${kind}: ${values}`);
+            const values = [one.theirs, one.ours].map((value) => String(value).slice(0, 90)).join(" -> ");
+            unlisted.add(`${name} at ${width}, ${selector}, ${one.kind}: ${values}`);
           }
         }
       }
+
+      const reviews = (stars) => stars.filter((one) => one.brand === null).map(({ role, ...one }) => one);
+      assert.deepEqual(reviews(ours.stars), reviews(theirs.stars), `${name} at ${width}: a review's stars are not its own`);
+      for (const { brand, full, empty, value, label, role } of ours.stars) {
+        assert.equal(role, "img", `${name}: a row of stars has no role for its label`);
+        assert.equal(full + empty, 5, `${name}: ${brand ?? "a review"} shows ${full} full and ${empty} empty stars`);
+        if (brand === null) continue;
+        const rating = ratings.get(brand);
+        assert.equal(value, rating.toFixed(1), `${name}: the rating of ${brand}`);
+        assert.equal(full, Math.floor(rating), `${name}: the full stars of ${brand}`);
+        assert.equal(label, `Rating: ${rating.toFixed(1)} out of 5`, `${name}: the label of ${brand}`);
+      }
     }
   }
-  t.diagnostic(`${elements} WordPress elements read, ${listed} listed differences, ${unlisted.length} unlisted`);
+  t.diagnostic(`${elements} WordPress elements read, ${listed} listed differences, ${unlisted.size} unlisted`);
   assert.ok(elements > 500, `Only ${elements} elements were read on the WordPress pages`);
-  assert.equal(unlisted.length, 0, `Differences with no listed reason:\n${unlisted.join("\n")}`);
+  assert.equal(unlisted.size, 0, `Differences with no listed reason:\n${[...unlisted].join("\n")}`);
   const stale = EXPECTED.filter((entry) => !used.has(entry)).map((entry) => entry.reason);
   assert.deepEqual(stale, [], "These listed differences no longer exist");
+});
+
+test("I111-AC8: what the mouse rests on looks the same on both sites", async (t) => {
+  const different = [];
+  let hovered = 0;
+  for (const name of EVERY_PAGE) {
+    const theirs = await open(WORDPRESS, name, 1280);
+    const ours = await open(DJANGO, name, 1280);
+    try {
+      let changed = 0;
+      for (const selector of HOVERED) {
+        if ((await theirs.locator(selector).count()) === 0) continue;
+        const looks = [];
+        for (const page of [theirs, ours]) {
+          assert.ok(await page.locator(selector).count(), `${page.url()} has no ${selector}`);
+          const look = () =>
+            page.locator(selector).first().evaluate(async (element, names) => {
+              await Promise.all(document.getAnimations().map((animation) => animation.finished));
+              return [element, element.closest(".card")].filter(Boolean).map((one) => {
+                const computed = getComputedStyle(one);
+                return Object.fromEntries(names.map((style) => [style, computed.getPropertyValue(style)]));
+              });
+            }, HOVER_STYLES);
+          await page.mouse.move(0, 0);
+          const rest = JSON.stringify(await look());
+          await page.locator(selector).first().hover();
+          const under = await look();
+          if (page === theirs && JSON.stringify(under) !== rest) changed += 1;
+          looks.push(under);
+        }
+        hovered += 1;
+        for (const [index, look] of looks[0].entries()) {
+          for (const style of HOVER_STYLES) {
+            if (look[style] !== looks[1][index]?.[style]) {
+              different.push(`${name}, ${selector}:hover, ${style}: ${look[style]} -> ${looks[1][index]?.[style]}`);
+            }
+          }
+        }
+      }
+      assert.ok(changed > 0, `Nothing on the WordPress ${name} page changed under the mouse`);
+    } finally {
+      await theirs.close();
+      await ours.close();
+    }
+  }
+  t.diagnostic(`${hovered} elements hovered on each site, ${different.length} differences`);
+  assert.deepEqual(different, []);
 });

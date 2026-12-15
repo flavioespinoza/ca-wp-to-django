@@ -73,3 +73,31 @@ test("I106-AC2: card list has no list markers", async () => {
     await context.close();
   }
 });
+
+test("I106-AC3: a long word in a name, a title, or a body never makes a page scroll sideways", async () => {
+  const pages = {
+    "/": "x".repeat(120),
+    "/brand/": "x".repeat(120),
+    "/brand/brand-01/": "x".repeat(200),
+    "/brand/long-name/": "x".repeat(120),
+    "/review/long-word/": "x".repeat(200),
+    "/review/long-title/": "x".repeat(120),
+  };
+  const wide = [];
+  for (const width of [320, 390, 768, 1280]) {
+    const context = await browser.newContext({ viewport: { width, height: 800 } });
+    const page = await context.newPage();
+    try {
+      for (const [address, word] of Object.entries(pages)) {
+        const reply = await page.goto(`${BASE_URL}${address}`, { waitUntil: "networkidle" });
+        assert.equal(reply.status(), 200, `${address} answered ${reply.status()}`);
+        assert.ok((await page.locator("main").textContent()).includes(word), `${address} does not show the long word`);
+        const scrolls = await page.evaluate(() => document.documentElement.scrollWidth);
+        if (scrolls > width) wide.push(`${address} at ${width} scrolls to ${scrolls}`);
+      }
+    } finally {
+      await context.close();
+    }
+  }
+  assert.deepEqual(wide, []);
+});

@@ -97,3 +97,18 @@ test("I111-AC7: Sass is in neither the running image nor the Node packages", () 
   const pins = fs.readFileSync(path.join(REPO_ROOT, "backend", "requirements-scss.txt"), "utf8");
   assert.match(pins, /^sass-embedded==0\.1\.5$/m);
 });
+
+test("I111-AC9: a warning from Sass is printed, and the files are still written", () => {
+  inTemporaryFolder((folder) => {
+    fs.cpSync(SCSS_DIR, folder, { recursive: true });
+    fs.appendFileSync(path.join(folder, "app", "_card.scss"), '\n@warn "planted warning";\n.card__planted {\n  order: (4 / 2);\n}\n');
+    const done = run("docker", [
+      "compose", "--profile", "frontend", "run", "--rm", "-T", "--build", "-v", `${folder}:/frontend/scss:ro`,
+      "frontend", "python", "manage.py", "compile_scss", "--output-dir", "/tmp/css",
+    ]);
+    assert.equal(done.status, 0, done.output);
+    assert.match(done.output, /planted warning/);
+    assert.match(done.output, /Using \/ for division/);
+    assert.match(done.output, /main\.scss -> \/tmp\/css\/main\.css/);
+  });
+});
