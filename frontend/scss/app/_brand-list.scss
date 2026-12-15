@@ -25,3 +25,8 @@
 .brand-list__results {
   min-height: space(64);
 }
+
+.brand-list__results[aria-busy="true"] .grid {
+  opacity: 0.45;
+  transition: opacity 150ms ease;
+}

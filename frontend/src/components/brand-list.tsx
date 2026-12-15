@@ -96,6 +96,7 @@ export function BrandList({ industries }: BrandListProps) {
     headingRef.current?.focus();
   };
 
+  const hasStaleResults = status === "loading" && results.length > 0;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const statusText =
     status === "ready"
@@ -133,7 +134,7 @@ export function BrandList({ industries }: BrandListProps) {
         aria-labelledby="brand-list-heading"
         aria-busy={status === "loading" ? "true" : "false"}
       >
-        {status === "loading" && (
+        {status === "loading" && !hasStaleResults && (
           <StatusMessage variant="loading" message="Loading brands" />
         )}
         {status === "empty" && (
@@ -152,8 +153,8 @@ export function BrandList({ industries }: BrandListProps) {
             onAction={handleRetry}
           />
         )}
-        {status === "ready" && (
-          <ul className="grid grid--list">
+        {(status === "ready" || hasStaleResults) && (
+          <ul className="grid grid--list" inert={hasStaleResults}>
             {results.map((brand) => (
               <BrandCard key={brand.slug} brand={brand} />
             ))}
