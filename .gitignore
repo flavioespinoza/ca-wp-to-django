@@ -11,3 +11,6 @@ interviewer/
 
 # Personal Claude Code settings: one machine, one person. Never shared (issue #7).
 .claude/settings.local.json
+
+# Screenshots referenced from issues (the global gitignore ignores *.png)
+!docs/img/*.png
