@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-400--2026-12-14.md`
 
-v3 | Tue Dec 15 2026 - @@TIME@@ (MST)
+v3 | Tue Dec 15 2026 - 09:41 AM (MST)
 
 Issue `#31`, branch `issue-31-module-400-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md` (v5). Red commit (seal baseline) `363f35b`; green commit `1846ead`.
 

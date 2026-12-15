@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md`
 
-v2 | Tue Dec 15 2026 - @@TIME@@ (MST)
+v2 | Tue Dec 15 2026 - 09:41 AM (MST)
 
 Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Decision [D41](../logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it). Specs: [400](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) v7, [410](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) v4, and [420](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) v4. Red commit `af91221`. Code commits `5030c92` (theme layer), `d5ff84c` (Django compile), `90fce1e` (app layer), `c7efe46` (HTML), and `87837f7` (a card cannot outgrow its column). After the first review: red commit `0b62813`, code commit `40c8053`. After the visual check: red commit `72c302a`, code commit `23fe798`. For the number beside the stars: red commit `05ac684`, code commit `1c0db81`.
 
@@ -16,7 +16,7 @@ Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Dec
 - **`F`**: `The Compile` -- `node --test frontend/tests/acceptance/test-i111-compile.test.mjs`: `5 passed`.
 - **`G`**: `The Controls` -- the same script as `C`: `2 passed`, `33 pages looked at`. The sort box is `40.3` pixels tall in Chromium, Firefox, and WebKit.
 - **`H`**: `The Stars` -- the same script: `1 passed`, `90 rows of stars read, 36 with a number beside them`, in the same three engines.
-- **`I`**: `Everything Else` -- @@ELSE@@
+- **`I`**: `Everything Else` -- all on commit `1c0db81`. Module 400: host `2 passed`, container `12 passed`. Backend, modules 100 to 410: `116 passed, 1 failed`. The one is `I19-AC8`: that run had ports of its own, and WordPress answers only at `localhost:8080`. Run again with the README's ports, module 100 gives `8 passed`. Module 500, with its fresh clone: first `14 passed, 2 failed`. Both failures were the evidence gate, which did not find `I31-AC14`: the clone was made before the evidence files were committed. It is run again on the commit that completes them. Auth: `33 passed`. Shared library: `18 passed, 1 deselected`, `6 passed`, and `1 passed`. Module 420: `26 passed` in the browser and `3 passed` unit tests. Ruff, the docstring gate, the spec gate, the evidence gate, the proof links, and the gates' own tests pass.
 
 ## Table
 
@@ -149,7 +149,7 @@ The new tests changed after their red commit too. `I111-AC3` was made to compare
 
 ## Not Proven
 
-@@NP@@- **`C`**: `Other Browsers` -- the swap and the page comparison ran in Chromium, and the #106 and module 420 tests in WebKit. Only the two tests of the controls ran in Firefox too. The Safari app itself was not tried.
-- **`E`**: `A Real Screen Reader` -- the ratings' role and name were read from the browsers, and not heard in a screen reader.
-- **`F`**: `A Second Opinion` -- the builder and the first reviewer are the same model, Opus 5.5.
+- **`A`**: `Other Browsers` -- the swap and the page comparison ran in Chromium, and the #106 and module 420 tests in WebKit. Only the tests of the controls and of the stars ran in Firefox too. The Safari app itself was not tried.
+- **`B`**: `A Real Screen Reader` -- the ratings' role and name were read from the browsers, and not heard in a screen reader.
+- **`C`**: `A Second Opinion` -- the builder and the first reviewer are the same model, Opus 5.5.
 - **`D`**: `The Eye` -- a person still has to look at every page.
