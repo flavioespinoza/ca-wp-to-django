@@ -8,7 +8,6 @@ import ast
 import importlib.util
 import os
 import re
-import sys
 from pathlib import Path
 
 SCAN_DIRS = ("backend", "authservice", "shared")
@@ -52,18 +51,18 @@ def collect_python_ast_entries(root: Path):
         top_entries.append(("module", mod, rel.as_posix()))
         tree = ast.parse((root / rel).read_text(encoding="utf-8", errors="replace"), filename=rel.as_posix())
 
-        def walk(body, prefix: str, in_function: bool):
+        def walk(body, prefix: str, in_function: bool, rel_str: str):
             for node in body:
                 if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
                     qname = f"{prefix}.{node.name}" if prefix else node.name
                     kind = "class" if isinstance(node, ast.ClassDef) else "function"
                     if in_function:
-                        nested_entries.append((kind, qname, rel.as_posix()))
+                        nested_entries.append((kind, qname, rel_str))
                     else:
-                        top_entries.append((kind, qname, rel.as_posix()))
-                    walk(node.body, qname, in_function or isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)))
+                        top_entries.append((kind, qname, rel_str))
+                    walk(node.body, qname, in_function or isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)), rel_str)
 
-        walk(tree.body, mod, False)
+        walk(tree.body, mod, False, rel.as_posix())
     return top_entries, nested_entries
 
 
@@ -136,9 +135,7 @@ def collect_ts_code_entries(root: Path):
             line_start = offset
             offset += len(mline)
             if depth == 0:
-                if (m := cd.TS_DIRECT_FN_RE.match(mline)):
-                    callables.append((mod_no_ext, m.group(1) or "default"))
-                elif (m := cd.TS_DIRECT_CLASS_RE.match(mline)):
+                if (m := cd.TS_DIRECT_FN_RE.match(mline)) or (m := cd.TS_DIRECT_CLASS_RE.match(mline)):
                     callables.append((mod_no_ext, m.group(1) or "default"))
                 elif (m := cd.TS_DIRECT_VAR_RE.match(mline)):
                     if cd.is_callable_or_component_const(masked, line_start + m.end()):
@@ -151,11 +148,8 @@ def collect_ts_code_entries(root: Path):
                         orig = part.strip().split(" as ", 1)[0].strip()
                         if orig in local_decls:
                             callables.append((mod_no_ext, orig))
-                elif (m := cd.TS_LOCAL_FN_RE.match(mline)) or (m := cd.TS_LOCAL_CLASS_RE.match(mline)):
+                elif (m := cd.TS_LOCAL_FN_RE.match(mline)) or (m := cd.TS_LOCAL_CLASS_RE.match(mline)) or (m := cd.TS_LOCAL_VAR_RE.match(mline)) and cd.is_callable_or_component_const(masked, line_start + m.end()):
                     local_decls[m.group(1)] = True
-                elif (m := cd.TS_LOCAL_VAR_RE.match(mline)):
-                    if cd.is_callable_or_component_const(masked, line_start + m.end()):
-                        local_decls[m.group(1)] = True
             depth += mline.count("{") - mline.count("}")
     return modules, callables
 
@@ -234,8 +228,8 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="Verify doc counts between code and built site.")
     ap.add_argument("--root", default=".", help="Repository root directory")
     ap.add_argument("--site", default="site", help="Built site directory")
-    ap.add_argument("--ts-dir", default=".docs-build/typescript", help="Generated TypeDoc Markdown directory")
-    ap.add_argument("--scss-dir", default=".docs-build/scss", help="Generated SCSS Markdown directory")
+    ap.add_argument("--ts-dir", default="/tmp/.docs-build/typescript", help="Generated TypeDoc Markdown directory")
+    ap.add_argument("--scss-dir", default="/tmp/.docs-build/scss", help="Generated SCSS Markdown directory")
     ap.add_argument("--lang", choices=("python", "typescript", "scss", "all"), default="all", help="Language to check")
     args = ap.parse_args()
 

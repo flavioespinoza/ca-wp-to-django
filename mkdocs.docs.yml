@@ -1,5 +1,5 @@
 site_name: ca-wp-to-django Docs
-docs_dir: .docs-build
+docs_dir: /tmp/.docs-build
 
 theme:
   name: mkdocs

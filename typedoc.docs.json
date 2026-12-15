@@ -3,7 +3,7 @@
   "tsconfig": "frontend/tsconfig.json",
   "entryPoints": ["frontend/src"],
   "entryPointStrategy": "expand",
-  "out": ".docs-build/typescript",
+  "out": "/tmp/.docs-build/typescript",
   "treatWarningsAsErrors": true,
   "compilerOptions": {
     "ignoreDeprecations": "6.0",
