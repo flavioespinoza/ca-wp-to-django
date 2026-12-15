@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--build-timeline.md`
 
-v1.1.0 | Mon Dec 14 2026 - 12:48 AM (MST)
+v1.1.1 | Mon Dec 14 2026 - 07:44 PM (MST)
 
 This page is step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline that exists before any more code is written. It gives the order of the eleven builds still to come, what each one needs built before it, and what every build must pass. It holds no dates and no estimates of how long a build takes: order and dependencies only.
 
@@ -59,7 +59,7 @@ One build at a time, in this order. A build starts only after the one before it 
 | 8 | [`400` SCSS Source Tree](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) | [#31](https://github.com/flavioespinoza/ca-wp-to-django/issues/31) | 13 | 20 tests, 120 seconds | none | The stylesheet stands alone: it compiles in its own container. |
 | 9 | [`410` Server-Rendered Pages](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | [#30](https://github.com/flavioespinoza/ca-wp-to-django/issues/30) | 26 | 39 tests, 210 seconds | `200`, `210`, `400` | The pages read the tables, use the snippet function, and carry the classes of the stylesheet. |
 | 10 | [`420` BrandList Component](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) | [#29](https://github.com/flavioespinoza/ca-wp-to-django/issues/29) | 26 | 39 tests, 390 seconds | `200`, `210`, `400`, `410` | The component reads the list endpoint and lives on a page that shares the header, the navigation, and the stylesheet of module 410. |
-| 11 | [`500` README And Run Book](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md) | [#28](https://github.com/flavioespinoza/ca-wp-to-django/issues/28) | 14 | 21 tests, 3600 seconds | every other module | The README is proved by running every command in it on a fresh clone. |
+| 11 | [`500` README And Run Book](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md) | [#28](https://github.com/flavioespinoza/ca-wp-to-django/issues/28) | 15 | 23 tests, 3600 seconds | every other module | The README is proved by running every command in it on a fresh clone. |
 
 The order is the order of the spec numbers. The specs were numbered in build order, and the script that wrote this page checked that every module's needs come before it in the table.
 
