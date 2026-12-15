@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--build-timeline.md`
 
-v1.1.1 | Mon Dec 14 2026 - 07:44 PM (MST)
+v1.2.0 | Tue Dec 15 2026 - 12:54 PM (MST)
 
 This page is step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline that exists before any more code is written. It gives the order of the eleven builds still to come, what each one needs built before it, and what every build must pass. It holds no dates and no estimates of how long a build takes: order and dependencies only.
 
@@ -40,6 +40,7 @@ Every module build goes through the same steps, in this order. Steps `B` to `G` 
 - **`P`**: `The Blind Reviewer` -- a reviewer that sees only the spec and the diff, set up by [`blind-review-worktree.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/blind-review-worktree.py) and held to that by [`blind-review-guard.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/scripts/trust-gates/blind-review-guard.py). Its findings go on the pull request before the lead reads it.
 - **`Q`**: `The Lead's Review` -- the lead reviews the pull request and merges it. The merge closes the module's issue.
 - **`R`**: `The Budget Is Tuned` -- after the merge, the measured count and run time go into a new version of the module's spec, replacing the estimate ([D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget)).
+- **`S`**: `Browser Comparison And Visual Check` -- a module that draws pages is not done until its pages are compared with the known good ones in a browser, and a person has looked ([issue #112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112)).
 
 Run on `main` as this page is written, the gates' own tests print `trust-gates tests: 16 passed, 0 failed`, and the docstring gate prints `docstrings ok: 7 files checked`.
 
