@@ -1,0 +1,29 @@
+// BrandList container, controls, status, and results styles (module 420, decision 420.14).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#classes-this-module-adds
+
+@use "../abstracts" as *;
+
+.brand-list__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: space(16);
+  margin-bottom: space(20);
+}
+
+.brand-list__status {
+  margin: 0 0 space(16);
+  color: color(muted);
+  font-size: font-size(3);
+}
+
+.brand-list__results {
+  min-height: space(64);
+}
+
+.brand-list__heading {
+  margin: 0 0 space(16);
+  font-size: font-size(9);
+  font-weight: 600;
+}

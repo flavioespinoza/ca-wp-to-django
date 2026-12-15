@@ -366,3 +366,12 @@ Django renders three server-rendered pages at `/`, `/brand/<slug>/`, and `/revie
 ```bash
 backend/.venv/bin/pytest backend/tests/acceptance/test_i30_module_410.py
 ```
+
+### BrandList Component
+
+The React `<BrandList />` component (`frontend/src/`) is mounted on `/brand/` (`decision 420.1`). State (`industry`, `ordering`, `page`) lives in the URL, and the TypeScript bundle is built in `backend/Dockerfile` (`npm run build:js`) and served with a content hash by WhiteNoise. Run the URL-helper unit tests and the containerized Playwright acceptance tests:
+
+```bash
+node --test frontend/tests/unit/test-list-params.mjs
+frontend/tests/acceptance/run-i29-e2e.sh
+```

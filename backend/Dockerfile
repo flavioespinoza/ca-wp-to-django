@@ -7,7 +7,9 @@ COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
 COPY frontend/scss ./scss
-RUN npm run build:css
+COPY frontend/tsconfig.json frontend/vite.config.ts ./
+COPY frontend/src ./src
+RUN npm run build:css && npm run build:js
 
 # Module 330 (decision 330.12): a first stage builds the shared library's wheel
 # from shared/, and service-auth is installed from that wheel only (--no-index),
@@ -57,6 +59,7 @@ COPY backend/manage.py backend/entrypoint.sh /app/
 COPY backend/config /app/config
 COPY backend/catalog /app/catalog
 COPY --from=css-build /repo/frontend/dist/main.css /app/static/catalog/main.css
+COPY --from=css-build /repo/frontend/dist/brand-list.js /app/static/catalog/brand-list.js
 
 RUN DJANGO_SECRET_KEY=build-only-collectstatic \
     DJANGO_ALLOWED_HOSTS=localhost \

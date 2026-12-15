@@ -11,7 +11,10 @@ backend/catalog/__pycache__/
 backend/catalog/migrations/__pycache__/
 !frontend/package.json
 !frontend/package-lock.json
+!frontend/tsconfig.json
+!frontend/vite.config.ts
 !frontend/scss/
+!frontend/src/
 # The shared library's source, for the wheel stage (decision 330.12).
 !shared/pyproject.toml
 !shared/src/
