@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v5 | Tue Dec 15 2026 - 01:00 PM (MST)
+v6 | Tue Dec 15 2026 - 01:15 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -51,6 +51,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.15` Dates | Shown in UTC as `May 19, 2026`, inside a `time` element that also carries the full timestamp. Reason: [finding `F`][f-f]. |
 | `410.16` New packages | `nh3` and `whitenoise==6.12.0` are added to `backend/requirements.txt`, with what they bring in. Reason: [spec 000, row `0.2`][s000-0]. |
 | `410.17` The site name | One setting, read from `SITE_NAME`, with the default `Brand Reviews Challenge`, the old site's title. Reason: [finding `AU`][f-au]. |
+| `410.18` The environment watermark | One context processor (`catalog.context_processors.environment`) passes `environment` to templates. When `environment` is `development` or `preview`, `base.html` renders `.env-watermark` (`.env-watermark--on-hero` inside `.hero`, dark text elsewhere) at the left above the heading without moving the heading, with `pointer-events: none`, no `status`/`banner` role, skipped by keyboard, non-printing, and no overflow at 320px. In `production` (or when context is absent on a bare crash template), nothing is rendered. Comparison tests against WordPress run with `ENVIRONMENT=production`. Reason: [issue #116][i116]. |
 
 ## Design
 
@@ -159,13 +160,15 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC24`**: Given the homepage, When the address in its stylesheet link is fetched, Then the status is `200`, the content type is `text/css`, and the body holds `.site-header`. Planted fault: WhiteNoise is left out, so the app serves no static file. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
 - **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one of module spec 400's Class Map or its app layer, and no `style` attribute exists. Planted fault: the brand grid uses the replaced class `card-grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
+- **`I116-AC3`**: Given `ENVIRONMENT=development` and then `ENVIRONMENT=preview`, When `/`, `/brand/`, `/brand/<slug>/`, `/review/<slug>/`, and a `404` page are read, Then each renders `DEVELOPMENT` or `PREVIEW` as real text without `role="status"` or `role="banner"`; and given `ENVIRONMENT=production`, Then no watermark element or text appears in the HTML. Planted fault: the watermark is hidden with CSS in `production` instead of omitted from HTML. Prior proof: none.
+- **`I116-AC4`**: Given `ENVIRONMENT=development` at 320px and 1280px wide, When a link beneath the watermark area is clicked, Tab is pressed, and horizontal scroll width is measured, Then the click reaches the link, keyboard focus skips the watermark, and `scrollWidth <= clientWidth` at 320px. Planted fault: the watermark lacks `pointer-events: none` and intercepts clicks. Prior proof: none.
 - **`I118-AC7`**: Given `/`, `/brand/`, `/brand/<slug>/` (with and without `seo_title`), `/review/<slug>/`, and a `404` page, When each page's `<title>` element is read, Then each ends with ` - Brand Reviews Challenge` except a brand page with `seo_title`, which uses `seo_title` verbatim without ` - Brand Reviews Challenge`. Planted fault: `brand.html` appends ` - {{ site_name }}` even when `brand.seo_title` is set, or other templates omit ` - {{ site_name }}`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 41 |
+| `test_count_max` | 44 |
 | `runtime_seconds_max` | 210 |
 
 - **`A`**: `Where The Numbers Come From` -- 27 criteria (26 from `I30` plus `I118-AC7`), with half again as headroom, rounded up, gives 41 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
@@ -195,6 +198,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 210 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | The markup is the old theme's own ([issue #111][i111], D41): decision `410.12`, the page descriptions, and `I30-AC25` name its classes. The "All brands" link, the home page's sentence, the white band, and the badge's wrapper are back. No other criterion changed; the sealed test reads the new names. |
+| Dec 15 2026 | v6 | Added `410.18`, `I116-AC3`, and `I116-AC4` for [issue #116][i116]: non-production environment watermark via context processor and `base.html`; updated `test_count_max` to 44. |
 | Dec 15 2026 | v5 | Closed [issue #118][i118] item `G`: updated `410.11` and added `I118-AC7` requiring `{title} - Brand Reviews Challenge` on all page titles; updated Budget to 41 tests. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
@@ -225,3 +229,4 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 [d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
 [i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111
 [i118]: https://github.com/flavioespinoza/ca-wp-to-django/issues/118
+[i116]: https://github.com/flavioespinoza/ca-wp-to-django/issues/116
