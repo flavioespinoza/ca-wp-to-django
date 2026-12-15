@@ -50,4 +50,5 @@ docker compose --profile frontend run --rm -T --build frontend </dev/null >/dev/
 browser_test test-i111-swap.mjs
 browser_test test-i111-pages-match.mjs
 browser_test test-i111-controls.mjs
+browser_test test-i111-stars.mjs
 exit "$RC"
