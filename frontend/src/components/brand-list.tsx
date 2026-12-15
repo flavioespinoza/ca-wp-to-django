@@ -156,7 +156,7 @@ export function BrandList({ industries }: BrandListProps) {
           />
         )}
         {(status === "ready" || hasStaleResults) && (
-          <ul className="grid grid--list" inert={hasStaleResults}>
+          <ul className={hasStaleResults ? "grid grid--list brand-list__grid--loading" : "grid grid--list"} inert={hasStaleResults}>
             {results.map((brand) => (
               <BrandCard key={brand.slug} brand={brand} />
             ))}
