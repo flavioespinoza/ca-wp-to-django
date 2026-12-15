@@ -66,6 +66,11 @@ const ALLOWED_CLASSES = new Set([
   "status-message--empty",
   "status-message--error",
   "status-message__action",
+  "brand-list__grid--loading",
+  "env-watermark",
+  "env-watermark__label",
+  "env-watermark__label--on-hero",
+  "env-watermark--on-hero",
 ]);
 
 function inGroup(g) {
@@ -303,7 +308,7 @@ if (inGroup("g2")) {
     });
   });
 
-  test("I29-AC19: accessible names for Industry group, checkboxes, Sort by select, Previous and Next", async () => {
+  test("I29-AC19: accessible names for Industry group, checkboxes, and Sort by select", async () => {
     await withPage(async (page) => {
       await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
       await page.locator("article.card").first().waitFor();
@@ -312,8 +317,6 @@ if (inGroup("g2")) {
         assert.equal(await page.getByRole("checkbox", { name }).count(), 1);
       }
       assert.equal(await page.getByRole("combobox", { name: "Sort by" }).count(), 1);
-      assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
-      assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
     });
   });
 
@@ -476,6 +479,15 @@ if (inGroup("g3")) {
         return { uniqueTops: new Set(tops).size, count: tops.length };
       });
       assert.ok(desktop.uniqueTops < desktop.count);
+    });
+  });
+
+  test("I29-AC19 (multi-page): accessible names for Previous and Next pagination buttons", async () => {
+    await withPage(async (page) => {
+      await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+      await page.locator("article.card").first().waitFor();
+      assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
     });
   });
 }
