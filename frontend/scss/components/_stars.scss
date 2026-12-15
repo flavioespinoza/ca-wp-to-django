@@ -1,8 +1,8 @@
-// Star rating component block (.stars, .stars__star--full, .stars__star--empty, .stars__value).
-// Replaces .stars and descendant star/value classes from reference/theme.css lines 164-178.
+// A rating as five stars, with its number beside them.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 
 @use "../abstracts" as *;
+
 
 .stars {
   display: inline-flex;
@@ -10,19 +10,19 @@
   gap: space(2);
   font-size: font-size(5);
   letter-spacing: tracking(stars);
-}
 
-.stars__star--full {
-  color: color(star);
-}
+  .star-full {
+    color: color(star);
+  }
 
-.stars__star--empty {
-  color: color(star-empty);
-}
+  .star-empty {
+    color: color(star-empty);
+  }
 
-.stars__value {
-  margin-left: space(8);
-  color: color(text);
-  font-weight: 600;
-  font-size: font-size(3);
+  .rating-value {
+    margin-left: space(8);
+    color: color(text);
+    font-weight: 600;
+    font-size: font-size(3);
+  }
 }

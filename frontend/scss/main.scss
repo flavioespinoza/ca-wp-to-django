@@ -1,28 +1,4 @@
-// Main stylesheet entry point: loads base, layout, component, and page partials in cascade order (decision 400.4).
-// Contains @use directives only; adding a component requires one partial and one @use line here.
-// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
+// The stylesheet the site serves: the theme layer, then the app layer, which adds what the theme never had.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#design
 
-@use "base/root";
-@use "base/reset";
-@use "base/elements";
-@use "layout/container";
-@use "layout/section";
-@use "layout/card-grid";
-@use "components/site-header";
-@use "components/site-nav";
-@use "components/hero";
-@use "components/card";
-@use "components/stars";
-@use "components/badge";
-@use "components/review-item";
-@use "components/pagination";
-@use "components/brand-list";
-@use "components/filter-group";
-@use "components/sort-control";
-@use "components/status-message";
-@use "components/site-footer";
-@use "pages/brand-hero";
-@use "pages/brand-body";
-@use "pages/reviews-section";
-@use "pages/review-hero";
-@use "pages/page-body";
+@use "theme";

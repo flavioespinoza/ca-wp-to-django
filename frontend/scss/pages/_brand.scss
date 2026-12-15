@@ -1,0 +1,46 @@
+// One brand: the band at the top, the description, and the customer reviews.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+
+.brand-hero {
+  @include detail-hero-band(space(40) 0);
+
+  h1 {
+    font-size: font-size(13);
+    margin: 0 0 space(12);
+    letter-spacing: tracking(tighter);
+  }
+
+  .brand-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: space(18);
+    color: color(muted);
+    font-size: font-size(5);
+    margin-top: space(14);
+
+    strong {
+      color: color(text);
+    }
+  }
+}
+
+.brand-body {
+  padding: space(32) 0 space(48);
+
+  .content {
+    @include card-surface(space(28));
+    font-size: font-size(6);
+  }
+}
+
+.reviews-section {
+  padding: space(24) 0 space(64);
+
+  h2 {
+    font-size: font-size(10);
+    margin: 0 0 space(18);
+  }
+}

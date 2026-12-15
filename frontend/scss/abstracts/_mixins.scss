@@ -1,16 +1,32 @@
-// Mobile-first responsive breakpoint mixin using the single wide breakpoint (decision 400.8).
-// All media queries enter through from(wide) emitting (width > 640px).
+// The one way to write a media query, and the two surfaces the theme repeats.
+// The query is the reference's own, max-width, so the narrow rules sit beside the rules they change.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-token-interface
 
 @use "sass:map";
+@use "functions" as *;
 @use "tokens";
 
-@mixin from($name) {
+/// Rules for screens as wide as the named breakpoint, or narrower.
+@mixin respond-below($name) {
   @if not map.has-key(tokens.$breakpoints, $name) {
     @error "Unknown breakpoint token: #{$name}";
   }
-  $bp: map.get(tokens.$breakpoints, $name);
-  @media (width > #{$bp}) {
+  @media (max-width: map.get(tokens.$breakpoints, $name)) {
     @content;
   }
+}
+
+/// A white box with a hairline border and the theme's corner.
+@mixin card-surface($padding) {
+  background: color(card);
+  border: border-width(thin) solid color(border);
+  border-radius: radius(card);
+  padding: $padding;
+}
+
+/// The white band at the top of a brand or a review page.
+@mixin detail-hero-band($padding) {
+  background: color(surface);
+  border-bottom: border-width(thin) solid color(border);
+  padding: $padding;
 }
