@@ -173,6 +173,20 @@ services:
     volumes:
       - ./frontend/dist:/repo/frontend/dist
 
+  # Headless browser runner for module 420 acceptance tests (decision 420.15).
+  # Runs under profile `e2e`, so default `docker compose up -d` never starts it.
+  playwright:
+    profiles: ["e2e"]
+    image: mcr.microsoft.com/playwright:v1.66.0-noble
+    working_dir: /repo/frontend
+    volumes:
+      - .:/repo
+    environment:
+      BASE_URL: http://web:8000
+      NODE_PATH: /repo/frontend/node_modules
+    depends_on:
+      - web
+
   # The auth service (module 310): its own Django project, container, and database.
   # It makes its RSA key pair at first start: the private key in a volume only this
   # service mounts, the public key in a second volume other services may mount read-only.

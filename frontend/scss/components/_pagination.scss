@@ -23,3 +23,14 @@
   color: color(on-primary);
   border-color: color(primary);
 }
+
+.pagination__item--disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination__status {
+  align-self: center;
+  color: color(muted);
+  font-size: font-size(3);
+}
