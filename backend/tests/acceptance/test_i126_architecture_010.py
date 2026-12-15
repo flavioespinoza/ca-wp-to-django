@@ -18,6 +18,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 
 # ruff: noqa: E501
 import http.client
+import json
 import os
 import re
 import subprocess
@@ -336,6 +337,28 @@ def test_i126_hsts_header_is_sent_over_https_with_the_flags_that_are_on():
             assert headers.get("strict-transport-security") == "max-age=31536000", (service, headers)
 
 
+def test_i126_hsts_subdomains_and_preload_flags_are_not_swapped():
+    """I126 Decision 010.6: turning on `INCLUDE_SUBDOMAINS` or `PRELOAD` alone emits only that directive in `Strict-Transport-Security`.
+
+    Checked on both `web` and `auth` over HTTPS via the proxy header.
+
+    Planted fault: `SECURE_HSTS_INCLUDE_SUBDOMAINS` and `SECURE_HSTS_PRELOAD` are swapped when wired to Django settings.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md#decisions
+    """
+    secure = {"X-Forwarded-Proto": "https"}
+    for service in ("web", "auth"):
+        for flag, expected in (
+            ("SECURE_HSTS_INCLUDE_SUBDOMAINS", "max-age=31536000; includeSubDomains"),
+            ("SECURE_HSTS_PRELOAD", "max-age=31536000; preload"),
+        ):
+            env = base_env(service, SECURE_PROXY_SSL_HEADER=PROXY, SECURE_HSTS_SECONDS="31536000", **{flag: "1"})
+            with serving(service, env):
+                status, headers, _ = ask(service, "/healthz/", secure)
+                assert status == 200, (service, flag, status)
+                assert headers.get("strict-transport-security") == expected, (service, flag, headers)
+
+
 def test_i126_ac6_the_proxy_header_stops_the_redirect_and_only_with_the_right_value():
     """I126-AC6: redirect on and the proxy header set, `GET /api/brands/` with `X-Forwarded-Proto: https` answers `200`, no redirect.
 
@@ -430,6 +453,30 @@ def test_i126_ac5_every_kind_of_bad_value_is_refused_by_name():
         assert done.returncode == 0, f"{service}: accepted values refused: {explain(done)}"
 
 
+def test_i126_ac5_unicode_superscript_hsts_and_hyphen_proxy_header_fail_startup():
+    """I126-AC5 and Decision 010.5: `"²"` in `*_SECURE_HSTS_SECONDS` and `"HTTP_X-FORWARDED-PROTO,https"` in `*_SECURE_PROXY_SSL_HEADER` fail startup.
+
+    Both services exit non-zero with `ImproperlyConfigured` naming the exact
+    variable, rejecting non-ASCII digits (`str.isdigit()` trap) and hyphens in
+    the header name.
+
+    Planted fault: `str.isdigit()` accepts `"²"` or the proxy header validator accepts hyphens instead of `^HTTP_[A-Z0-9_]+$`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md#decisions
+    """
+    cases = (
+        ("web", "DJANGO_SECURE_HSTS_SECONDS", "²"),
+        ("auth", "AUTH_SECURE_HSTS_SECONDS", "²"),
+        ("web", "DJANGO_SECURE_PROXY_SSL_HEADER", "HTTP_X-FORWARDED-PROTO,https"),
+        ("auth", "AUTH_SECURE_PROXY_SSL_HEADER", "HTTP_X-FORWARDED-PROTO,https"),
+    )
+    for service, name, value in cases:
+        done = manage(service, "check", env=base_env(service) | {name: value})
+        text_out = done.stdout + done.stderr
+        assert done.returncode != 0, f"{name}={value!r} unexpectedly passed: {explain(done)}"
+        assert "ImproperlyConfigured" in text_out and name in text_out, f"{name}={value!r}: {explain(done)}"
+
+
 def test_i126_ac7_the_example_file_is_untouched_and_the_variables_are_written_down():
     """I126-AC7: `.env.example` has no change from `main`; `README.md` and `docker-compose.yml` name every new variable; none names `DJANGO_SESSION_COOKIE_SECURE`.
 
@@ -499,3 +546,58 @@ def test_i126_the_auth_service_frames_nothing_sets_no_cookie_and_both_exempt_onl
         got[service] = line
     assert got["web"] == "OUT ['^healthz/$'] [] True False", got["web"]
     assert got["auth"] == "OUT ['^healthz/$'] ['security.W003'] False False", got["auth"]
+
+
+def test_i126_ac7_compose_config_forwards_each_security_variable_from_env_and_env_file(tmp_path):
+    """I126-AC7: `docker compose config` passes all 11 security variables to `web` and `auth` from process env and from `--env-file`.
+
+    Never reads or modifies any real `.env` file: uses a temporary `--env-file`
+    under `tmp_path` and a separate process-env invocation, checking every
+    variable in the rendered `web` and `auth` service environments.
+
+    Planted fault: `docker-compose.yml` hardcodes `"0"` or `""` instead of interpolating `${VAR:-0}` or `${VAR:-}`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md#settings-contract
+    """
+    web_vars = {
+        "DJANGO_SECURE_SSL_REDIRECT": "1",
+        "DJANGO_SECURE_HSTS_SECONDS": "31536000",
+        "DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS": "1",
+        "DJANGO_SECURE_HSTS_PRELOAD": "1",
+        "DJANGO_SECURE_PROXY_SSL_HEADER": PROXY,
+        "DJANGO_CSRF_COOKIE_SECURE": "1",
+    }
+    auth_vars = {
+        "AUTH_SECURE_SSL_REDIRECT": "1",
+        "AUTH_SECURE_HSTS_SECONDS": "31536000",
+        "AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS": "1",
+        "AUTH_SECURE_HSTS_PRELOAD": "1",
+        "AUTH_SECURE_PROXY_SSL_HEADER": PROXY,
+    }
+    all_vars = web_vars | auth_vars
+    tmp_env = tmp_path / "compose.env"
+    tmp_env.write_text("\n".join(f"{k}={v}" for k, v in all_vars.items()) + "\n", encoding="utf-8")
+
+    def parse_env(service_env):
+        if isinstance(service_env, dict):
+            return {k: str(v) for k, v in service_env.items()}
+        out = {}
+        for item in service_env:
+            if "=" in item:
+                k, v = item.split("=", 1)
+                out[k] = v
+        return out
+
+    base_proc_env = {k: v for k, v in os.environ.items() if k not in all_vars}
+    runs = (
+        ("env-file", ["docker", "compose", "--env-file", str(tmp_env), "config", "--format", "json"], base_proc_env),
+        ("process-env", ["docker", "compose", "config", "--format", "json"], base_proc_env | all_vars),
+    )
+    for mode, cmd, proc_env in runs:
+        done = subprocess.run(cmd, cwd=REPO_ROOT, env=proc_env, capture_output=True, text=True, timeout=60, check=False)
+        assert done.returncode == 0, f"{mode}: {explain(done)}"
+        cfg = json.loads(done.stdout)
+        for service, expected in (("web", web_vars), ("auth", auth_vars)):
+            actual = parse_env(cfg["services"][service]["environment"])
+            for name, val in expected.items():
+                assert actual.get(name) == val, f"{mode} {service} {name}: got {actual.get(name)!r}, expected {val!r}"

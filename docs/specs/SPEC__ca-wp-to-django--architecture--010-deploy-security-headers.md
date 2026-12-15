@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md`
 
-v5 | Tue Dec 15 2026 - 12:40 PM (MST)
+v6 | Tue Dec 15 2026 - 02:22 PM (MST)
 
 **Status:** Draft
 **Type:** Architecture Spec
@@ -84,8 +84,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| `test_count_max` | 11 | 7 criteria plus half again, rounded up (`ceil(7 * 1.5) = 11`). |
-| `runtime_seconds_max` | 70 | `11 passed in 55.04s` on PostgreSQL through Docker, where each test starts containers of its own, and a quarter more. |
+| `test_count_max` | 14 | 7 criteria, and 14 tests: a review asked for three more, on swapped flags, Unicode digits and hyphens, and what Compose passes on. |
+| `runtime_seconds_max` | 90 | An estimate for 14 tests from `11 passed in 55.04s` on PostgreSQL through Docker, where each test starts containers of its own. The 14 passed in `484.60s` on a Mac busy with other work, so the time still has to be measured on a quiet one. |
 
 ## Not Proven
 
@@ -110,3 +110,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v3 | Converted to repo Markdown spec format for Issue #126 (`I126-AC1`--`I126-AC7`), added `AUTH_*` prefix contract, `SECURE_REDIRECT_EXEMPT` for `/healthz/`, strict startup validation, and HSTS subdomains/preload guidance (`W005`/`W021`). |
 | Dec 15 2026 | v4 | After the blind tests: the budget is the measured time, `I126-AC6` names the header as a client sends it, a number must be plain digits `0` to `9`, and three drawbacks are written down. |
 | Dec 15 2026 | v5 | Documented the redirect-loop hazard when `*_SECURE_SSL_REDIRECT=1` is set behind a TLS proxy without `*_SECURE_PROXY_SSL_HEADER`, added a production `.env` example and `check --deploy` command to README, tightened proxy header name validation to `HTTP_[A-Z0-9_]+`, and corrected three inaccurate statements in Spec 010 and README. |
+| Dec 15 2026 | v6 | Three more blind tests after the review; the budget is 14 tests, and its time is an estimate. |
