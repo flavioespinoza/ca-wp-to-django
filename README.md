@@ -124,254 +124,450 @@ ACF fields are exposed natively via `show_in_rest: true` set in `wp-content/mu-p
 - The site URL is hardcoded as `http://localhost:8080` in the dump (in `wp_options.siteurl` and `home`). Changing the port requires a search/replace in `db/dump.sql` before commit, or just override via `WP_HOME` / `WP_SITEURL` constants.
 - `_yoast_wpseo_*` postmeta is seeded for brand posts only.
 
-## The Main App (Django)
+# The Django Rebuild
 
-The Django rebuild lives in `backend/` and runs beside WordPress in the same `docker-compose.yml`, as two added services: `web` (the app, port `8000`) and `web-db` (its own PostgreSQL 18 database). The shipped services are unchanged. The spec is `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`.
+Everything below this heading was added for the rebuild. No shipped line above it was changed.
 
-Versions are the ones Delta proved: Django 6.1.4, Python 3.13, PostgreSQL 18, with every package pinned to one exact version in `backend/requirements.txt` and `backend/requirements-dev.txt`. Every destination finding in the audit was proven on these versions, and a Django 5.x destination was never run ([decision D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+## What This Is
 
-### Run It
+The WordPress site above is rebuilt in Django. The rebuild runs beside it, in the same `docker-compose.yml`. The main app owns brands and reviews, and serves the pages and the brand list. The auth service owns accounts and is the only thing that issues a token. A shared Python library holds the token rules that both use.
+
+| Service | What it is | Where it answers |
+|---------|------------|------------------|
+| `wordpress` | WordPress, as shipped | <http://localhost:8080> |
+| `web` | the main app (Django) | <http://localhost:8000> |
+| `auth` | the auth service (Django) | <http://localhost:8001> |
+| `web-db` | the main app's PostgreSQL 18 database | no port on your machine |
+| `auth-db` | the auth service's PostgreSQL 18 database | no port on your machine |
+
+The specs are [the main app](docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) and [the auth service](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md).
+
+## Run Everything
+
+You need Docker. Run the commands below this point from the root folder of a clone of this repository, in the order they appear. Copy the example settings, then build and start every service:
 
 ```bash
 cp .env.example .env
-docker compose up -d
-curl -i http://localhost:8000/healthz/
+docker compose up -d --build --wait
+curl -s http://localhost:8000/healthz/
+echo
+curl -s http://localhost:8001/healthz/
+echo
+curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 ```
 
-`GET /healthz/` answers `200` with `{"status": "ok", "database": "ok"}`, or `503` with `{"status": "unavailable", "database": "unavailable"}` when the app cannot reach its database. The container runs `manage.py migrate` before it starts gunicorn.
+It prints:
 
-Use `docker compose up -d`, not `make up`: the shipped `Makefile` starts only `db`, `wordpress`, and `phpmyadmin`.
+```text
+{"status": "ok", "database": "ok"}
+200
+```
+
+The first answer is the main app, the second is the auth service, and the `200` is WordPress. Then open these three:
+
+- <http://localhost:8080> -- WordPress
+- <http://localhost:8000> -- the main app
+- <http://localhost:8001/healthz/> -- the auth service, which has no page at `/`
+
+Use `docker compose up -d`, not `make up`: the shipped `Makefile` starts only `db`, `wordpress`, and `phpmyadmin`. The path is `/healthz/`, not `/health/`. It answers `503` with `{"status": "unavailable", "database": "unavailable"}` when a service cannot reach its database.
 
 ### Settings
 
-| Variable | Local default in compose | Meaning |
-|----------|--------------------------|---------|
-| `DJANGO_SECRET_KEY` | `local-only-insecure-placeholder-replace-me` | Required; the app refuses to start without it |
-| `DJANGO_DEBUG` | unset (off) | Debug is on only when set to `1` |
+The defaults work on a laptop with no change.
+
+| Variable | Local default | Meaning |
+|----------|---------------|---------|
+| `DJANGO_SECRET_KEY`, `AUTH_SECRET_KEY` | placeholders in `docker-compose.yml` | Required: each service refuses to start without its key |
+| `WEB_DB_PASSWORD`, `AUTH_DB_PASSWORD` | in `docker-compose.yml` | The passwords of the two databases |
+| `DJANGO_DEBUG`, `AUTH_DEBUG` | unset (off) | Debug is on only when set to `1` |
 | `DJANGO_ALLOWED_HOSTS` | `localhost,127.0.0.1` | Comma-separated; `*` is refused at start |
-| `WEB_DB_HOST`, `WEB_DB_NAME`, `WEB_DB_USER`, `WEB_DB_PASSWORD` | `web-db`, `web`, `web`, `web` | The app's PostgreSQL database |
+| `AUTH_ALLOWED_HOSTS` | `localhost,127.0.0.1,auth` | As above, for the auth service |
+| `WEB_DB_HOST`, `WEB_DB_NAME`, `WEB_DB_USER` | `web-db`, `web`, `web` | The main app's database |
+| `AUTH_DB_NAME`, `AUTH_DB_USER` | `auth`, `auth` | The auth service's database, `auth-db` |
+| `AUTH_TOKEN_ISSUER`, `AUTH_TOKEN_AUDIENCE` | `auth-service`, `brands-api` | The issuer and audience named in every token |
+| `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
 
-The secret key default is a placeholder for a laptop only. Anywhere but a laptop, set `DJANGO_SECRET_KEY` (and the database password) to real values in `.env` or the environment.
+Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
 
-### Run The Checks
+## Run The Migration
 
-The acceptance tests call the running stack over HTTP and import nothing from the app. Some of them stop and restart services with `docker compose`, so run them while nothing else depends on the stack.
+Two commands copy WordPress into Django. `import_wordpress`, in the main app, reads the published industries, review authors, brands, and reviews. `import_wp_users`, in the auth service, makes one account for every WordPress user. Both read the WordPress database directly and only read it. Both refuse to run unless `WP_IMPORT_ENABLED` is `1`, so a stack that is simply started never imports.
 
 ```bash
-cd backend
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/ruff check .
-.venv/bin/ruff format --check .
-.venv/bin/pytest tests/acceptance
+docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
+docker compose exec -T -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
 ```
 
-`BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the tests at another address.
+The first run prints:
 
-**The module 200 tests empty the catalog.** Every test in `backend/tests/acceptance/test_i26_module_200.py` starts with `manage.py flush` inside the `web` container and then loads its own rows. Never run the suite against a `web-db` whose rows matter.
+```text
+industries: created 5, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+reviewers: created 8, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+brands: created 5, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+accounts: created 9, existing 0, rejected 0, missing 0
+```
 
-The tests run `docker compose exec -T web` from the repository root. From a `git worktree` of this repository, whose folder has another name and no `.env`, point compose at the running stack first: `export COMPOSE_PROJECT_NAME=ca-wp-to-django COMPOSE_ENV_FILES=/path/to/the/main/checkout/.env`.
+Run both again. It is safe, and nothing changes:
 
-### The Brand List
+```bash
+docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
+docker compose exec -T -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
+```
 
-`GET /api/brands/` lists brands, 12 to a page, best rated first. The spec is `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`.
+```text
+industries: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
+reviewers: created 0, updated 0, unchanged 8, rejected 0, skipped 0, missing 0, pruned 0
+brands: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
+reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, pruned 0
+accounts: created 0, existing 9, rejected 0, missing 0
+```
+
+Each row stores a hash (a short fingerprint) of its source values, and a row whose hash has not changed is not saved.
+
+A row deleted in WordPress is kept in Django and counted `missing`. Add `--prune` to delete such rows. It refuses, and deletes nothing, when the source returns no row at all of a type Django holds. Here WordPress has deleted nothing:
+
+```bash
+docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress --prune
+```
+
+```text
+reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, pruned 0
+```
+
+- **One Cut-Over** -- after go-live, leave `WP_IMPORT_ENABLED` off. Django then owns every row ([D11](docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row)).
+- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>` or `rejected account wp_user_id=<id>: <reason>`, it is not written, and the rest is imported.
+- **Django Keeps Its Edits** -- `short_description` is filled when a brand is created and is never written by the import again. A renamed slug (the name in the address) leaves a `301` redirect from the old one.
+- **Accounts Are Created, Never Updated** -- a second run cannot undo a password or a role set since. No WordPress password is carried over, so an operator sets one before an account can log in. `administrator` becomes `editor`, `subscriber` becomes `reader`, and any other role is rejected.
+- **Exit Codes** -- `0`: finished, nothing rejected. `1`: finished, something rejected. `2`: switched off, or the source could not be read, and nothing was written.
+- **At 100 Times The Data** -- the plan is written, not built: see [module spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#the-plan-for-100-times-the-data).
+
+The specs are [the content import](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) and [the account import](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md).
+
+## Get A Token And Call The Protected Endpoint
+
+A token is a signed pass that says who you are and what your role is. The auth service issues it. `PATCH /api/brands/<slug>/` changes one brand's short description, and only an `editor` may call it. The main app checks the token itself with the auth service's public key, and never calls the auth service.
+
+First set a password for two imported accounts: `admin`, an `editor`, and `sarah_k`, a `reader`. Each password is made inside the container and kept in a shell variable, so none is written down or typed on a command line:
+
+```bash
+ADMIN_PASSWORD=$(docker compose exec -T auth python -c "import secrets; print(secrets.token_urlsafe(18))")
+printf '%s\n' "$ADMIN_PASSWORD" | docker compose exec -T auth python manage.py set_password admin
+READER_PASSWORD=$(docker compose exec -T auth python -c "import secrets; print(secrets.token_urlsafe(18))")
+printf '%s\n' "$READER_PASSWORD" | docker compose exec -T auth python manage.py set_password sarah_k
+```
+
+```text
+password set for admin
+password set for sarah_k
+```
+
+Log in as both and keep the tokens. A login answers an access token and a refresh token. The last command trades the refresh token for a new pair and prints the status:
+
+```bash
+LOGIN=$(curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
+  -d "{\"username\": \"admin\", \"password\": \"$ADMIN_PASSWORD\"}")
+EDITOR_TOKEN=$(printf '%s' "$LOGIN" | sed -E 's/.*"access":"([^"]+)".*/\1/')
+REFRESH_TOKEN=$(printf '%s' "$LOGIN" | sed -E 's/.*"refresh":"([^"]+)".*/\1/')
+READER_TOKEN=$(curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
+  -d "{\"username\": \"sarah_k\", \"password\": \"$READER_PASSWORD\"}" | sed -E 's/.*"access":"([^"]+)".*/\1/')
+curl -s -o /dev/null -w '%{http_code}\n' -X POST localhost:8001/api/token/refresh/ -H 'Content-Type: application/json' \
+  -d "{\"refresh\": \"$REFRESH_TOKEN\"}"
+```
+
+```text
+200
+```
+
+Call the protected endpoint three times: with no token, as the reader, and as the editor:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X PATCH localhost:8000/api/brands/acme-insurance/ \
+  -H 'Content-Type: application/json' -d '{"short_description": "Edited from the README."}'
+curl -s -o /dev/null -w '%{http_code}\n' -X PATCH localhost:8000/api/brands/acme-insurance/ \
+  -H "Authorization: Bearer $READER_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"short_description": "Edited from the README."}'
+curl -s -o /dev/null -w '%{http_code}\n' -X PATCH localhost:8000/api/brands/acme-insurance/ \
+  -H "Authorization: Bearer $EDITOR_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"short_description": "Edited from the README."}'
+```
+
+They print `401` (no token), `403` (a `reader`), and `200` (an `editor`) ([D8](docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403)):
+
+```text
+401
+403
+200
+```
+
+The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md)):
+
+- **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
+- **What A Body May Hold** -- exactly one key, `short_description`: text, not blank, at most 500 characters. Anything else is `400`, and nothing is written.
+- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected.
+- **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
+- **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
+
+The auth service ([module spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md)):
+
+- **The Keys** -- on its first start it makes an RSA key pair. The private key stays in a volume only `auth` mounts. The public key goes to a second volume that the main app mounts read-only. No key is in the repository or in an image.
+- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once.
+- **A Change Takes Effect At The Next Refresh** -- a new role is in the next access token, and an inactive account gets `401`. A token already issued keeps its old role for at most five minutes. That is the price of checking tokens locally.
+- **Operator Commands** -- `create_account USERNAME --role reader|editor`, `set_password USERNAME`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`. A password is read from standard input, never from the command line.
+- **The Emergency Lever** -- `rotate_keys` makes a new key pair. Every token issued before it stops working at once, with no restart.
+- **Not Built** -- no limit on login attempts, no registration, no password reset, and no admin site.
+
+## The Pages And The Brand List
+
+The main app renders the pages from its own data: the homepage, one brand, one review, and the brand list at `/brand/`. This asks for one of each:
+
+```bash
+for page in / /brand/ /brand/acme-insurance/ /review/return-policy-is-generous-with-caveats/; do
+  curl -s -o /dev/null -w "GET $page %{http_code}\n" "http://localhost:8000$page"
+done
+```
+
+```text
+GET / 200
+GET /brand/ 200
+GET /brand/acme-insurance/ 200
+GET /review/return-policy-is-generous-with-caveats/ 200
+```
+
+The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
+
+The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md)).
+
+The list's data comes from `GET /api/brands/`, 12 brands to a page, best rated first:
 
 ```bash
 curl -s 'http://localhost:8000/api/brands/?industry=insurance&ordering=-review_count&page_size=5'
+echo
 ```
 
 | Parameter | Values | A value it cannot honor |
 |-----------|--------|-------------------------|
-| `page` | a page number, from `1` | `404` with `{"detail": "Invalid page."}` |
-| `page_size` | a whole number from `1` to `100`; default `12` | `400` with the key `page_size` |
-| `industry` | an industry slug, repeatable; a brand matches any of them; empty means no filter | `400` with the key `industry` |
-| `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400` with the key `ordering` |
+| `page` | a page number, from `1` | `404` |
+| `page_size` | a whole number from `1` to `100`; default `12` | `400`, naming `page_size` |
+| `industry` | an industry slug, repeatable; a brand matches any of them | `400`, naming `industry` |
+| `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400`, naming `ordering` |
 
-Each row holds `name`, `slug`, `industry` (`name` and `slug`), `average_rating`, `review_count`, and `short_description`. The average is computed from the reviews when the list is read, rounded to one decimal, and is `null` for a brand with no reviews, which sorts last. Ties sort by id. Other parameter names are ignored. The endpoint answers `GET`, `HEAD`, and `OPTIONS`; any other method gets `405`.
+Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the reviews, one decimal, `null` with no reviews), `review_count`, `short_description`, and `top_review` ([module spec 200](docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md)).
 
-### Run The Migration, And Run It Again
+## Compile The SCSS
 
-`manage.py import_wordpress` reads the published brands, reviews, industries, and review authors straight from the WordPress database and writes them into the catalog. The spec is `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`.
-
-```bash
-docker compose up -d
-docker compose exec -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
-docker compose exec -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
-```
-
-The first run prints `created 5`, `8`, `5`, and `60` on its four summary lines (industries, reviewers, brands, reviews). The second prints `unchanged` for every row and writes nothing: each row stores a hash of its source values, and a row whose hash has not changed is not saved.
-
-- **Switched Off By Default** -- the command runs only when `WP_IMPORT_ENABLED` is `1`. Compose leaves it unset, so a stack that is simply brought up never imports, and switching the import off at go-live is the default.
-- **The Source Is Only Read** -- the whole run reads inside one read-only transaction, with one consistent snapshot of the WordPress database.
-- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>`, it is not written, and the rest is imported. A review of a brand that was not imported is printed as `skipped`.
-- **Django Keeps Its Edits** -- the import owns the fields it reads from WordPress. `short_description` is filled when a brand is created and never written by the import again.
-- **Deletes Are Not Mirrored** -- a row gone from the source is counted as `missing` and kept. `--prune` deletes such rows, and refuses, with nothing deleted, when the source returns no row at all of a type the catalog holds.
-- **Renamed Slugs Keep Their Old Address** -- when a slug changes in the source, the old address answers `301` to the new one.
-- **Exit Codes** -- `0`: finished, no row rejected. `1`: finished, at least one row rejected. `2`: refused or could not read the source, and wrote nothing.
-- **At 100 Times The Data** -- the plan is written, not built: read in key order in batches, stream the rows, compare hashes a batch at a time, write one upsert per batch, and replay a failed batch row by row. See the spec's section "The Plan For 100 Times The Data".
-
-The module 220 tests build a scratch copy of the WordPress tables in the `db` container for every test that changes the source, and drop it afterwards; the shipped `wp` database is only read.
-
-Then the accounts. `manage.py import_wp_users`, in the auth service, makes one account for every WordPress user, reading the same WordPress database the same way. No WordPress password is carried over, so every imported account starts with no password, and an operator sets one before it can log in. The spec is `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`.
+The SCSS source tree is in `frontend/scss/` and compiles with Docker and nothing else:
 
 ```bash
-docker compose exec -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
-docker compose exec auth python manage.py set_password admin
+docker compose --profile frontend run --rm --build frontend npm run build:css
 ```
 
-The first run prints `accounts: created 9, existing 0, rejected 0, missing 0`. `set_password` asks for the password without showing it, or reads it from standard input when piped, and `admin` can then log in at `POST localhost:8001/api/token/` as an `editor`.
-
-- **Create, Never Update** -- an account whose WordPress user was imported before is left exactly as it is and counted `existing`, so a second run cannot take back a password an operator set or a role an operator granted. A user gone from WordPress is counted `missing`, and the account is kept.
-- **Passwords Are Reset** -- the old site's passwords, such as `admin` and `changeme`, open nothing here.
-- **Roles** -- WordPress `administrator` becomes `editor` and `subscriber` becomes `reader`. Any other role, or none, is rejected on its own line, `rejected account wp_user_id=<id>: <reason>`, and nobody is given a role by a guess. A WordPress login already used by another account is rejected the same way, and that account is not touched.
-- **Exit Codes** -- `0`: no user rejected. `1`: at least one user rejected. `2`: switched off, or the source could not be read, and nothing was written.
-
-The module 320 tests empty the auth service's accounts before each test, so never run them against an auth database whose accounts matter. They build a scratch copy of the two WordPress tables they read for every test that changes the source, and drop it afterwards:
-
-```bash
-authservice/.venv/bin/pytest authservice/tests/acceptance/test_i33_module_320.py
-```
+The stylesheet lands at `frontend/dist/main.css` (built, not committed). The `web` image compiles the same source when it is built ([module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md)).
 
 ## The Shared Auth Library
 
-`shared/` holds `service-auth`, the Python package both Django services share: the token contract, the code that verifies an access token, the role check, and a thin adapter for Django REST Framework. The spec is `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`. Its tests run with Docker and nothing else, in two groups:
+`shared/` holds `service-auth`, the Python package both Django services share: what a token holds, the code that checks an access token, the role check, and a thin adapter for Django REST Framework. Its tests run with Docker and nothing else, in two groups:
 
 ```bash
 SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
 SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
 ```
 
-Each command builds the package to a wheel, installs it from that wheel, prints the installed packages, and runs one group. The `core` group runs where Django is not installed, and its package list shows it; the `drf` group adds Django and Django REST Framework and configures Django inside the tests, with no accounts app. Neither needs either Django project. The service sits under a profile, so `docker compose up -d` never starts it.
-
-- **What Is In It** -- `service_auth.contract` (claim names, token types, roles, the token version, and `access_claims`, the one function that builds an access token's claims), `service_auth.verify` (`verify_access_token`), `service_auth.roles` (`has_role`), `service_auth.errors` (`InvalidToken`, with a reason code), and `service_auth.drf` (the adapter, behind the extra `drf`). Importing the package never imports the adapter.
-- **What Is Kept Out** -- signing and private keys, models, settings, HTTP clients, account lookups, and anything only one service uses.
-- **Versions** -- semantic versioning, from `1.0.0`. A patch fixes without changing what a caller sees, a minor adds, a major removes or changes. Every change to the package is a new version number: pip keeps old code under a version number that did not move.
-- **How A New Version Reaches Each Service** -- raise the version in `shared/pyproject.toml`, change the exact `service-auth==` pin in the service's requirements, and rebuild that service's image, which installs that version from the wheel. A breaking change to the token is staged: one release reads both the old and the new token version, the services move to it one at a time, and a later release drops the old one.
-
-## The Auth Service
-
-`authservice/` is the second Django project: it owns accounts, passwords, roles, and the private key, and it is the only thing that issues a token. It runs in its own container, `auth` on port `8001`, with its own PostgreSQL, `auth-db`. The main app holds no account. The spec is `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`.
-
-`docker compose up -d` starts it. On its first start it makes an RSA key pair: the private key stays in a volume only `auth` mounts, and the public key is written to a second volume, `auth_public_key`, that other services may mount read-only. No key is in the repository or in the image.
-
-Make an account and get a token. `create_account` asks for the password without showing it, or reads it from standard input when piped; it never takes one on the command line, where it would sit in the shell history:
-
-```bash
-docker compose exec auth python manage.py create_account sam --role editor
-curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
-  -d '{"username": "sam", "password": "choose-a-long-password"}'
-curl -s -X POST localhost:8001/api/token/refresh/ -H 'Content-Type: application/json' \
-  -d '{"refresh": "<the refresh token>"}'
+```text
+18 passed, 1 deselected
+6 passed
 ```
 
-`create_account` prints the account's `uuid`, the only id that leaves the service. Login answers `access` and `refresh`; a wrong password, an unknown name, and an inactive account all get the same `401`.
+The `core` group runs where Django is not installed. The `drf` group adds Django and Django REST Framework. Neither needs either Django project. The one test left out here runs these two commands itself, so it runs on your machine, under [Run The Checks](#run-the-checks).
 
-- **The Tokens** -- an access token is signed RS256 and holds exactly the nine claims of the shared library's `access_claims`, with the account's `uuid` as `sub`; it lives `300` seconds. A refresh token lives one day and works once: each refresh gives a new pair and the used token is refused from then on.
-- **A Change Takes Effect At The Next Refresh** -- a refresh reads the account again, so a changed role is in the next access token, and an account set inactive gets `401`. An access token already issued keeps its role until it expires.
-- **Operator Commands** -- `create_account`, `set_password`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`.
-- **The Emergency Lever** -- `rotate_keys` makes a new key pair; every token issued before it, access or refresh, stops verifying at once.
-- **Settings** -- `AUTH_SECRET_KEY` (a local-only placeholder in compose: replace it anywhere but a laptop), `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), `AUTH_DB_NAME`, `AUTH_DB_USER`, `AUTH_DB_PASSWORD`, `AUTH_TOKEN_ISSUER` (default `auth-service`), and `AUTH_TOKEN_AUDIENCE` (default `brands-api`).
-- **The Shared Library** -- `authservice/requirements.txt` pins `service-auth` to one exact version, and the image installs it from the wheel built out of `shared/`; a pin the wheel is not fails the build.
-- **Not Built** -- no limit on login attempts, no registration, no password reset, and no admin site.
+### How A New Version Reaches Each Service
 
-Its acceptance tests run from the host against the running stack, with the verifier inside the shared library's own image:
+Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.0` to `1.0.1`, ending with what each image now holds:
 
 ```bash
-cd authservice
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-cd ..
+sed -i.bak 's/^version = "1.0.0"/version = "1.0.1"/' shared/pyproject.toml
+sed -i.bak 's/^service-auth==1.0.0/service-auth==1.0.1/' authservice/requirements.txt
+sed -i.bak 's/^service-auth\[drf\]==1.0.0/service-auth[drf]==1.0.1/' backend/requirements.txt
+docker compose build web auth
+docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
+docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
+```
+
+```text
+Version: 1.0.1
+```
+
+This was only an example, so put the version back before going on. The tests expect `1.0.0`:
+
+```bash
+mv shared/pyproject.toml.bak shared/pyproject.toml
+mv authservice/requirements.txt.bak authservice/requirements.txt
+mv backend/requirements.txt.bak backend/requirements.txt
+docker compose build web auth
+docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
+docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
+```
+
+```text
+Version: 1.0.0
+```
+
+- **Versions** -- semantic versioning, from `1.0.0` ([D29](docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships)). Every change to the package is a new version number: `pip` keeps old code under a number that did not move.
+- **A Breaking Change Is Staged** -- one release reads both the old and the new token, the services move to it one at a time, and a later release drops the old one.
+- **What Is Kept Out** -- signing and private keys, database models, settings, and anything only one service uses ([module spec 300](docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md)).
+
+## Run The Checks
+
+These need Python 3.13 and Node 24 on your machine, as well as Docker ([module spec 500, decision `500.13`](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions)). **The tests empty the brand catalog and the accounts.** Run them only on a stack whose rows do not matter. The first run also downloads a large browser image, about `3.65 GB` ([what a first run downloads](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#what-a-first-run-downloads-and-how-long-it-takes)).
+
+### Run The Proofs Yourself
+
+This lints the code and runs the tests of every module, `100` to `420`. The two lines before the last two fetch the browser image and install the Node packages inside it, because a fresh clone has neither:
+
+```bash
+python3.13 -m venv backend/.venv
+backend/.venv/bin/pip install -q -r backend/requirements-dev.txt
+python3.13 -m venv authservice/.venv
+authservice/.venv/bin/pip install -q -r authservice/requirements-dev.txt
+(cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
+(cd authservice && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
+backend/.venv/bin/pytest backend/tests/acceptance --ignore=backend/tests/acceptance/test_i28_module_500.py
 authservice/.venv/bin/pytest authservice/tests/acceptance
-```
-
-## The Protected Write Endpoint
-
-`PATCH /api/brands/<slug>/` changes one brand's short description, and only an editor may call it. The main app checks the token itself, with the shared library and the auth service's public key, which it reads from the `auth_public_key` volume, mounted read-only. It never calls the auth service, so an editor who holds a token can still write while the auth service is down, and the main app can never issue a token. The spec is `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`.
-
-Get an editor's token from the auth service (see The Auth Service above for making the account), then call the endpoint:
-
-```bash
-ACCESS=$(curl -s -X POST localhost:8001/api/token/ -H 'Content-Type: application/json' \
-  -d '{"username": "sam", "password": "choose-a-long-password"}' | python3 -c 'import json,sys; print(json.load(sys.stdin)["access"])')
-curl -s -X PATCH localhost:8000/api/brands/acme-insurance/ -H "Authorization: Bearer $ACCESS" \
-  -H 'Content-Type: application/json' -d '{"short_description": "A new short description."}'
-```
-
-- **The Answers** -- no token or a bad one, a refresh token included, is `401` with `WWW-Authenticate: Bearer` and one fixed body; a reader is `403`; an editor is `200` with the brand's row, as the list shows it. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
-- **What A Body May Hold** -- exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. Anything else is `400`, naming the key at fault, and nothing is written.
-- **The Address** -- the slug is matched in lower case, and the address works with or without its final slash; a write is never redirected.
-- **Public Stays Public** -- `GET /api/brands/` and the pages check no token, so a broken `Authorization` header on them changes nothing.
-- **A Key Rotation** -- after `rotate_keys` in the auth service, the next request here uses the new public key, with no restart; earlier tokens are refused.
-- **A Role Taken Away** -- a token issued before the change still says `editor` for the at most five minutes it has left. This is the price of checking locally.
-- **If The Key File Is Missing** -- the endpoint answers `503`; the public endpoints go on answering.
-
-## Run The Proofs Yourself
-
-Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.
-
-Start the stack:
-
-```bash
-git clone https://github.com/flavioespinoza/ca-wp-to-django.git
-cd ca-wp-to-django
-cp .env.example .env
-make up
-docker compose up -d --wait web web-db
-```
-
-Run every acceptance test, one per criterion, against the running stack:
-
-```bash
-cd backend
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest tests/acceptance
-cd ..
-```
-
-Run the gates for one module, module 200 here (its red commit is `71525e4`):
-
-```bash
-python3 scripts/trust-gates/check-evidence.py \
-  --spec docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md \
-  --evidence docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md \
-  --repo . --red-commit 71525e4 --test-dir backend/tests/acceptance/test_i26_module_200.py
-python3 scripts/trust-gates/check-docstrings.py
-git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
-```
-
-The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
-
-What each command proves, and why the tests are the proof, is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
-
-### Compile The SCSS
-
-The SCSS source tree lives in `frontend/scss/` and compiles with Docker and nothing else:
-
-```bash
+SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
+SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
+backend/.venv/bin/pytest shared/tests/core/test_i35_module_300_readme.py
 docker compose --profile frontend run --rm --build frontend npm run build:css
-```
-
-The compiled stylesheet lands on the host at `frontend/dist/main.css` (built, not committed). Run the module `400` checks (host Compose tests and containerized SCSS tests):
-
-```bash
 node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
-```
-
-### Server-Rendered Pages
-
-Django renders three server-rendered pages at `/`, `/brand/<slug>/`, and `/review/<slug>/` using the compiled stylesheet served by WhiteNoise (`backend/Dockerfile` compiles `frontend/scss/` in a build stage and runs `collectstatic` during the image build). Stored HTML bodies are cleaned through `nh3` (`backend/catalog/clean_html.py`) before display, and uppercase slugs redirect `301` to lowercase. Run the module `410` acceptance tests against the running stack:
-
-```bash
-backend/.venv/bin/pytest backend/tests/acceptance/test_i30_module_410.py
-```
-
-### BrandList Component
-
-The React `<BrandList />` component (`frontend/src/`) is mounted on `/brand/` (`decision 420.1`). State (`industry`, `ordering`, `page`) lives in the URL, and the TypeScript bundle is built in `backend/Dockerfile` (`npm run build:js`) and served with a content hash by WhiteNoise. Run the URL-helper unit tests and the containerized Playwright acceptance tests:
-
-```bash
+docker pull mcr.microsoft.com/playwright:v1.66.0-noble
+docker compose --profile e2e run --rm -T --no-deps -e PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 playwright npm ci
 node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
 ```
+
+In order, the results include:
+
+```text
+All checks passed!
+files already formatted
+117 passed
+33 passed
+18 passed, 1 deselected
+6 passed
+1 passed
+pass 2
+pass 11
+pass 3
+pass 4
+pass 16
+pass 5
+pass 1
+```
+
+The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
+
+```bash
+docker compose exec -T web python manage.py flush --noinput
+docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
+docker compose exec -T auth python manage.py flush --noinput
+docker compose exec -T -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
+```
+
+```text
+brands: created 5, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
+accounts: created 9, existing 0, rejected 0, missing 0
+```
+
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from two recorded exceptions:
+
+```bash
+gate() {
+  python3 scripts/trust-gates/check-evidence.py --repo . \
+    --spec docs/specs/*module--$1-*.md --evidence docs/evidence/*module-$1--*.md \
+    --red-commit "$2" --test-dir "$3" "${@:4}"
+}
+gate 100 02bbd7f backend/tests/acceptance/test_i19_module_100.py
+gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py
+gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py
+gate 220 e490fc6 backend/tests/acceptance/test_i36_module_220.py
+gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py
+gate 300 8617cd0 shared/tests/core/test_i35_module_300_readme.py
+gate 300 c01bbff shared/tests/core/test_i35_followup_claim_types.py
+gate 300 c01bbff shared/tests/drf/test_i35_followup_claim_types_drf.py
+gate 310 8de50ab authservice/tests/acceptance/test_i34_module_310.py
+gate 320 3da7f10 authservice/tests/acceptance/test_i33_module_320.py
+gate 330 28956cd backend/tests/acceptance/test_i32_module_330.py \
+  --allow-seal-break "the build around the test changed after it was sealed"
+gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
+gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs
+gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
+  --allow-seal-break "two lint and docstring lines, no assertion changed (Seal Note)"
+gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs
+python3 scripts/trust-gates/check-docstrings.py
+```
+
+```text
+evidence ok: 8/8 criteria verified
+evidence ok: 22/22 criteria verified
+evidence ok: 19/19 criteria verified
+evidence ok: 23/23 criteria verified
+evidence ok: 18/18 criteria verified
+evidence ok: 15/15 criteria verified
+evidence ok: 13/13 criteria verified
+evidence ok: 26/26 criteria verified
+docstrings ok
+```
+
+The exceptions are modules 330 and 410, which each had one change to a test after it was sealed; their evidence files give the reason. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+
+### Test This Page
+
+These sections have their own test. It stops your stack, makes a fresh clone, runs every command block above this one there, from The Django Rebuild down, removes only that clone's containers and volumes, and starts your stack again ([D33](docs/logs/LOG__ca-wp-to-django--decisions.md#d33-the-fresh-clone-test-removes-only-its-own-throwaway-project)):
+
+```bash
+backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
+```
+
+- **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere.
+- **From A Git Worktree** -- the tests run `docker compose` from the repository root. In a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's.
+
+## What Waits On The Company
+
+Two things this build shows are for the company to decide. Neither reaches production until the company's leadership signs off:
+
+- **The Rating Shown** -- each brand's rating is computed from its published reviews, not read from the stored WordPress `average_rating`. The two differ on four of five brands, so visitors would see different numbers ([D16](docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off); [spec 000, row `1.3`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling)).
+- **The Top Review** -- the review shown on each brand card is chosen by a proposed rule: the newest published review whose text has at least 200 characters, and, when none is that long, the same choice among all published reviews. Which review speaks for a brand is company policy, so the rule is a proposal ([D40](docs/logs/LOG__ca-wp-to-django--decisions.md#d40-the-top-review-rule-is-a-proposal-and-waits-on-the-companys-sign-off); [the audit, leadership policy ownership](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#top-b); [spec 000, row `4.6`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract)).
+
+## Decisions
+
+### Modeling Decisions
+
+- The rating is computed from reviews, never stored ([row `1.1`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling)).
+- Reviewers have no password or role ([row `1.4`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling)).
+- Kept WordPress fields are typed columns, not JSON ([row `2.2`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#2-postmeta-strategy)).
+- Source hashes make a re-run safe ([row `3.3`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach)).
+- Accounts are created only, passwords reset ([rows `3.9` to `3.11`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach)).
+- The main app checks RS256 tokens itself ([rows `7.2` and `7.5`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary)).
+
+### With More Time
+
+- Build the batch path for 100 times the data ([spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#not-proven)).
+- Limit login attempts ([spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#not-proven)).
+- Test a user with two roles ([spec 320](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#not-proven)).
+- Try another operating system ([spec 500](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#not-proven)).
+
+### Where I Went With The AI's Proposal
+
+- **Ruff** -- in JavaScript I used ESLint, where you can always tell it to ignore a rule. In Python, on a contract, Ruff would not let us through, and I did not know Python well enough to see where the problem was. I spent a whole night on it, then said: Ruff is not going to let us through, so we follow its rules instead of working around them. That is why this repo runs Ruff and passes it ([D18](docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests)).
+- **The token package** -- I would not hand-write auth. I would take a proven package and scrutinize it from the outside. I learned that the hard way: at WebShield I wrote an OpenID Connect authentication layer myself. I had never heard of OpenID Connect, read a lot of the spec, and was terrified. We were on Koa, not Express, so the common npm module did not fit, and the client wanted its own identity provider, so I had to roll my own. When a colleague finally moved us to Okta, its documentation made it easy. By then the hard way was done. So here the package does the token work, and our code is only what is ours: the keys, the claims, and the roles ([D30](docs/logs/LOG__ca-wp-to-django--decisions.md#d30-tokens-are-issued-with-the-ready-made-package-first)).
+- **No stylesheet linter** -- we chose none for the SCSS ([D24](docs/logs/LOG__ca-wp-to-django--decisions.md#d24-front-end-checks-run-on-nodes-test-runner-and-postcss)). In JavaScript I love Prettier: one command and the file is formatted. In Python, Ruff's formatter (`ruff format`) does the same job here.
+
+## How This Was Built
+
+- The brief: [CHALLENGE.md](CHALLENGE.md), the only source of requirements ([D14](docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements)), and [the Architect's brief](docs/briefs/BRIEF__architect--ca-wp-to-django--2026-12-12.md).
+- The audit: [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md).
+- The decisions: [the decision log](docs/logs/LOG__ca-wp-to-django--decisions.md), each entry with its proof.
+- The specs: [the canonical spec](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) and one spec per module in [`docs/specs/`](docs/specs/), built in the order of [the build timeline](docs/DOC__ca-wp-to-django--build-timeline.md).
+- The proof: one evidence file per module in [`docs/evidence/`](docs/evidence/), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
+- The method: [how it improved during the build](docs/DOC__ca-wp-to-django--how-the-method-improved.md).
