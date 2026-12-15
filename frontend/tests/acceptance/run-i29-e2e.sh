@@ -25,6 +25,12 @@ run_group() {
     node --test tests/acceptance/test-i29-module-420.mjs </dev/null || RC=1
 }
 
+run_file() {
+  local file="$1"
+  echo "=== Running browser test file: $file ==="
+  docker compose --profile e2e run --rm -T --no-deps playwright node --test "tests/acceptance/$file" </dev/null || RC=1
+}
+
 STAMP="2026-01-01T00:00:00Z"
 
 # g1: 1 rated brand (with 30-word review) + 1 unrated brand
@@ -101,4 +107,23 @@ PY
 )
 plant "$G4"
 run_group g4
+
+# g5 (issue #117, keyboard focus): industries Insurance and Telecom, three Insurance brands with one review each;
+# Telecom has no brand, so checking it gives the empty state.
+G5=$(python3 - <<'PY'
+import json
+STAMP = "2026-01-01T00:00:00Z"
+rows = [
+    {"model": "catalog.industry", "pk": 1, "fields": {"wp_term_id": 1001, "name": "Insurance", "slug": "insurance"}},
+    {"model": "catalog.industry", "pk": 2, "fields": {"wp_term_id": 1002, "name": "Telecom", "slug": "telecom"}},
+    {"model": "catalog.reviewer", "pk": 1, "fields": {"wp_user_id": 2001, "display_name": "Reviewer 1"}},
+]
+for pk in (1, 2, 3):
+    rows.append({"model": "catalog.brand", "pk": pk, "fields": {"wp_post_id": 3000 + pk, "name": f"Brand {pk:02d}", "slug": f"brand-{pk:02d}", "industry": 1, "body_html": "<p>Body</p>", "body_text": "Body", "short_description": f"Summary {pk}", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}})
+    rows.append({"model": "catalog.review", "pk": pk, "fields": {"wp_post_id": 4000 + pk, "brand": pk, "reviewer": 1, "title": f"Review {pk:02d}", "slug": f"review-{pk:02d}", "body_html": "<p>Good</p>", "body_text": "Good", "rating": 5, "reviewer_name": "Reviewer 1", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}})
+print(json.dumps(rows))
+PY
+)
+plant "$G5"
+run_file test-i117-focus-and-error.mjs
 exit "$RC"

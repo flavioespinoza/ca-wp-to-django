@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v5 | Tue Dec 15 2026 - 11:15 AM (MST)
+v6 | Tue Dec 15 2026 - 12:38 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -195,9 +195,9 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 | Budget | Value |
 |--------|-------|
 | `test_count_max` | 47 |
-| `runtime_seconds_max` | 480 |
+| `runtime_seconds_max` | 120 |
 
-- **`A`**: `Where The Numbers Come From` -- 31 criteria (26 from `I29` plus 5 from `I117`), with half again as headroom, rounded up, gives 47 tests. The run time is an estimate, not a measurement on the Docker and PostgreSQL stack: 10 seconds a test, for tests that drive a headless browser, is 470 seconds, rounded up to the next 30 as 480 seconds. Both numbers are tuned in a new version of this spec after the full stack suite is timed. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 31 criteria (26 from `I29` plus 5 from `I117`), with half again as headroom, rounded up, gives 47 tests; the module has 34 (26 in `test-i29-module-420.mjs`, 8 in `test-i117-focus-and-error.mjs`). The run time is measured: `frontend/tests/acceptance/run-i29-e2e.sh` ran all 34 in 104 seconds on the Docker stack (the five test files took 12.6, 19.1, 8.3, 3.2, and 28.1 seconds, 71.3 seconds in all; the rest is planting rows and starting a container for each of the five), padded to the next 30 as 120 seconds. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -227,6 +227,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 390 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | The component prints the old theme's class names and structure ([issue #111][i111], D41), under the theme's own banner. Decision `420.14`, rule `J`, the markup, and the table of added classes follow. What the component does is unchanged: the request, the filter, the sort, the paging, the address, and the top review. The sealed test reads the new names. |
 | Dec 15 2026 | v5 | Closed [issue #117][i117]: decisions `420.8` and `420.13`, rule `F`, and the markup now require Clear filters and Retry to move focus to `#brand-list-heading` (while initial load never moves focus) and require the single `[role="status"]` live region to announce failed loads once inside `.visually-hidden` (clearing while loading so a second failure re-announces) without duplicating visible error text. Added `I117-AC1` to `I117-AC5` (31 criteria total) and updated the Budget to 47 tests and 480 seconds (estimate). |
+| Dec 15 2026 | v6 | The Budget is measured: 34 tests in 104 seconds for the whole module, set to 120 seconds. The tests of `I117` run with the rest, as fixture group `g5` of `run-i29-e2e.sh`. No decision or criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state

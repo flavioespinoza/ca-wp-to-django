@@ -3,11 +3,8 @@
 // Real Chromium, the keyboard only: every move is a real Tab, Space, or Enter press, never element.focus().
 // The API is made to answer 500 or to wait by intercepting `/api/brands/` in the browser, as test-i29-module-420.mjs does.
 //
-// Plant the rows before the run, from the repository root, with COMPOSE_PROJECT_NAME exported: `manage.py flush`, then
-// `manage.py loaddata` of two industries (Insurance, Telecom), one reviewer, and three Insurance brands with one review
-// each. Telecom has no brand, so checking it gives the empty state; no filter gives "3 of 3 brands".
-// Then run it in the playwright container:
-//   docker compose --profile e2e run --rm -T --no-deps playwright node --test tests/acceptance/test-i117-focus-and-error.mjs
+// Run it with `frontend/tests/acceptance/run-i29-e2e.sh`, which plants this file's rows (group g5: industries Insurance and
+// Telecom, three Insurance brands; Telecom has none, so checking it gives the empty state) and runs it in the playwright container.
 //
 // PLANT=<name> adds a fault to the page from outside, to prove a test can catch it: focus-on-load (I117-AC5),
 // second-live-region (the count in a second live region), error-text-twice (the error also read out, but shown twice).
@@ -123,6 +120,11 @@ async function tabUntil(page, test, arg, max = 80) {
   }
   assert.fail(`Tab did not reach the control within ${max} presses`);
 }
+
+/** Wait up to one second for the page to reach the state about to be asserted; React draws a state a moment after the request leaves. */
+const until = (page, check, arg) => page.waitForFunction(check, arg, { timeout: 1000, polling: 25 });
+const statusIs = (text) => document.querySelector('[role="status"]').textContent.trim() === text;
+const resultsBusy = () => document.querySelector(".brand-list__results")?.getAttribute("aria-busy") === "true";
 
 const isButton = (name) => (label) => {
   const a = document.activeElement;
@@ -249,6 +251,7 @@ test("I117-AC4: a second failure on Retry keeps focus on the heading, clears the
       const arrived = gateArrived();
       await page.keyboard.press("Enter");
       await arrived;
+      await until(page, statusIs, "").catch(() => {});
       assert.equal((await page.locator('[role="status"]').textContent()).trim(), "", `${width}: the line was not cleared while loading`);
       assert.equal((await focused(page)).heading, true, `${width}: focus is not on the heading while the retry runs`);
       release();
@@ -289,6 +292,7 @@ test("I117 rule F: focus is on the heading while the new load is still running, 
         const arrived = gateArrived();
         await page.keyboard.press("Enter");
         await arrived;
+        await until(page, resultsBusy).catch(() => {});
         assert.equal(await page.locator(".brand-list__results").getAttribute("aria-busy"), "true", `${width} ${path}: not loading`);
         const during = await focused(page);
         assert.equal(during.heading, true, `${width} ${path}: while loading, focus is on <${during.tag}> #${during.id}`);
