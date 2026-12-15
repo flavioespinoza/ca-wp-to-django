@@ -119,6 +119,8 @@ if (inGroup("g1")) {
       assert.match(text, /Not yet rated/);
       assert.doesNotMatch(text, /\bnull\b/i);
       assert.doesNotMatch(text, /\b0\.0\b/);
+      // The text a screen reader reads is the label, which textContent does not hold (issue #129).
+      assert.equal(await unrated.locator(".stars").getAttribute("aria-label"), "Not yet rated");
     });
   });
 
@@ -420,6 +422,10 @@ if (inGroup("g3")) {
       await page.waitForFunction(() =>
         (document.querySelector("article.card h3")?.textContent || "").includes("Brand 13")
       );
+      // The hidden word after the count follows the count: Brand 13 has 5 reviews, the next card has 1 (issue #129).
+      const counts = await page.locator("article.card .card__count").allTextContents();
+      assert.equal(counts[0].replace(/\s+/g, " ").trim(), "(5 reviews)");
+      assert.equal(counts[1].replace(/\s+/g, " ").trim(), "(1 review)");
     });
   });
 
