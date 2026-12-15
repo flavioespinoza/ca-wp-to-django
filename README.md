@@ -189,6 +189,8 @@ The defaults work on a laptop with no change.
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
 
+In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
+
 ## Run The Migration
 
 Two commands copy WordPress into Django. `import_wordpress`, in the main app, reads the published industries, review authors, brands, and reviews. `import_wp_users`, in the auth service, makes one account for every WordPress user. Both read the WordPress database directly and only read it. Both refuse to run unless `WP_IMPORT_ENABLED` is `1`, so a stack that is simply started never imports.
@@ -464,7 +466,7 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-117 passed
+123 passed
 33 passed
 18 passed, 1 deselected
 6 passed
