@@ -12,10 +12,7 @@ from django.db import models
 from django.db.models import Q
 
 from catalog.plain_text import plain_text
-from catalog.snippets import cut_words
-
-SHORT_DESCRIPTION_WORDS = 22
-
+from catalog.snippets import short_description_from_text
 
 def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
     """Derive `body_text` from `body_html` whenever `body_html` is written, and fill `short_description` when empty.
@@ -46,7 +43,7 @@ def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
         and "body_text" not in deferred
         and instance.body_text
     ):
-        instance.short_description = cut_words(instance.body_text, SHORT_DESCRIPTION_WORDS)
+        instance.short_description = short_description_from_text(instance.body_text)
 
 
 class Industry(models.Model):

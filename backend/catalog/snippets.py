@@ -20,3 +20,18 @@ def cut_words(text, limit=SNIPPET_WORDS):
     if len(words) <= limit:
         return " ".join(words)
     return " ".join(words[:limit]) + ELLIPSIS
+
+
+def short_description_from_text(text, word_limit=22, max_length=500):
+    """Return a short description cut to `word_limit` words and capped to `max_length` characters.
+
+    Long unspaced scripts (such as Chinese) can exceed `max_length` within a
+    single word; when that happens, truncate to `max_length - 1` characters
+    plus an ellipsis so the value fits `Brand.short_description`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#derived-plain-text-and-short-description
+    """
+    cut = cut_words(text, word_limit)
+    if len(cut) <= max_length:
+        return cut
+    return cut[: max_length - len(ELLIPSIS)] + ELLIPSIS

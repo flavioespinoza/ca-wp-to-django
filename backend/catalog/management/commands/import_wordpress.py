@@ -23,11 +23,10 @@ from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
 from catalog.plain_text import plain_text
-from catalog.snippets import cut_words
+from catalog.snippets import short_description_from_text
 from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
 
 COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "pruned")
-SHORT_DESCRIPTION_WORDS = 22
 
 
 class Rejected(Exception):
@@ -213,13 +212,13 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-l
         """
         published = {
-            "industries": (len(data["industries"]), Industry),
-            "reviewers": (len(data["users"]), Reviewer),
-            "brands": (sum(1 for post in data["brands"] if post["post_status"] == "publish"), Brand),
-            "reviews": (sum(1 for post in data["reviews"] if post["post_status"] == "publish"), Review),
+            "industries": (len(data["industries"]), Industry, "wp_term_id"),
+            "reviewers": (len(data["users"]), Reviewer, "wp_user_id"),
+            "brands": (sum(1 for post in data["brands"] if post["post_status"] == "publish"), Brand, "wp_post_id"),
+            "reviews": (sum(1 for post in data["reviews"] if post["post_status"] == "publish"), Review, "wp_post_id"),
         }
-        for label, (found, model) in published.items():
-            if found == 0 and model.objects.exists():
+        for label, (found, model, key) in published.items():
+            if found == 0 and model.objects.filter(**{f"{key}__isnull": False}).exists():
                 raise CommandError(
                     f"--prune refused: the source returned no {label} and the catalog holds some; nothing was deleted",
                     returncode=2,
@@ -254,7 +253,7 @@ class Command(BaseCommand):
             "seo_description": meta.get("_yoast_wpseo_metadesc") or "",
             "published_at": utc_time(post["post_date_gmt"]),
         }
-        return Plan(post["ID"], values, {"short_description": cut_words(body_text, SHORT_DESCRIPTION_WORDS)})
+        return Plan(post["ID"], values, {"short_description": short_description_from_text(body_text)})
 
     def review_plan(self, post, meta, users):
         """Return the plan of one published review, or raise `Rejected`.
@@ -336,7 +335,7 @@ class Command(BaseCommand):
                             singular,
                             key,
                             plan.wp_id,
-                            f"the slug `{slug}` belongs to a {singular} made in this app",
+                            f"the slug `{slug}` belongs to {'an' if singular[0] in 'aeiou' else 'a'} {singular} made in this app",
                         )
                     else:
                         reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
