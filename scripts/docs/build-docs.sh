@@ -25,6 +25,7 @@ python3 /repo/scripts/docs/gen_py_stubs.py --root /repo --out /tmp/.docs-build
 /opt/docs-node/node_modules/.bin/typedoc --options /repo/typedoc.docs.json
 python3 /repo/scripts/docs/extract_scss_docs.py --root /repo --out /tmp/.docs-build
 
+find /site -mindepth 1 -delete
 properdocs build -f /repo/mkdocs.docs.yml --strict -d /site
 
 python3 /repo/scripts/docs/check_doc_counts.py \
