@@ -8,6 +8,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 """
 
 import os
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -38,6 +39,11 @@ def _allowed_hosts(raw):
         raise ImproperlyConfigured("DJANGO_ALLOWED_HOSTS must not be *")
     return hosts
 
+
+# The app's own folder, and the front end's beside it: backend/ and frontend/ in the repository,
+# /app and /frontend in the image's build (decision 400.2).
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
 
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
 

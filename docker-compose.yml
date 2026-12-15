@@ -160,18 +160,19 @@ services:
       target: ${SHARED_AUTH_TARGET:-core}
     image: service-auth-tests:${SHARED_AUTH_TARGET:-core}
 
-  # SCSS compiler and acceptance tests (module 400, decision 400.3). Under a profile, so
-  # `docker compose up -d` never starts it. Target `build` writes frontend/dist/main.css on host;
-  # target `test` runs I31-AC2 to I31-AC12 inside the pinned Node image.
+  # The SCSS compiler and its tests (module 400, decision 400.3). Under a profile, so
+  # `docker compose up -d` never starts it. It is a build stage of the main app's image:
+  # `build` runs `python manage.py compile_scss` and writes theme.css and main.css to
+  # frontend/dist on the host; `test` compiles and runs I31-AC2 to I31-AC12.
   # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
   frontend:
     profiles: ["frontend"]
     build:
       context: .
-      dockerfile: frontend/Dockerfile
-      target: ${FRONTEND_TARGET:-build}
+      dockerfile: backend/Dockerfile
+      target: css-${FRONTEND_TARGET:-build}
     volumes:
-      - ./frontend/dist:/repo/frontend/dist
+      - ./frontend/dist:/frontend/dist
 
   # Headless browser runner for module 420 acceptance tests (decision 420.15).
   # Runs under profile `e2e`, so default `docker compose up -d` never starts it.

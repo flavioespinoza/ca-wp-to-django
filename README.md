@@ -359,7 +359,7 @@ Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the r
 The SCSS source tree is in `frontend/scss/` and compiles with Docker and nothing else:
 
 ```bash
-docker compose --profile frontend run --rm --build frontend npm run build:css
+docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 ```
 
 The stylesheet lands at `frontend/dist/main.css` (built, not committed). The `web` image compiles the same source when it is built ([module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md)).
@@ -436,7 +436,7 @@ authservice/.venv/bin/pytest authservice/tests/acceptance
 SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
 SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
 backend/.venv/bin/pytest shared/tests/core/test_i35_module_300_readme.py
-docker compose --profile frontend run --rm --build frontend npm run build:css
+docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
 docker pull mcr.microsoft.com/playwright:v1.66.0-noble

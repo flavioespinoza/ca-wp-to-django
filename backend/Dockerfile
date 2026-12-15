@@ -1,15 +1,15 @@
-# Build stage for the SCSS stylesheet (module 410, decision 410.13).
-FROM node:24.21.0-slim AS css-build
+# The brand list's script (module 420, decision 420.3): TypeScript, so Vite builds it, on Node.
+# The stylesheet does not pass through here.
+FROM node:24.21.0-slim AS js-build
 
-WORKDIR /repo/frontend
+WORKDIR /frontend
 
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 
-COPY frontend/scss ./scss
 COPY frontend/tsconfig.json frontend/vite.config.ts ./
 COPY frontend/src ./src
-RUN npm run build:css && npm run build:js
+RUN npm run build:js
 
 # Module 330 (decision 330.12): a first stage builds the shared library's wheel
 # from shared/, and service-auth is installed from that wheel only (--no-index),
@@ -35,7 +35,7 @@ RUN pip wheel --no-deps --wheel-dir /wheels .
 # container starts, and the process runs as a user that is not root.
 # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-aq
 # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ar
-FROM python:3.13-slim
+FROM python:3.13-slim AS app
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -58,8 +58,46 @@ RUN groupadd --system app && useradd --system --gid app --no-create-home app
 COPY backend/manage.py backend/entrypoint.sh /app/
 COPY backend/config /app/config
 COPY backend/catalog /app/catalog
-COPY --from=css-build /repo/frontend/dist/main.css /app/static/catalog/main.css
-COPY --from=css-build /repo/frontend/dist/brand-list.js /app/static/catalog/brand-list.js
+
+# The stylesheet (module 400, decisions 400.2 and 400.3). Django compiles it, here and
+# for the README's command: the compose service `frontend` runs this same stage. The
+# compiler is installed in this stage only, so the final image never holds it, and an
+# error in the SCSS fails the build at the compile step.
+# See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command
+FROM app AS css-build
+
+# The settings refuse to load without these; nothing in this stage uses a key or a database.
+ENV DJANGO_SECRET_KEY=build-only-compile-scss \
+    DJANGO_ALLOWED_HOSTS=localhost \
+    WEB_DB_HOST=localhost \
+    WEB_DB_NAME=web \
+    WEB_DB_USER=web \
+    WEB_DB_PASSWORD=web \
+    AUTH_TOKEN_ISSUER=build-only \
+    AUTH_TOKEN_AUDIENCE=build-only
+
+COPY backend/requirements-scss.txt /app/requirements-scss.txt
+RUN pip install --only-binary=:all: -r requirements-scss.txt && pip check
+
+COPY frontend/scss /frontend/scss
+RUN python manage.py compile_scss
+CMD ["python", "manage.py", "compile_scss"]
+
+# The stylesheet's tests (module 400): the same compiler, with Node's test runner and
+# postcss beside it. Only `FRONTEND_TARGET=test` builds this stage.
+FROM css-build AS css-test
+
+ENV MANAGE_PY=/app/manage.py
+COPY --from=js-build /usr/local/bin/node /usr/local/bin/node
+COPY --from=js-build /frontend/node_modules /frontend/node_modules
+COPY reference/theme.css /reference/theme.css
+COPY frontend/tests /frontend/tests
+CMD ["sh", "-c", "python manage.py compile_scss && node --test /frontend/tests/acceptance/test-i31-module-400-scss.test.mjs"]
+
+FROM app
+
+COPY --from=css-build /frontend/dist/main.css /app/static/catalog/main.css
+COPY --from=js-build /frontend/dist/brand-list.js /app/static/catalog/brand-list.js
 
 RUN DJANGO_SECRET_KEY=build-only-collectstatic \
     DJANGO_ALLOWED_HOSTS=localhost \
