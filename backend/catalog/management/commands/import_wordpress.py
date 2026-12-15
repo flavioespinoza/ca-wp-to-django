@@ -330,12 +330,13 @@ class Command(BaseCommand):
                 except DatabaseError as exc:
                     slug = plan.values.get("slug")
                     if slug and model.objects.filter(slug=slug, **{f"{key}__isnull": True}).exists():
+                        article = "an" if singular[0] in "aeiou" else "a"
                         self.name_row(
                             "rejected",
                             singular,
                             key,
                             plan.wp_id,
-                            f"the slug `{slug}` belongs to {'an' if singular[0] in 'aeiou' else 'a'} {singular} made in this app",
+                            f"the slug `{slug}` belongs to {article} {singular} made in this app",
                         )
                     else:
                         reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__

@@ -14,6 +14,7 @@ from django.db.models import Q
 from catalog.plain_text import plain_text
 from catalog.snippets import short_description_from_text
 
+
 def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
     """Derive `body_text` from `body_html` whenever `body_html` is written, and fill `short_description` when empty.
 
