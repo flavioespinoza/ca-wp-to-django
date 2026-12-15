@@ -18,51 +18,35 @@ SHORT_DESCRIPTION_WORDS = 22
 
 
 def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
-    """Fill `body_text` when empty or when `body_html` changed alone, and optional `short_description` when empty.
+    """Derive `body_text` from `body_html` whenever `body_html` is written, and fill `short_description` when empty.
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#derived-plain-text-and-short-description
     """
-    deferred = instance.get_deferred_fields()
-    if "body_html" in deferred:
-        return
-
     update_fields = kwargs.get("update_fields")
-    fields = set(update_fields) if update_fields is not None else None
-    writing_body = fields is None or "body_html" in fields or "body_text" in fields
+    if update_fields is not None:
+        field_list = list(dict.fromkeys(update_fields))
+        kwargs["update_fields"] = field_list
+        fields = set(field_list)
+    else:
+        field_list = None
+        fields = None
 
-    stored = None
-    if writing_body and not instance._state.adding and instance.pk is not None:
-        stored = type(instance).objects.filter(pk=instance.pk).values_list("body_html", "body_text").first()
-
-    if writing_body:
-        if stored is None:
-            if "body_text" not in deferred and not instance.body_text and instance.body_html:
-                instance.body_text = plain_text(instance.body_html)
-        else:
-            stored_html, stored_text = stored
-            if "body_text" in deferred:
-                if instance.body_html != stored_html or (not stored_text and instance.body_html):
-                    instance.body_text = plain_text(instance.body_html)
-                    if fields is not None and "body_text" not in fields:
-                        fields.add("body_text")
-                        kwargs["update_fields"] = list(fields)
-            else:
-                html_changed_alone = instance.body_html != stored_html and instance.body_text == stored_text
-                if (not instance.body_text and instance.body_html) or html_changed_alone:
-                    instance.body_text = plain_text(instance.body_html)
-                    if fields is not None and "body_text" not in fields:
-                        fields.add("body_text")
-                        kwargs["update_fields"] = list(fields)
+    deferred = instance.get_deferred_fields()
+    if "body_html" not in deferred and (fields is None or "body_html" in fields):
+        instance.body_text = plain_text(instance.body_html)
+        if field_list is not None and "body_text" not in fields:
+            field_list.append("body_text")
+            fields.add("body_text")
 
     if (
         fill_short_description
         and "short_description" not in deferred
         and (fields is None or "short_description" in fields)
         and not instance.short_description
+        and "body_text" not in deferred
+        and instance.body_text
     ):
-        effective_text = instance.body_text if "body_text" not in deferred else (stored[1] if stored else "")
-        if effective_text:
-            instance.short_description = cut_words(effective_text, SHORT_DESCRIPTION_WORDS)
+        instance.short_description = cut_words(instance.body_text, SHORT_DESCRIPTION_WORDS)
 
 
 class Industry(models.Model):
