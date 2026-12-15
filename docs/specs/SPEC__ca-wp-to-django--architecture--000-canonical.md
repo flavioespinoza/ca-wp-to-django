@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v7 | Tue Dec 15 2026 - 06:09 AM (MST)
+v8 | Tue Dec 15 2026 - 07:45 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -118,10 +118,10 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 
 | Decision | Value |
 |----------|-------|
-| `6.1` Partials | `frontend/scss/` holds two layers. The theme layer is `abstracts/` (tokens and mixins, no CSS output), `base/`, `layout/`, `components/`, and `pages/`, and compiles alone from `theme.scss`. The app layer is `app/`, one partial per block. `main.scss` loads both and is what the site serves. Django compiles them. A second engineer adds a component by adding one partial and one line. Reason: [D41][d41], [finding `AY`][f-ay]. |
+| `6.1` Partials | `frontend/scss/` holds two layers, which both take their values from `abstracts/` (tokens, functions, and mixins, no CSS output). The theme layer is `base/`, `layout/`, `components/`, and `pages/`, and compiles alone from `theme.scss`. The app layer is `app/`, one partial per block. `main.scss` loads both and is what the site serves. Django compiles them. A second engineer adds a component by adding one partial and one line. Reason: [D41][d41], [finding `AY`][f-ay]. |
 | `6.2` Tokens | One source for color, spacing, type, and radius. The reference's custom properties keep their names; the unused duplicate `--color-accent` is left out; and no partial holds a hard-coded color or length. Reason: [D41][d41], [finding `AY`][f-ay]. |
 | `6.3` Breakpoints | One breakpoint map and one mixin, which writes the reference's own query, `max-width: 640px`. Reason: [D41][d41], [finding `AX`][f-ax]. |
-| `6.4` Naming | The theme layer keeps the reference's class names and nesting, so that it can take the place of the theme's stylesheet. The app layer uses block, element, modifier (`status-message__action`), one block per partial. Reason: [D41][d41], [finding `AZ`][f-az]. |
+| `6.4` Naming | The theme layer keeps the reference's class names and nesting, so that it can take the place of the theme's stylesheet. The app layer uses block, element, modifier (`status-message__action`), one block per partial. It may add to a block of the theme, and it may not change what the theme sets; a test holds the written list of additions (`I31-AC14`). Reason: [D41][d41], [finding `AZ`][f-az]. |
 | `6.5` What the SCSS covers | The theme's own classes. The classes WordPress generates and its inline style blocks are not carried. Reason: [finding `AZ`][f-az]. |
 | `6.6` The look | The Designer sets the token values and the look inside rows `6.1` to `6.5`. Reason: [D12][d12]. |
 
@@ -210,6 +210,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 13 2026 | v5 | Rows `5.2`, `5.4`, `5.5`, and `5.6` are settled by the lead and link D20 to D23. Row `5.4` now says TypeScript is this build's choice, not a requirement. No unresolved question remains, so the status is Active. |
 | Dec 13 2026 | v6 | Row `0.9` gains `/brand/`, the page that holds the brand list component, as the lead decided (D26); module spec 420 specifies it. |
 | Dec 15 2026 | v7 | Rows `5.5` and `6.1` to `6.4` follow D41 ([issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111)): the stylesheet keeps the theme's own class names in a layer of its own, what the theme never had is in a second layer, and Django compiles both. |
+| Dec 15 2026 | v8 | Row `6.4` says what the app layer may do to a block of the theme: add to it, and not change it. The first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113) found that nothing held it to that. Row `6.1` says that both layers use `abstracts/`. |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
