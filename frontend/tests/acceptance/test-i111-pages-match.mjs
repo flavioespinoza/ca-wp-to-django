@@ -15,6 +15,8 @@ const PAGES = {
 };
 const EVERY_PAGE = Object.keys(PAGES);
 const WIDTHS = [1280, 390];
+// The list item around each card of the brand list: ours only.
+const ITEM = ".grid__item";
 
 // The classes the old templates print with no rule of their own, or with an inline style.
 const EXTRA_SELECTORS = [".meta", ".review-byline", "main > *"];
@@ -273,7 +275,13 @@ test("I111-AC3: our pages match WordPress, and every remaining difference is lis
   for (const name of EVERY_PAGE) {
     for (const width of WIDTHS) {
       const theirs = await read(WORDPRESS, name, width, selectors);
-      const ours = await read(DJANGO, name, width, selectors);
+      // WordPress has no list item around a card, so the one of ours is read apart, for what is left of it (issue #129).
+      const ours = await read(DJANGO, name, width, [...selectors, ITEM]);
+      const items = ours.found[ITEM];
+      if (name === "brands") assert.ok(items.length > 0, `brands at ${width}: no ${ITEM} to read`);
+      for (const item of items) {
+        assert.equal(item["style:opacity"], "1", `${name} at ${width}: a card's ${ITEM} has opacity ${item["style:opacity"]}`);
+      }
       for (const selector of selectors) {
         elements += theirs.found[selector].length;
         for (const one of differences(theirs.found[selector], ours.found[selector])) {
