@@ -19,7 +19,7 @@ export function ListPagination({ page, totalPages, onPageChange }: ListPaginatio
     <nav className="pagination" aria-label="Pagination">
       <button
         type="button"
-        className={prevDisabled ? "pagination__item pagination__item--disabled" : "pagination__item"}
+        className="page-numbers pagination__button"
         disabled={prevDisabled}
         onClick={() => onPageChange(page - 1)}
       >
@@ -30,7 +30,7 @@ export function ListPagination({ page, totalPages, onPageChange }: ListPaginatio
       </span>
       <button
         type="button"
-        className={nextDisabled ? "pagination__item pagination__item--disabled" : "pagination__item"}
+        className="page-numbers pagination__button"
         disabled={nextDisabled}
         onClick={() => onPageChange(page + 1)}
       >

@@ -5,76 +5,57 @@
 {% block meta_description %}{% if brand.seo_description %}<meta name="description" content="{{ brand.seo_description }}">{% endif %}{% endblock %}
 
 {% block content %}
-{% with stars=brand.average_rating|star_slots %}
 <section class="brand-hero">
   <div class="container">
-    <span class="badge">{{ brand.industry.name }}</span>
-    <h1 class="brand-hero__title">{{ brand.name }}</h1>
-    <div class="stars" aria-label="{{ stars.label }}">
-      {% for _ in stars.full %}<span class="stars__star--full" aria-hidden="true">&#9733;</span>{% endfor %}
-      {% for _ in stars.empty %}<span class="stars__star--empty" aria-hidden="true">&#9734;</span>{% endfor %}
-      <span class="stars__value">{{ stars.value }}</span>
+    <div><span class="badge">{{ brand.industry.name }}</span></div>
+    <h1>{{ brand.name }}</h1>
+    <div>
+      {% include "catalog/_stars.html" with stars=brand.average_rating|star_slots show_value=True %}
+      <span class="meta brand-hero__count">({{ brand.review_count }} review{{ brand.review_count|pluralize }})</span>
     </div>
-    <span>({{ brand.review_count }} review{{ brand.review_count|pluralize }})</span>
-    {% with host=brand.website_url|website_host %}
-    {% if brand.headquarters or brand.founded_year or host %}
-    <div class="brand-hero__meta">
-      {% if brand.headquarters %}
-      <span>Headquarters: <strong class="brand-hero__meta-value">{{ brand.headquarters }}</strong></span>
-      {% endif %}
-      {% if brand.founded_year %}
-      <span>Founded: <strong class="brand-hero__meta-value">{{ brand.founded_year }}</strong></span>
-      {% endif %}
-      {% if host %}
-      <span>Website: <strong class="brand-hero__meta-value"><a href="{{ brand.website_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ host }}</a></strong></span>
-      {% endif %}
+    <div class="brand-meta">
+      {% if brand.headquarters %}<div><strong>HQ:</strong> {{ brand.headquarters }}</div>{% endif %}
+      {% if brand.founded_year %}<div><strong>Founded:</strong> {{ brand.founded_year }}</div>{% endif %}
+      {% with host=brand.website_url|website_host %}
+      {% if host %}<div><strong>Website:</strong> <a href="{{ brand.website_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ host }}</a></div>{% endif %}
+      {% endwith %}
     </div>
-    {% endif %}
-    {% endwith %}
   </div>
 </section>
-{% endwith %}
 
 <section class="brand-body">
   <div class="container">
-    <div class="brand-body__content">{{ brand.body_html|clean_body }}</div>
+    <div class="content">{{ brand.body_html|clean_body }}</div>
   </div>
 </section>
 
 <section class="reviews-section">
   <div class="container">
-    <h2 class="reviews-section__title">Customer Reviews</h2>
+    <h2>Customer Reviews</h2>
     {% for review in page_obj %}
-    {% with rstars=review.rating|star_slots %}
     <article class="review-item">
-      <div class="review-item__head">
-        <h3 class="review-item__title">
-          <a class="review-item__title-link" href="/review/{{ review.slug }}/">{{ review.title }}</a>
-        </h3>
-        <div class="stars" aria-label="{{ rstars.label }}">
-          {% for _ in rstars.full %}<span class="stars__star--full" aria-hidden="true">&#9733;</span>{% endfor %}
-          {% for _ in rstars.empty %}<span class="stars__star--empty" aria-hidden="true">&#9734;</span>{% endfor %}
-        </div>
+      <div class="review-head">
+        <h3><a href="/review/{{ review.slug }}/">{{ review.title }}</a></h3>
+        <div>{% include "catalog/_stars.html" with stars=review.rating|star_slots %}</div>
       </div>
-      <div class="review-item__byline">
-        {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %} &middot;
-        <time datetime="{{ review.published_at|date:'c' }}">{{ review.published_at|utc_date }}</time>
+      <div class="review-byline">
+        {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}
+        &middot; <time datetime="{{ review.published_at|date:'c' }}">{{ review.published_at|utc_date }}</time>
       </div>
-      <div class="review-item__body">{{ review.body_html|clean_body }}</div>
+      <div class="review-body">{{ review.body_html|clean_body }}</div>
     </article>
-    {% endwith %}
     {% empty %}
-    <p>No reviews yet.</p>
+    <p class="meta">No reviews yet.</p>
     {% endfor %}
 
     {% if page_obj.paginator.num_pages > 1 %}
     <nav class="pagination" aria-label="Pagination">
       {% for num in page_obj.paginator.page_range %}
-        {% if num == page_obj.number %}
-        <span class="pagination__item pagination__item--current">{{ num }}</span>
-        {% else %}
-        <a class="pagination__item" href="?page={{ num }}">{{ num }}</a>
-        {% endif %}
+      {% if num == page_obj.number %}
+      <span class="page-numbers current" aria-current="page">{{ num }}</span>
+      {% else %}
+      <a class="page-numbers" href="?page={{ num }}">{{ num }}</a>
+      {% endif %}
       {% endfor %}
     </nav>
     {% endif %}

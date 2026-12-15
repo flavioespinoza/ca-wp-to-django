@@ -60,7 +60,7 @@ export function BrandList({ industries }: BrandListProps) {
         : "";
 
   return (
-    <div>
+    <>
       <form className="brand-list__controls" onSubmit={(e) => e.preventDefault()}>
         <IndustryFilter
           industries={industries}
@@ -70,15 +70,20 @@ export function BrandList({ industries }: BrandListProps) {
         <SortControl value={params.ordering} onChange={handleSortChange} />
       </form>
 
-      <p className="brand-list__status" role="status" aria-live="polite">
-        {statusText}
-      </p>
-
-      <section className="brand-list__results" aria-busy={status === "loading" ? "true" : "false"}>
-        <h2 ref={headingRef} tabIndex={-1} className="brand-list__heading">
+      <div className="section-header">
+        <h2 ref={headingRef} id="brand-list-heading" tabIndex={-1} className="brand-list__heading">
           Results
         </h2>
+        <p className="brand-list__status" role="status" aria-live="polite">
+          {statusText}
+        </p>
+      </div>
 
+      <section
+        className="brand-list__results"
+        aria-labelledby="brand-list-heading"
+        aria-busy={status === "loading" ? "true" : "false"}
+      >
         {status === "loading" && (
           <StatusMessage variant="loading" message="Loading brands" />
         )}
@@ -99,7 +104,7 @@ export function BrandList({ industries }: BrandListProps) {
           />
         )}
         {status === "ready" && (
-          <ul className="card-grid">
+          <ul className="grid grid--list">
             {results.map((brand) => (
               <BrandCard key={brand.slug} brand={brand} />
             ))}
@@ -110,6 +115,6 @@ export function BrandList({ industries }: BrandListProps) {
       {status === "ready" && (
         <ListPagination page={params.page} totalPages={totalPages} onPageChange={handlePageChange} />
       )}
-    </div>
+    </>
   );
 }
