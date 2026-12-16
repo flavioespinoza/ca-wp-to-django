@@ -20,8 +20,10 @@ is changed or copied:
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ak
 """
 
+import logging
+
 from django.conf import settings
-from rest_framework.exceptions import AuthenticationFailed
+from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework_simplejwt.backends import TokenBackend
 from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
@@ -30,8 +32,21 @@ from service_auth.contract import REFRESH, access_claims
 from accounts import keys
 from accounts.models import Account
 
+logger = logging.getLogger(__name__)
+
 ALGORITHM = "RS256"
 REFRESH_LIFETIME_SECONDS = 86400
+
+
+class SigningKeysUnavailable(APIException):
+    """Returned as 503 when a signing or verifying key file cannot be read (decision 310.15).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+
+    status_code = 503
+    default_detail = "The auth service cannot issue or check tokens right now."
+    default_code = "signing_keys_unavailable"
 
 
 def current_backend():
@@ -39,10 +54,16 @@ def current_backend():
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
+    try:
+        signing_key = keys.load_private_key()
+        verifying_key = keys.load_public_key()
+    except keys.KeyFileError as exc:
+        logger.error("auth signing key unavailable at %s: %s", exc.path, exc.original)
+        raise SigningKeysUnavailable() from None
     return TokenBackend(
         ALGORITHM,
-        signing_key=keys.load_private_key(),
-        verifying_key=keys.load_public_key(),
+        signing_key=signing_key,
+        verifying_key=verifying_key,
         audience=settings.AUTH_TOKEN_AUDIENCE,
         issuer=settings.AUTH_TOKEN_ISSUER,
         leeway=0,

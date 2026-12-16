@@ -21,6 +21,22 @@ PUBLIC_KEY_FILE = Path(os.environ.get("AUTH_PUBLIC_KEY_FILE", "/keys/public/publ
 KEY_BITS = 2048
 
 
+class KeyFileError(OSError):
+    """Raised when a signing or verifying key file cannot be read (decision 310.15).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+
+    def __init__(self, path, original):
+        """Record the unreadable key file path and the underlying `OSError`.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+        """
+        super().__init__(f"cannot read key file {path}: {original}")
+        self.path = path
+        self.original = original
+
+
 def _write(path, data, mode):
     """Write `data` to `path` with `mode`, through a temporary file in the same folder.
 
@@ -79,7 +95,10 @@ def load_private_key():
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
-    return PRIVATE_KEY_FILE.read_text()
+    try:
+        return PRIVATE_KEY_FILE.read_text()
+    except OSError as exc:
+        raise KeyFileError(PRIVATE_KEY_FILE, exc) from exc
 
 
 def load_public_key():
@@ -87,7 +106,10 @@ def load_public_key():
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
-    return PUBLIC_KEY_FILE.read_text()
+    try:
+        return PUBLIC_KEY_FILE.read_text()
+    except OSError as exc:
+        raise KeyFileError(PUBLIC_KEY_FILE, exc) from exc
 
 
 def main(argv):
