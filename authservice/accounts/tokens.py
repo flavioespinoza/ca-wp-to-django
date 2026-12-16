@@ -138,6 +138,16 @@ class ServiceRefreshToken(RefreshToken):
         token.outstand()
         return token
 
+    def active_account(self):
+        """Return the active `Account` for this refresh token, or raise 401 when gone or inactive.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ak
+        """
+        account = Account.objects.filter(uuid=self.payload.get(api_settings.USER_ID_CLAIM)).first()
+        if account is None or not account.is_active:
+            raise AuthenticationFailed("No active account found for the given token.", "no_active_account")
+        return account
+
     @property
     def access_token(self):
         """Return a new access token built from the account as it is in the database now.
@@ -147,7 +157,4 @@ class ServiceRefreshToken(RefreshToken):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ak
         """
-        account = Account.objects.filter(uuid=self.payload.get(api_settings.USER_ID_CLAIM)).first()
-        if account is None or not account.is_active:
-            raise AuthenticationFailed("No active account found for the given token.", "no_active_account")
-        return self.access_token_class.for_account(account)
+        return self.access_token_class.for_account(self.active_account())

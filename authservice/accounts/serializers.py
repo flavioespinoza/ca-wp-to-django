@@ -31,11 +31,20 @@ class RefreshSerializer(TokenRefreshSerializer):
     token_class = ServiceRefreshToken
 
     def validate(self, attrs):
-        """Run the package's refresh; an account that no longer exists gets 401, not 500.
+        """Re-read the active account, blacklist the used refresh token, and rotate with the current role.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#contract
         """
         try:
-            return super().validate(attrs)
+            refresh = self.token_class(attrs["refresh"])
+            account = refresh.active_account()
+            access = refresh.access_token_class.for_account(account)
+            refresh.blacklist()
+            refresh.payload["role"] = account.role
+            refresh.set_jti()
+            refresh.set_exp()
+            refresh.set_iat()
+            refresh.outstand()
+            return {"access": str(access), "refresh": str(refresh)}
         except Account.DoesNotExist:
             raise AuthenticationFailed(self.error_messages["no_active_account"], "no_active_account") from None
