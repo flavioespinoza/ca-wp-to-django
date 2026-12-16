@@ -22,7 +22,8 @@ def run_settings_probe(*, env_overrides=None, unset_vars=()):
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
     """
-    # The entrypoint of the image is bypassed (it starts gunicorn whatever the command is), so the settings module that manage.py sets is named here.
+    # The entrypoint of the image is bypassed (it starts gunicorn whatever the command is), so the settings
+    # module that manage.py sets is named here.
     cmd = ["docker", "compose", "run", "--rm", "-T", "--no-deps", "-e", "DJANGO_SETTINGS_MODULE=config.settings"]
     for key, value in (env_overrides or {}).items():
         cmd.extend(["-e", f"{key}={value}"])

@@ -30,7 +30,16 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LIST_PATH = "/api/brands/"
 STAMP = "2026-01-01T00:00:00Z"
-ROW_KEYS = {"name", "slug", "industry", "average_rating", "review_count", "headquarters", "short_description", "top_review"}
+ROW_KEYS = {
+    "name",
+    "slug",
+    "industry",
+    "average_rating",
+    "review_count",
+    "headquarters",
+    "short_description",
+    "top_review",
+}
 TOP_KEYS = {"title", "snippet", "rating", "reviewer_name", "published_at", "slug"}
 LONG = 250
 SHORT = 150

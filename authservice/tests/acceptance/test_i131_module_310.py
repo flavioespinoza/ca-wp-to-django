@@ -531,7 +531,8 @@ def test_i131_ac6_empty_or_garbage_key_file_returns_503_and_logs_path_not_conten
     file is saved first and put back unconditionally in `finally`, so the keys
     stay intact even if an assertion fails.
 
-    Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text, so PyJWT raises `InvalidKeyError` and the endpoint answers `500`.
+    Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text,
+    so PyJWT raises `InvalidKeyError` and the endpoint answers `500`.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#acceptance-criteria
     """

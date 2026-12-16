@@ -296,7 +296,7 @@ def test_i118_ac6_trailing_period_runs_stripped_on_24_word_cut(word24, expected_
 
 
 def test_i118_ac6_24th_word_of_only_dots_leaves_no_space_before_ellipsis():
-    """I118-AC6: when the 24th kept word is only dots, the snippet ends in the word before it and then `…`, with no space.
+    """I118-AC6: when the 24th kept word is only dots, the snippet ends in the word before it and then `…`, no space.
 
     Planted fault: `cut_words` strips the dots after the join, so a space is left before `…`.
 
