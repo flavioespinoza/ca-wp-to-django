@@ -177,6 +177,7 @@ The defaults work on a laptop with no change.
 
 | Variable | Local default | Meaning |
 |----------|---------------|---------|
+| `ENVIRONMENT` | `development` (in `docker-compose.yml`) | Required on `web`: `development`, `preview`, or `production` (shows watermark everywhere except `production`) |
 | `DJANGO_SECRET_KEY`, `AUTH_SECRET_KEY` | placeholders in `docker-compose.yml` | Required: each service refuses to start without its key |
 | `WEB_DB_PASSWORD`, `AUTH_DB_PASSWORD` | in `docker-compose.yml` | The passwords of the two databases |
 | `DJANGO_DEBUG`, `AUTH_DEBUG` | unset (off) | Debug is on only when set to `1` |
