@@ -8,7 +8,7 @@ export interface BrandCardProps {
   brand: BrandRow;
 }
 
-/** Render one `article.card` with the theme's markup, the review count, and the top review when there is one.
+/** Render one `article.card` with the theme's markup, the review count, the headquarters when set, and the top review when there is one.
  * The badge sits in a wrapper because `.card` is a column: placed straight inside it, a badge is as wide as the card.
  * The rating's label already holds its number, so the number on screen is hidden from a screen reader.
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
@@ -51,6 +51,7 @@ export function BrandCard({ brand }: BrandCardProps) {
             <span className="visually-hidden"> {reviewWord}</span>)
           </span>
         </div>
+        {brand.headquarters && <p className="meta">{brand.headquarters}</p>}
         <p className="excerpt">{brand.short_description}</p>
         {brand.top_review !== null && (
           <p className="card__snippet">

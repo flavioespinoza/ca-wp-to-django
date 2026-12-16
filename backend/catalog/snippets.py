@@ -21,4 +21,4 @@ def cut_words(text, limit=SNIPPET_WORDS):
     words = (text or "").split()
     if len(words) <= limit:
         return " ".join(words)
-    return " ".join(words[:limit]).rstrip(".") + ELLIPSIS
+    return " ".join(words[:limit]).rstrip(".").rstrip() + ELLIPSIS

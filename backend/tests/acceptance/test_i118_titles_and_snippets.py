@@ -295,6 +295,22 @@ def test_i118_ac6_trailing_period_runs_stripped_on_24_word_cut(word24, expected_
     assert ".…" not in snippet, f"unexpected period before ellipsis: {snippet!r}"
 
 
+def test_i118_ac6_24th_word_of_only_dots_leaves_no_space_before_ellipsis():
+    """I118-AC6: when the 24th kept word is only dots, the snippet ends in the word before it and then `…`, with no space.
+
+    Planted fault: `cut_words` strips the dots after the join, so a space is left before `…`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#acceptance-criteria
+    """
+    words = [f"w{i}" for i in range(1, 24)] + ["...", "extra"]
+    plant(fixture_rows(body_text=" ".join(words)))
+    api_resp = request("GET", "/api/brands/")
+    assert api_resp.status == 200
+    snippet = api_resp.json()["results"][0]["top_review"]["snippet"]
+    assert snippet.endswith("w23…"), f"expected the snippet to end in 'w23…', got {snippet!r}"
+    assert " …" not in snippet, f"a space was left before the ellipsis: {snippet!r}"
+
+
 def test_i118_ac6_short_text_keeps_trailing_period_intact():
     """I118-AC6: text of 24 words or fewer keeps its trailing punctuation unchanged with no `…`.
 

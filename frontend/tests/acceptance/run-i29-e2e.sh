@@ -178,4 +178,22 @@ PY
 )
 plant "$G6"
 run_file test-i118-brand-list-feel.mjs
+
+# g7 (issue #139, city on brand card): two brands in one list—Brand 01 with headquarters "Hartford, CT" and Brand 02 with "".
+G7=$(python3 - <<'PY'
+import json
+STAMP = "2026-01-01T00:00:00Z"
+rows = [
+    {"model": "catalog.industry", "pk": 1, "fields": {"wp_term_id": 1001, "name": "Insurance", "slug": "insurance"}},
+    {"model": "catalog.reviewer", "pk": 1, "fields": {"wp_user_id": 2001, "display_name": "Jane Doe"}},
+    {"model": "catalog.brand", "pk": 1, "fields": {"wp_post_id": 3001, "name": "Brand 01", "slug": "brand-01", "industry": 1, "headquarters": "Hartford, CT", "body_html": "<p>Body 1</p>", "body_text": "Body 1", "short_description": "Summary 1", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}},
+    {"model": "catalog.brand", "pk": 2, "fields": {"wp_post_id": 3002, "name": "Brand 02", "slug": "brand-02", "industry": 1, "headquarters": "", "body_html": "<p>Body 2</p>", "body_text": "Body 2", "short_description": "Summary 2", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}},
+    {"model": "catalog.review", "pk": 1, "fields": {"wp_post_id": 4001, "brand": 1, "reviewer": 1, "title": "Review 01", "slug": "review-01", "body_html": "<p>Great</p>", "body_text": "Great", "rating": 5, "reviewer_name": "Jane Doe", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}},
+    {"model": "catalog.review", "pk": 2, "fields": {"wp_post_id": 4002, "brand": 2, "reviewer": 1, "title": "Review 02", "slug": "review-02", "body_html": "<p>Good</p>", "body_text": "Good", "rating": 4, "reviewer_name": "Jane Doe", "published_at": STAMP, "created_at": STAMP, "updated_at": STAMP}},
+]
+print(json.dumps(rows))
+PY
+)
+plant "$G7"
+run_file test-i139-city-on-card.mjs
 exit "$RC"
