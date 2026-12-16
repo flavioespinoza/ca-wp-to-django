@@ -1,0 +1,9 @@
+// The theme layer alone: the same class names and values as reference/theme.css.
+// The swap test serves the file this compiles to in place of the WordPress theme's own stylesheet.
+// The order is the cascade: base first, then layout, components, and pages.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#design
+
+@use "base";
+@use "layout";
+@use "components";
+@use "pages";

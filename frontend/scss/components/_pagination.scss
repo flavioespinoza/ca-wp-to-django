@@ -1,36 +1,25 @@
-// Pagination component block (.pagination, .pagination__item, .pagination__item--current).
-// Replaces WordPress .page-numbers and .current selectors from reference/theme.css lines 306-322.
+// The row of page numbers.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 
 @use "../abstracts" as *;
+
 
 .pagination {
   display: flex;
   gap: space(8);
   margin: space(24) 0 0;
-}
 
-.pagination__item {
-  padding: space(6) space(12);
-  border: border-width(thin) solid color(border);
-  border-radius: radius(sm);
-  background: color(surface);
-  color: color(text);
-}
+  .page-numbers {
+    padding: space(6) space(12);
+    border: border-width(thin) solid color(border);
+    border-radius: radius(sm);
+    background: color(surface);
+    color: color(text);
 
-.pagination__item--current {
-  background: color(primary);
-  color: color(on-primary);
-  border-color: color(primary);
-}
-
-.pagination__item--disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.pagination__status {
-  align-self: center;
-  color: color(muted);
-  font-size: font-size(3);
+    &.current {
+      background: color(primary);
+      color: color(on-primary);
+      border-color: color(primary);
+    }
+  }
 }

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v17 | Tue Dec 15 2026 - 11:21 AM (MST)
+v18 | Wed Dec 16 2026 - 09:15 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -27,6 +27,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Active |
 | `210` | [`SPEC__ca-wp-to-django--module--210-top-review-snippet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md) | Top Review Snippet | Active |
 | `220` | [`SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) | WordPress Content Import | Active |
+| `230` | [`SPEC__ca-wp-to-django--module--230-content-without-wordpress.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md) | Content Without WordPress | Draft |
 | `300` | [`SPEC__ca-wp-to-django--module--300-shared-auth-library.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md) | Shared Auth Library | Active |
 | `310` | [`SPEC__ca-wp-to-django--module--310-auth-service.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md) | Auth Service | Active |
 | `320` | [`SPEC__ca-wp-to-django--module--320-account-import.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md) | Account Import | Active |
@@ -58,4 +59,5 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v14 | Added module spec `330`, Protected Write Endpoint, Active. |
 | Dec 13 2026 | v15 | Added module spec `420`, BrandList Component, Active. |
 | Dec 13 2026 | v16 | Added module spec `500`, README And Run Book, Active. Every module spec of the set is now listed. |
-| Dec 15 2026 | v17 | Added architecture spec `010`, Deploy Security Headers, Draft. |
+| Dec 15 2026 | v17 | Added module spec `230`, Content Without WordPress, Draft. |
+| Dec 15 2026 | v18 | Added architecture spec `010`, Deploy Security Headers, Draft. |

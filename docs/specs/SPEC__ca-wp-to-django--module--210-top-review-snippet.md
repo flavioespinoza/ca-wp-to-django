@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Wed Dec 16 2026 - 08:46 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -37,7 +37,7 @@ Each row of `GET /api/brands/` gains `top_review`: the one review that stands fo
 | `210.2` Detailed | A review is detailed when its `body_text`, with spaces trimmed from both ends, is at least 200 characters long. Exactly 200 counts. The length is counted on the plain text, never on the HTML. Reason: [the definition, step one][top-d1]. |
 | `210.3` The order | Publish date, newest first; then length of the trimmed plain text, longest first; then rating, highest first; then title, A to Z; then reviewer name, A to Z; then record id, lowest first. Reason: [the definition, step two][top-d2], [finding `W`][f-w]. |
 | `210.4` The field | Each row gains `top_review`: null, or an object with exactly `title`, `snippet`, `rating`, `reviewer_name`, `published_at`, and `slug`. `rating` is a JSON whole number. `published_at` is an ISO 8601 time in UTC. Reason: [spec 000, row `4.5`][s000-4], [finding `AC`][f-ac]. |
-| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces. When the text has more than 24 words, the snippet ends with the one character `…` straight after the last word; otherwise it is the whole text. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac], [D27][d27]. |
+| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces. When the text has more than 24 words, any run of trailing ASCII periods (`.`, `...`, or an abbreviation such as `e.g.`) on the 24th word is stripped (`rstrip(".")`) before appending the single `…` character so a truncated snippet always ends with three dots and never four or more; otherwise it is the whole text with its punctuation intact. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac], [D27][d27]. |
 | `210.6` Computed with the page | The pick is made in the database, in the query that fetches the page or in one more query, never one query per brand. It is made without joining the reviews a second time, so the average and the count are untouched. Reason: [finding `Y`][f-y], [finding `Z`][f-z]. |
 | `210.7` A to Z | Titles and names are ordered by the database's own collation. The order matters only when date, length, and rating are all equal, and the record id still settles what is left. Reason: [finding `W`][f-w]. |
 | `210.8` Module spec 200 is amended | Its row rule now reads "these six keys, plus `top_review`, and no other", so its sealed test for the row's keys still passes when this module is built. Reason: [module spec 200, decisions][s200-decisions]. |
@@ -52,7 +52,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`B`**: `Its Own Brand` -- a row's top review MUST be a review of that row's brand.
 - **`C`**: `The Six Keys` -- a top review MUST hold exactly the keys of decision `210.4`. It MUST NOT hold the body, a WordPress id, or the location.
 - **`D`**: `The Snippet` -- MUST hold no HTML tag, MUST be cut from `body_text`, and MUST follow decision `210.5`.
-- **`E`**: `Nothing Else Moves` -- the envelope, the other six keys of a row, the sorts, the filter, and the paging of module 200 MUST answer as before.
+- **`E`**: `Nothing Else Moves` -- the envelope, the other seven keys of a row, the sorts, the filter, and the paging of module 200 MUST answer as before.
 
 ### One Row, With Its Top Review
 
@@ -112,7 +112,7 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 
 - **`I37-AC1`**: Given a brand with no reviews, When the list is read, Then its row has the key `top_review` and the value is null. Planted fault: the key is left out when there is no review. Prior proof: finding `Y` (run 4 F56; run 5 F43; run 6 F14; run 9 B15, B17 in part).
 - **`I37-AC2`**: Given a brand with one review, When the list is read, Then `top_review` has exactly the keys `title`, `snippet`, `rating`, `reviewer_name`, `published_at`, and `slug`; `rating` is a JSON whole number; and `published_at` ends in `Z`. Planted fault: the whole review is serialized, body and all. Prior proof: finding `AC` (run 4 F57; run 5 F08; run 6 F30 in part; run 7 S28).
-- **`I37-AC3`**: Given a brand with one review, When the list is read, Then its row has exactly seven keys: the six of module 200 and `top_review`. Planted fault: the row also carries the review's id. Prior proof: finding `AB` (run 4 F52; run 9 B11).
+- **`I37-AC3`**: Given a brand with one review, When the list is read, Then its row has exactly eight keys: the seven of module 200 and `top_review`. Planted fault: the row also carries the review's id. Prior proof: finding `AB` (run 4 F52; run 9 B11).
 - **`I37-AC4`**: Given two long reviews, the older rated 5 and the newer rated 2, When the list is read, Then the top review is the newer one. Planted fault: the highest rating is picked first. Prior proof: finding `Y` (run 4 F56; run 5 F43; run 6 F14; run 9 B15, B17 in part).
 - **`I37-AC5`**: Given an older long review and a newer short review, When the list is read, Then the top review is the older, long one. Planted fault: the 200-character filter is left out. Prior proof: none.
 - **`I37-AC6`**: Given an older review of exactly 200 characters and a newer review of 199, When the list is read, Then the top review is the older one. Planted fault: the filter asks for more than 200 characters. Prior proof: none.
@@ -162,6 +162,7 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 | Dec 13 2026 | v1 | Initial draft: the rule restated as eight decisions, nineteen criteria with planted faults and prior proofs; module spec 200 amended so a row may carry `top_review`. |
 | Dec 13 2026 | v2 | The one unresolved question is closed: the lead approved one snippet function for the API and the pages (D27, decision `210.5`). An Option B section names three fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 150 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 16 2026 | v4 | A row now holds eight keys, not seven: the seven of module 200, which includes `headquarters` since issue #139, and `top_review` (`I37-AC3`). No other criterion and no budget number changed. |
 
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s200-nongoals]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#non-goals

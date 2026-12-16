@@ -9,6 +9,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 
 import os
 import re
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -21,6 +22,21 @@ def _required(name):
     value = os.environ.get(name, "")
     if not value:
         raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+ALLOWED_ENVIRONMENTS = ("development", "preview", "production")
+
+
+def _environment():
+    """Return ENVIRONMENT, refusing to start unless it is development, preview, or production.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+    """
+    value = os.environ.get("ENVIRONMENT", "")
+    if value not in ALLOWED_ENVIRONMENTS:
+        allowed = ", ".join(ALLOWED_ENVIRONMENTS)
+        raise ImproperlyConfigured(f"ENVIRONMENT must be one of: {allowed}")
     return value
 
 
@@ -80,7 +96,15 @@ def _env_proxy_ssl_header(name):
     return (parts[0], parts[1])
 
 
+# The app's own folder, and the front end's beside it: backend/ and frontend/ in the repository,
+# /app and /frontend in the image's build (decision 400.2).
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
+
+# ENVIRONMENT is strictly a deployment label and turns no behavior on or off (D44, issue #116).
+ENVIRONMENT = _environment()
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
 
@@ -116,6 +140,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "catalog.context_processors.environment",
             ],
         },
     }

@@ -1,0 +1,17 @@
+// The card grid as a real list: no bullets (issue #106), and each card as tall as its row.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.grid--list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+// One column that cannot grow, so a card is never wider than its place in the grid.
+.grid__item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}

@@ -1,0 +1,42 @@
+// Non-production environment watermark overlaid in the top band without shifting page headings (issue #116).
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+@use "../abstracts" as *;
+
+.env-watermark {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.env-watermark__label {
+  position: relative;
+  top: space(48);
+  display: block;
+  width: fit-content;
+  margin-left: auto;
+  font-size: font-size(13);
+  font-weight: 800;
+  letter-spacing: tracking(wider);
+  line-height: 1;
+  color: color(text);
+  opacity: 0.5;
+  pointer-events: none;
+  user-select: none;
+  max-width: 100%;
+  overflow: hidden;
+
+  @include respond-below(watermark-narrow) {
+    top: space(10);
+    margin-left: 0;
+    font-size: font-size(2);
+  }
+}
+
+.env-watermark__label--on-hero {
+  color: color(on-primary);
+
+  @include respond-below(watermark-narrow) {
+    opacity: 0.7;
+  }
+}

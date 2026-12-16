@@ -1,7 +1,25 @@
-// Minimal box-sizing reset matching reference/theme.css line 33.
-// Keeps border-box sizing uniform across all blocks and elements.
-// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
+// Box sizing, the page's own background and type, and images that fit their column.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
 
 * {
   box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: color(bg);
+  color: color(text);
+  font-family: font-family(sans);
+  font-size: size(root-font);
+  line-height: 1.55;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
 }

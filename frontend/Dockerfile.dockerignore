@@ -1,9 +1,0 @@
-# Build context filter for frontend/Dockerfile. Context is the repository root;
-# only front-end build/test inputs and the CSS reference are included.
-# See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
-*
-!frontend/package.json
-!frontend/package-lock.json
-!frontend/scss/
-!frontend/tests/
-!reference/theme.css

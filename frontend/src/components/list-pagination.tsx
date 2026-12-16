@@ -12,6 +12,10 @@ export interface ListPaginationProps {
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
 export function ListPagination({ page, totalPages, onPageChange }: ListPaginationProps) {
+  if (totalPages <= 1) {
+    return null;
+  }
+
   const prevDisabled = page <= 1;
   const nextDisabled = page >= totalPages;
 
@@ -19,7 +23,7 @@ export function ListPagination({ page, totalPages, onPageChange }: ListPaginatio
     <nav className="pagination" aria-label="Pagination">
       <button
         type="button"
-        className={prevDisabled ? "pagination__item pagination__item--disabled" : "pagination__item"}
+        className="page-numbers pagination__button"
         disabled={prevDisabled}
         onClick={() => onPageChange(page - 1)}
       >
@@ -30,7 +34,7 @@ export function ListPagination({ page, totalPages, onPageChange }: ListPaginatio
       </span>
       <button
         type="button"
-        className={nextDisabled ? "pagination__item pagination__item--disabled" : "pagination__item"}
+        className="page-numbers pagination__button"
         disabled={nextDisabled}
         onClick={() => onPageChange(page + 1)}
       >

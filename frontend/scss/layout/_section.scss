@@ -1,30 +1,31 @@
-// Section layout block (.section, .section__title, .section__title--flush, .section__header, .section__more).
-// Replaces .section, .section h2, .section-header, .section-header h2, and .section-header a.
+// A band of a page, and the row that holds its heading and its link.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 
 @use "../abstracts" as *;
 
+
 .section {
   padding: space(48) 0;
+
+  h2 {
+    font-size: font-size(11);
+    margin: 0 0 space(24);
+    letter-spacing: tracking(tight);
+  }
 }
 
-.section__title {
-  font-size: font-size(11);
-  margin: 0 0 space(24);
-  letter-spacing: tracking(tight);
-}
-
-.section__title--flush {
-  margin: 0;
-}
-
-.section__header {
+// After .section, because both rules below reach the same h2 with the same strength.
+.section-header {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   margin-bottom: space(24);
-}
 
-.section__more {
-  font-size: font-size(3);
+  h2 {
+    margin: 0;
+  }
+
+  a {
+    font-size: font-size(3);
+  }
 }

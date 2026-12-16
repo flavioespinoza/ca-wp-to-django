@@ -1,0 +1,43 @@
+// What stands where the cards would be while the list loads, when it is empty, and when it fails.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.status-message {
+  padding: space(32) space(24);
+  background: color(card);
+  border: border-width(thin) dashed color(border);
+  border-radius: radius(card);
+  text-align: center;
+}
+
+.status-message--loading {
+  color: color(muted);
+}
+
+.status-message--empty {
+  color: color(text);
+}
+
+.status-message--error {
+  background: color(danger-bg);
+  border: border-width(thin) solid color(danger-border);
+  color: color(danger);
+}
+
+.status-message__action {
+  padding: space(8) space(16);
+  background: color(primary);
+  border: border-width(thin) solid color(primary);
+  border-radius: radius(sm);
+  color: color(on-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.status-message__action:hover {
+  background: color(primary-dark);
+  border-color: color(primary-dark);
+}
