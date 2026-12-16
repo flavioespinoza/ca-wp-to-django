@@ -1,4 +1,4 @@
-"""The row of the brand list: six keys and `top_review`, numbers as JSON numbers (decisions 200.11 and 210.4).
+"""The row of the brand list: seven keys and `top_review`, numbers as JSON numbers (decisions 200.11 and 210.4).
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#contract
 """
@@ -70,10 +70,19 @@ class BrandRowSerializer(serializers.ModelSerializer):
     top_review = TopReviewField(read_only=True)
 
     class Meta:
-        """The six keys of decision 200.11, in order, and `top_review` of decision 210.4.
+        """The seven keys of decision 200.11, in order, and `top_review` of decision 210.4.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
 
         model = Brand
-        fields = ["name", "slug", "industry", "average_rating", "review_count", "short_description", "top_review"]
+        fields = [
+            "name",
+            "slug",
+            "industry",
+            "average_rating",
+            "review_count",
+            "headquarters",
+            "short_description",
+            "top_review",
+        ]

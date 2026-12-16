@@ -15,6 +15,8 @@ const PAGES = {
 };
 const EVERY_PAGE = Object.keys(PAGES);
 const WIDTHS = [1280, 390];
+// The list item around each card of the brand list: ours only.
+const ITEM = ".grid__item";
 
 // The classes the old templates print with no rule of their own, or with an inline style.
 const EXTRA_SELECTORS = [".meta", ".review-byline", "main > *"];
@@ -43,12 +45,13 @@ const ONLY_ON_ONE_SITE = [
     reason: "The Reviews page is not part of this work, so the All reviews link is left out.",
   },
   {
-    site: WORDPRESS, pages: ["brands"], selector: ".card p.meta",
-    reason: "The brand list's API does not return the headquarters, and the API does not change here.",
-  },
-  {
     site: WORDPRESS, pages: ["review"], selector: ".review-byline", text: "\\s*\u00b7 Posted by .*$",
     reason: "The words Posted by repeated the reviewer's name and are dropped (decision 410.7).",
+  },
+  {
+    site: WORDPRESS, pages: ["brands"], selector: ".pagination", holdsNoLink: true,
+    reason: "With one page of brands WordPress prints an empty .pagination box (24 pixels of margin, no link) "
+      + "and ours prints none (criterion I118-AC5). If the box holds a link, the pages differ in earnest and the test fails.",
   },
   {
     site: DJANGO, pages: ["brands"], selector: ".brand-list__controls, .section-header",
@@ -57,10 +60,6 @@ const ONLY_ON_ONE_SITE = [
   {
     site: DJANGO, pages: ["brands"], selector: ".card__snippet",
     reason: "The card shows the brand's top review, which the old card did not (decision 420.11).",
-  },
-  {
-    site: DJANGO, pages: ["brands"], selector: ".pagination > *",
-    reason: "The brand list always shows its paging buttons; WordPress prints none for a single page (decision 420.12).",
   },
   {
     site: DJANGO, pages: ["brands"], selector: ".visually-hidden", takesNoRoom: true,
@@ -89,10 +88,6 @@ const EXPECTED = [
   {
     pages: /^brands$/, selectors: /^\.grid$/, kinds: /^tag$/,
     reason: "The cards are a list, so a screen reader says how many there are (criterion I29-AC2).",
-  },
-  {
-    pages: /^brands$/, selectors: /^\.pagination$/, kinds: /^tag$/,
-    reason: "The paging buttons sit in a nav landmark.",
   },
   {
     pages: /^(home|brands|brand|review)$/, selectors: /./, kinds: /^style:overflow-wrap$/,
@@ -128,13 +123,14 @@ async function open(site, name, width) {
   if (site === DJANGO && name === "brands") await page.locator("article.card").first().waitFor();
 
   for (const step of ONLY_ON_ONE_SITE.filter((one) => one.site === site && one.pages.includes(name))) {
-    const { taken, moved } = await page.evaluate(({ selector, text }) => {
+    const { taken, moved, links } = await page.evaluate(({ selector, text }) => {
       const boxes = () =>
         [...document.querySelectorAll("body *")]
           .filter((element) => !element.closest(selector))
           .map((element) => [element, JSON.stringify(element.getBoundingClientRect())]);
       const before = new Map(boxes());
       let taken = 0;
+      const links = [...document.querySelectorAll(selector)].reduce((sum, element) => sum + element.querySelectorAll("a[href]").length, 0);
       for (const element of document.querySelectorAll(selector)) {
         const was = element.textContent;
         if (text) element.textContent = was.replace(new RegExp(text, "s"), "");
@@ -142,9 +138,10 @@ async function open(site, name, width) {
         if (!text || element.textContent !== was) taken += 1;
       }
       const moved = boxes().filter(([element, box]) => before.get(element) !== box);
-      return { taken, moved: moved.map(([element]) => `${element.tagName}.${element.className}`) };
+      return { taken, links, moved: moved.map(([element]) => `${element.tagName}.${element.className}`) };
     }, { selector: step.selector, text: step.text });
     assert.ok(taken > 0, `${site}${address} no longer has ${step.selector}`);
+    if (step.holdsNoLink) assert.equal(links, 0, `${step.selector} on ${site}${address} holds ${links} link(s); only an empty box is a known difference`);
     if (step.takesNoRoom) assert.deepEqual(moved, [], `${step.selector} takes room on ${address} at ${width}`);
   }
   if (CARDS_IN_OWN_ORDER.includes(name)) {
@@ -196,6 +193,10 @@ async function read(site, name, width, selectors) {
               place: element.closest(".stars") && ratedBrand(element) ? "brand rating" : "",
               wraps: element.closest(".card, .review-item, .brand-hero, .brand-body, .review-hero") !== null,
               tag: element.tagName,
+              // Where a link goes, on either site: its path and query, and not the address of the site (issue #129).
+              href: element.hasAttribute("href")
+                ? new URL(element.href).pathname + new URL(element.href).search + new URL(element.href).hash
+                : "",
               text: ownText(element),
               width: Math.round(box.width * 100) / 100,
               height: Math.round(box.height * 100) / 100,
@@ -269,7 +270,13 @@ test("I111-AC3: our pages match WordPress, and every remaining difference is lis
   for (const name of EVERY_PAGE) {
     for (const width of WIDTHS) {
       const theirs = await read(WORDPRESS, name, width, selectors);
-      const ours = await read(DJANGO, name, width, selectors);
+      // WordPress has no list item around a card, so the one of ours is read apart, for what is left of it (issue #129).
+      const ours = await read(DJANGO, name, width, [...selectors, ITEM]);
+      const items = ours.found[ITEM];
+      if (name === "brands") assert.ok(items.length > 0, `brands at ${width}: no ${ITEM} to read`);
+      for (const item of items) {
+        assert.equal(item["style:opacity"], "1", `${name} at ${width}: a card's ${ITEM} has opacity ${item["style:opacity"]}`);
+      }
       for (const selector of selectors) {
         elements += theirs.found[selector].length;
         for (const one of differences(theirs.found[selector], ours.found[selector])) {

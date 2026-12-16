@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md`
 
-v2 | Tue Dec 15 2026 - 09:41 AM (MST)
+v3 | Tue Dec 15 2026 - 11:24 AM (MST)
 
 Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Decision [D41](../logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it). Specs: [400](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md) v7, [410](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) v4, and [420](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) v4. Red commit `af91221`. Code commits `5030c92` (theme layer), `d5ff84c` (Django compile), `90fce1e` (app layer), `c7efe46` (HTML), and `87837f7` (a card cannot outgrow its column). After the first review: red commit `0b62813`, code commit `40c8053`. After the visual check: red commit `72c302a`, code commit `23fe798`. For the number beside the stars: red commit `05ac684`, code commit `1c0db81`.
 
@@ -16,7 +16,7 @@ Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Dec
 - **`F`**: `The Compile` -- `node --test frontend/tests/acceptance/test-i111-compile.test.mjs`: `5 passed`.
 - **`G`**: `The Controls` -- the same script as `C`: `2 passed`, `33 pages looked at`. The sort box is `40.3` pixels tall in Chromium, Firefox, and WebKit.
 - **`H`**: `The Stars` -- the same script: `1 passed`, `90 rows of stars read, 36 with a number beside them`, in the same three engines.
-- **`I`**: `Everything Else` -- all on commit `1c0db81`. Module 400: host `2 passed`, container `12 passed`. Backend, modules 100 to 410: `116 passed, 1 failed`. The one is `I19-AC8`: that run had ports of its own, and WordPress answers only at `localhost:8080`. Run again with the README's ports, module 100 gives `8 passed`. Module 500, with its fresh clone: first `14 passed, 2 failed`. Both failures were the evidence gate, which did not find `I31-AC14`: the clone was made before the evidence files were committed. It is run again on the commit that completes them. Auth: `33 passed`. Shared library: `18 passed, 1 deselected`, `6 passed`, and `1 passed`. Module 420: `26 passed` in the browser and `3 passed` unit tests. Ruff, the docstring gate, the spec gate, the evidence gate, the proof links, and the gates' own tests pass.
+- **`I`**: `Everything Else` -- all on commit `1c0db81`. Module 400: host `2 passed`, container `12 passed`. Backend, modules 100 to 410: `116 passed, 1 failed`. The one is `I19-AC8`: that run had ports of its own, and WordPress answers only at `localhost:8080`. Run again with the README's ports, module 100 gives `8 passed`. Module 500, with its fresh clone: first `14 passed, 2 failed`. Both failures were the evidence gate, which did not find `I31-AC14`: the clone was made before the evidence files were committed. Run again from a fresh clone of `5425f32`: `14 passed, 2 failed`, and the evidence gate passes. Both failures were the first request to `/healthz/` right after the start, which was cut off on that machine and answered `200` within a second when sent again. That wait is [issue #110](https://github.com/flavioespinoza/ca-wp-to-django/issues/110). Auth: `33 passed`. Shared library: `18 passed, 1 deselected`, `6 passed`, and `1 passed`. Module 420: `26 passed` in the browser and `3 passed` unit tests. Ruff, the docstring gate, the spec gate, the evidence gate, the proof links, and the gates' own tests pass.
 
 ## Table
 
@@ -24,13 +24,13 @@ Issue `#111`, branch `issue-111-scss-theme-names`, from `main` at `6b19ecf`. Dec
 |-----------|---------------|------------|------------------|------|---------------------------|-----------------------------|
 | [`I111-AC1`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-swap.mjs`](../../frontend/tests/acceptance/test-i111-swap.mjs#L85) | `.card` padding changed from `22px` to `24px` in the compiled file | `I111-AC2` plants it on every run: `1135120 pixels differ with the fault planted` |
 | [`I111-AC2`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-swap.mjs`](../../frontend/tests/acceptance/test-i111-swap.mjs#L101) | none to plant: this test is the fault for `I111-AC1` | red before the code: `The theme layer is not compiled` |
-| [`I111-AC3`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L261) | the badge's wrapper removed from `home.html` | `home at 1280, .badge, width: 82.03 -> 291.33` |
+| [`I111-AC3`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L267) | the badge's wrapper removed from `home.html` | `home at 1280, .badge, width: 82.03 -> 291.33` |
 | [`I111-AC4`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L40) | `theme.scss` made to load the app layer | `The theme layer holds a rule of the app layer` |
-| [`I111-AC5`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L55) | the command made to ignore a failed compile | `The command exited 0 on an undefined variable` |
-| [`I111-AC6`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L71) | the same | `The image was built with an undefined variable in the SCSS` |
-| [`I111-AC7`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L89) | the final image built from the compile stage | `The input did not match the regular expression /^None None$/m` |
-| [`I111-AC8`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | yes | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L310) | `.card:hover` with no transform and no shadow, in `app/_card.scss` | `home, .card:hover, box-shadow: rgba(0, 0, 0, 0.06) 0px 2px 8px 0px -> none` |
-| [`I111-AC9`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L101) | the warning print removed from `compile_scss` | `The input did not match the regular expression /planted warning/` |
+| [`I111-AC5`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L67) | the command made to ignore a failed compile | `The command exited 0 on an undefined variable` |
+| [`I111-AC6`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L97) | the same | `The image was built with an undefined variable in the SCSS` |
+| [`I111-AC7`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L115) | the final image built from the compile stage | `The input did not match the regular expression /^None None$/m` |
+| [`I111-AC8`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#how-equivalence-is-checked) | no, green from the start; its planted fault is the proof | yes | yes | [`test-i111-pages-match.mjs`](../../frontend/tests/acceptance/test-i111-pages-match.mjs#L322) | `.card:hover` with no transform and no shadow, in `app/_card.scss` | `home, .card:hover, box-shadow: rgba(0, 0, 0, 0.06) 0px 2px 8px 0px -> none` |
+| [`I111-AC9`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-compile-command) | yes | yes | yes | [`test-i111-compile.test.mjs`](../../frontend/tests/acceptance/test-i111-compile.test.mjs#L127) | the warning print removed from `compile_scss` | `The input did not match the regular expression /planted warning/` |
 | [`I111-AC10`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer) | yes | yes | yes | [`test-i111-controls.mjs`](../../frontend/tests/acceptance/test-i111-controls.mjs#L36) | the sort box drawn by the browser again; then with no arrow | `webkit: 44 pixels tall, Chromium 36`; `chromium: nothing shows that the sort box opens` |
 | [`I111-AC11`](../specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer) | yes | yes | yes | [`test-i111-controls.mjs`](../../frontend/tests/acceptance/test-i111-controls.mjs#L58) | the sort box keeps its own width when it wraps; then the industries in rows on a narrow screen | `chromium at 320: the sort box is under the filter and leaves 72 pixels empty`; `chromium at 320: options in rows of 2, 2, 1` |
 | [`I111-AC12`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions) | yes | yes | yes | [`test-i111-stars.mjs`](../../frontend/tests/acceptance/test-i111-stars.mjs#L18) | `aria-hidden` removed from the number in `_stars.html`; then in `brand-card.tsx` | `chromium, /: - img "Rating: 3.9 out of 5": "3.9"`; `chromium, /brand/: - img "Rating: 3.9 out of 5": "3.9"` |
@@ -92,6 +92,25 @@ Each fault was planted on the finished code, the images were rebuilt, the named 
 | the sort box keeps its own width when it wraps | `I111-AC11` | `chromium at 320: the sort box is under the filter and leaves 72 pixels empty` |
 | the industries in rows on a narrow screen | `I111-AC11` | `chromium at 320: options in rows of 2, 2, 1` |
 
+### Ten Faults The Tests Missed, Planted And Caught (issue #129)
+
+The second review of #113 planted 13 faults and the tests caught 3. For the other ten, each was planted on the finished code, the images were rebuilt, and the tests that should care ran: all of them passed. One assertion was then added to the test that already covers the page, and the same fault failed it. The code is right today and no app file changed. With no fault planted, the same tests pass: module 400 container `12 passed`, the module 420 runner `34 passed`, the issue 111 runner `10 passed`, and `node --test` of the compile file `5 passed`.
+
+| Planted fault | Passed before | Caught now by | What the test said |
+|---------------|---------------|---------------|--------------------|
+| All brands on the home page points at `/` | `I111-AC3`, `I111-AC8`, module 410 `26 passed` | `I111-AC3` | `home at 1280, .section-header a, href: /brand/ -> /` |
+| Back to home on the not-found page points at `/brand/` | the same | `I111-AC3` | `not found at 1280, a, href: / -> /brand/` |
+| `compile_scss` copies each file as soon as it compiles | `I111-AC4` to `I111-AC9` `5 passed`, module 400 `12 passed` | `I111-AC5`, with the error in `app/_card.scss` | `A failed compile wrote theme.css before main.css failed` |
+| `@forward "focus"` taken out of the app layer | module 420 `34 passed`, module 400 `12 passed` | `I29-AC17` | `'3px auto rgb(0, 0, 0)' !== '2px solid rgb(15, 118, 110)'`, `The focus outline is not the one of the app layer` |
+| `.grid__item { opacity: 0 }` | the same | `I111-AC3` | `brands at 1280: a card's .grid__item has opacity 0` |
+| `page-numbers` taken out of `list-pagination.tsx` | the same | `I29-AC19` | `Previous and Next have lost the class page-numbers`, `0 !== 2` |
+| `page-numbers` taken out of a brand page's links | module 410 `26 passed` | `I30-AC11`, with 25 reviews | `a page link has lost the class page-numbers` |
+| `aria-current` taken out of the same links | module 410 `26 passed` | `I30-AC11` | `page 1 is not the one page marked aria-current` |
+| a brand with no rating labelled `Rating: 0.0 out of 5` in `brand-card.tsx` | module 420 `34 passed` | `I29-AC3` | `'Rating: 0.0 out of 5' !== 'Not yet rated'` |
+| the hidden word after the count always `review` | the same | `I29-AC9` | `'(5 review)' !== '(5 reviews)'` |
+
+The messages of the fourth and sixth faults were added to the assertions after their first run, and both were planted again and read. `I111-AC3` now compares where every link goes, and found no other difference, so no listed difference was added. The unrated brand page of `I30-AC10` does not read its label: it is outside these ten and is left for another issue.
+
 ## What The Visual Check Found
 
 A separate check compared the pages by eye. Two of its findings are in the app layer's own styles and are fixed here, test first. A third was already fixed.
@@ -102,7 +121,7 @@ A separate check compared the pages by eye. Two of its findings are in the app l
 
 ## Every Difference That Remains
 
-Our home, brands, brand, review, and not-found pages against WordPress, at 1280 and 390 pixels wide. The test holds this list, apart from its last three rows, and fails on a difference that is not in it and on an entry that no longer applies.
+Our home, brands, brand, review, and not-found pages against WordPress, at 1280 and 390 pixels wide. The test holds this list, apart from its last four rows, and fails on a difference that is not in it and on an entry that no longer applies.
 
 | Page | Difference | Reason |
 |------|------------|--------|
@@ -112,16 +131,17 @@ Our home, brands, brand, review, and not-found pages against WordPress, at 1280 
 | home, brands, brand | The rating, its stars, and the order of the brand cards | Ours is computed from the reviews; WordPress shows a stored number ([D16](../logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off)). |
 | brand, review | Straight quotes in the body | WordPress turns them into curly ones when it prints. We print the stored text. |
 | review | No "Posted by" | It repeated the reviewer's name (decision `410.7`). |
-| brands | No headquarters on a card | The API does not return it, and the API does not change here. |
 | brands | The filter, the sort, the Results heading, the count, the top review, and the paging buttons | What the brand list adds (module 420). |
+| brands | Empty pagination box when there is only one page | WordPress prints an empty box where the page links would be when there is only one page. Ours prints none (I118-AC5). |
 | brands | The cards are a list, and the paging is a `nav` | For a screen reader. It looks the same. |
 | home, brands, brand, review | A long word wraps inside its card, its review, or the page's own name, title, and text | Issue `#106`. |
 | brands | The words "reviews" after the count, for a screen reader | They take no room, and the test holds them to it. |
 | all | No `id="main"` on `main`, and no classes on `body` | WordPress writes the classes, and they are not carried ([spec 000, row `6.5`](../specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture)). No rule of the theme and no link uses either one. |
 | brand | Page buttons under the reviews when a brand has more than 20 | Ours shows 20 to a page (decision `410.6`). WordPress prints up to 100 on one page. |
 | brand | The month in a review's date is written in full | Ours writes every date one way (decision `410.15`). WordPress shortens it on this page only. |
+| home, brands, review, not-found | The page title | WordPress adds the site's name, `Brand Reviews Challenge`, after each one, and calls the first two `Home` and `Brands Archive`. Ours are the site's name on the home page, `Brands`, the review's title, and `Page not found`. A brand page has the same title on both. |
 
-The test cannot see the last three rows. It does not read ids or the classes of `body`, no brand in the sample data has more than 12 reviews, and every review is from May, which is the same short and long. They were found by reading the two templates.
+The test cannot see the last four rows. It does not read ids, page titles, or the classes of `body`, no brand in the sample data has more than 12 reviews, and every review is from May, which is the same short and long. The first three were found by reading the two templates, and the titles by the second review.
 
 Once those are set aside, every other element the theme styles has the same text, width, height, and computed style on both sites, for the styles the test reads.
 
@@ -142,10 +162,12 @@ Three sealed files changed, only where they required the replaced class names, t
 | Module 410, `I30-AC25` | The allowed classes are the theme's, and three of the app layer's | class names |
 | Module 420, `I29-AC2`, `I29-AC9` | `.rating-value`, `.excerpt`, and the card's `h3` | class names |
 | Module 420, `I29-AC21` | The allowed classes are the theme's and the app layer's | class names |
+| Module 410, `I30-AC11` | It also reads the class `page-numbers` on the page links and `aria-current` on the current page (issue #129) | a fault the tests missed |
+| Module 420, `I29-AC3`, `I29-AC9`, `I29-AC17`, `I29-AC19` | Each gains one assertion: the unrated card's label, the hidden word after the count, the focus outline, and `page-numbers` on Previous and Next (issue #129) | a fault the tests missed |
 
 `I31-AC5`, `I31-AC6`, the two host tests of module 400, and every other test of modules 410 and 420 are as they were sealed.
 
-The new tests changed after their red commit too. `I111-AC3` was made to compare each element with its own counterpart; run against the old code in that form it still fails: `http://localhost:8000/ has no .grid`. `I106-AC1` gained a check, because a planted fault showed it could miss a card that grew with its text. `I111-AC5` and `I111-AC6` now build from the files as they stand. After the first review `I111-AC3` became stricter and began to read the not-found page, and `I31-AC14`, `I106-AC3`, `I111-AC8`, and `I111-AC9` are new. `I111-AC10`, `I111-AC11`, and `I111-AC12` came later, and are as they were in their red commits.
+The new tests changed after their red commit too. `I111-AC3` was made to compare each element with its own counterpart; run against the old code in that form it still fails: `http://localhost:8000/ has no .grid`. `I106-AC1` gained a check, because a planted fault showed it could miss a card that grew with its text. `I111-AC5` and `I111-AC6` now build from the files as they stand. After the first review `I111-AC3` became stricter and began to read the not-found page, and `I31-AC14`, `I106-AC3`, `I111-AC8`, and `I111-AC9` are new. `I111-AC10`, `I111-AC11`, and `I111-AC12` came later, and are as they were in their red commits. For issue #129, `I111-AC3` also reads each link's path and the opacity of each `.grid__item`, and `I111-AC5` also plants its error in the app layer.
 
 ## Not Proven
 

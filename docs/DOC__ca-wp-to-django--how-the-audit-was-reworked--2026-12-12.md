@@ -2,13 +2,20 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-audit-was-reworked--2026-12-12.md`
 
-v1.1.1 | Sat Dec 12 2026 - 04:32 PM (MST)
+v1.2.0 | Tue Dec 15 2026 - 12:54 PM (MST)
 
 This page summarizes work done offline between two points of the recorded session: the record jumps from 12:58 PM to 1:49 PM on Sat Dec 12 2026, and this page explains what happened in between and after to rework the "Delta Live-Fire Audit" document.
 
-## Step 1: Rewrite for Human Reviewers
+## Step 1: Report Written for Reviewers
 
-Delta, a team of AI agents that ran the original WordPress site in Docker and proved or disproved every claim with a command and its raw output, first wrote its findings as a briefing for the orchestrating agent. The team rewrote that document for human reviewers.
+Delta, a team of AI agents that ran the original WordPress site in Docker and proved or disproved every claim with a command and its raw output, wrote the first draft as a briefing for the orchestrating agent. The draft was not technically wrong. It was written for an agent to work from, not for a person to read.
+
+Flavio Espinoza, the lead, and the orchestrating agent went back and forth on it and looked up how people read long reports. The lead then worked with Neon, a Gemini model, online, to redesign the layout. Two of the methods behind the new design:
+
+- **Answer first.** The [inverted pyramid](https://www.nngroup.com/articles/inverted-pyramid/) puts the conclusion at the top and the detail below it. The two decisions that matter most now come before the counts and the tables.
+- **Two levels.** [Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/) shows what a reader needs first and folds the rest away. The findings that force a decision stay open. The 20 that need no work and the 17 that were disproven are folded, each with its count in the title.
+
+Both are now part of how the team writes every report, as Step 2 explains.
 
 ## Step 2: Set a Standing Readability Spec
 
@@ -16,7 +23,7 @@ Research on how people read complex findings from the Nielsen Norman Group, W3C 
 
 ## Step 3: Review in Three Passes
 
-Flavio Espinoza, the lead, reviewed the report in three passes. The Wispr Flow Notetaker recorded the first pass from 12:18:58 PM to 12:34:46 PM. His rule, in his own words: "The issue is not that the doc is too long. It's that it's not human consumable, so let's get it that way."
+The lead reviewed the report in three passes. The Wispr Flow Notetaker recorded the first pass from 12:18:58 PM to 12:34:46 PM. His rule, in his own words: "The issue is not that the doc is too long. It's that it's not human consumable, so let's get it that way."
 
 ## Step 4: Replace Mermaid Diagrams with Site-Styled Images
 

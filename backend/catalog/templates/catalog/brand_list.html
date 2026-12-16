@@ -1,7 +1,9 @@
 {% extends "catalog/base.html" %}
 {% load static %}
 
-{% block title %}Brands{% endblock %}
+{% block title %}Brands - {{ site_name }}{% endblock %}
+
+{% block watermark_class %} env-watermark__label--on-hero{% endblock %}
 
 {% block content %}
 <section class="hero hero--compact">

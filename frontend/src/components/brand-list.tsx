@@ -2,7 +2,7 @@
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#design
  */
 
-import { useCallback, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useBrandList } from "../hooks/use-brand-list.ts";
 import { useListParams } from "../hooks/use-list-params.ts";
 import type { IndustryOption, OrderingValue } from "../types/brand-types.ts";
@@ -12,6 +12,8 @@ import { IndustryFilter } from "./industry-filter.tsx";
 import { ListPagination } from "./list-pagination.tsx";
 import { SortControl } from "./sort-control.tsx";
 import { StatusMessage } from "./status-message.tsx";
+
+const SCROLL_STORAGE_PREFIX = "brandListScroll:";
 
 export interface BrandListProps {
   industries: IndustryOption[];
@@ -30,6 +32,43 @@ export function BrandList({ industries }: BrandListProps) {
   }, [params, updateParams]);
 
   const { status, results, count, retry } = useBrandList(params, handlePagePastEnd);
+  const restoredScrollRef = useRef(false);
+
+  useEffect(() => {
+    const saveScroll = () => {
+      try {
+        const key = `${SCROLL_STORAGE_PREFIX}${window.location.href}`;
+        if (window.scrollY > 0) {
+          sessionStorage.setItem(key, String(window.scrollY));
+        } else {
+          sessionStorage.removeItem(key);
+        }
+      } catch {
+        // Ignore storage errors in restricted contexts.
+      }
+    };
+    window.addEventListener("pagehide", saveScroll);
+    return () => window.removeEventListener("pagehide", saveScroll);
+  }, []);
+
+  useEffect(() => {
+    if (restoredScrollRef.current || status !== "ready") return;
+    restoredScrollRef.current = true;
+    const navEntry = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+    if (navEntry?.type !== "back_forward") return;
+    try {
+      const key = `${SCROLL_STORAGE_PREFIX}${window.location.href}`;
+      const saved = sessionStorage.getItem(key);
+      if (saved === null) return;
+      sessionStorage.removeItem(key);
+      const y = Number(saved);
+      if (Number.isFinite(y) && y > 0) {
+        requestAnimationFrame(() => window.scrollTo(0, y));
+      }
+    } catch {
+      // Ignore storage errors in restricted contexts.
+    }
+  }, [status]);
 
   const handleToggleIndustry = (slug: string) => {
     const nextIndustries = params.industries.includes(slug)
@@ -44,6 +83,12 @@ export function BrandList({ industries }: BrandListProps) {
 
   const handleClearFilters = () => {
     updateParams({ industries: [], ordering: DEFAULT_ORDERING, page: 1 });
+    headingRef.current?.focus();
+  };
+
+  const handleRetry = () => {
+    retry();
+    headingRef.current?.focus();
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -51,12 +96,15 @@ export function BrandList({ industries }: BrandListProps) {
     headingRef.current?.focus();
   };
 
+  const hasStaleResults = status === "loading" && results.length > 0;
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE));
   const statusText =
     status === "ready"
-      ? `${results.length} of ${count} brands`
+      ? count === 1 && results.length === 1
+        ? "1 brand"
+        : `${results.length} of ${count} brands`
       : status === "empty"
-        ? "0 of 0 brands"
+        ? "0 brands"
         : "";
 
   return (
@@ -75,7 +123,11 @@ export function BrandList({ industries }: BrandListProps) {
           Results
         </h2>
         <p className="brand-list__status" role="status" aria-live="polite">
-          {statusText}
+          {status === "error" ? (
+            <span className="visually-hidden">Could not load brands.</span>
+          ) : (
+            statusText
+          )}
         </p>
       </div>
 
@@ -84,7 +136,7 @@ export function BrandList({ industries }: BrandListProps) {
         aria-labelledby="brand-list-heading"
         aria-busy={status === "loading" ? "true" : "false"}
       >
-        {status === "loading" && (
+        {status === "loading" && !hasStaleResults && (
           <StatusMessage variant="loading" message="Loading brands" />
         )}
         {status === "empty" && (
@@ -100,11 +152,11 @@ export function BrandList({ industries }: BrandListProps) {
             variant="error"
             message="Could not load brands."
             actionLabel="Retry"
-            onAction={retry}
+            onAction={handleRetry}
           />
         )}
-        {status === "ready" && (
-          <ul className="grid grid--list">
+        {(status === "ready" || hasStaleResults) && (
+          <ul className={hasStaleResults ? "grid grid--list brand-list__grid--loading" : "grid grid--list"} inert={hasStaleResults}>
             {results.map((brand) => (
               <BrandCard key={brand.slug} brand={brand} />
             ))}

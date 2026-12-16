@@ -10,7 +10,7 @@ Issue `#31`, branch `issue-31-module-400-build`. Spec: `docs/specs/SPEC__ca-wp-t
 
 ## Commands
 
-- **`A`**: `Where It Ran` -- a `git worktree` at `~/Portfolio/ca-wp-to-django-worktrees/issue-31-module-400-build`, from `main` at `f1f0c7c`. Every compose command and backend test run passed `COMPOSE_PROJECT_NAME=ca-wp-to-django` and `COMPOSE_ENV_FILES=/Users/flavio/Portfolio/ca-wp-to-django/.env` by path without reading `.env`.
+- **`A`**: `Where It Ran` -- a `git worktree` at `issue-31-module-400-build`, from `main` at `f1f0c7c`. Every compose command and backend test run passed `COMPOSE_PROJECT_NAME=ca-wp-to-django` and `COMPOSE_ENV_FILES`, the `.env` of the main clone, by path without reading `.env`.
 - **`B`**: `Timeline Step A` -- N/A: module `400` adds no Django migration and touches no database schema.
 - **`C`**: `Red And Green` --
   - Red baseline (`363f35b`, `frontend/` held only `frontend/tests/acceptance/`): `node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs frontend/tests/acceptance/test-i31-module-400-scss.test.mjs` -> `tests 13`, `pass 0`, `fail 13`, `duration_ms 159.358208`; every test failed on `AssertionError`.

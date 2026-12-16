@@ -12,6 +12,10 @@ export interface ListPaginationProps {
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
 export function ListPagination({ page, totalPages, onPageChange }: ListPaginationProps) {
+  if (totalPages <= 1) {
+    return null;
+  }
+
   const prevDisabled = page <= 1;
   const nextDisabled = page >= totalPages;
 

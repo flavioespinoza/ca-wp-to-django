@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WordPress theme.css Forensic Audit for Django &amp; React Migration</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    /* Utilitarian · Technical Audit · Answer-first hero · Stacked open sections · Space Grotesk + Inter + JetBrains Mono · Crisp White #FFFFFF + Deep Teal #0B5C55 · 0px radius · 9:1 hardcoded #ffffff emphasis · Hairlines + Open Tables · Horizontal SVG bar chart */
+
+    :root {
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --ink2: #334155;
+      --mute: #475569;
+      --hair: #e2e8f0;
+      --accent: #0f766e;
+      --accent-text: #0b5c55;
+      --accent-2: #b45309;
+      --accent-2-text: #92400e;
+      --pad-x: clamp(24px, 10.4vw, 112px);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 68px var(--pad-x) 92px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    main {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: 24px;
+    }
+
+    .col-full { grid-column: 1 / -1; }
+    .measure { max-width: 68ch; }
+
+    /* Hero */
+    .hero {
+      grid-column: 1 / -1;
+      padding-bottom: 36px;
+      border-bottom: 2px solid var(--ink);
+    }
+
+    h1 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(36px, 4.4vw, 52px);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      font-weight: 700;
+      margin: 0 0 18px;
+      text-wrap: pretty;
+    }
+
+    .deck {
+      font-size: 18px;
+      line-height: 1.55;
+      color: var(--ink2);
+      max-width: 66ch;
+      margin: 0 0 28px;
+    }
+
+    .hero-metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 24px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .metric-val {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 36px;
+      font-weight: 700;
+      line-height: 1.1;
+      color: var(--accent-text);
+      margin-bottom: 4px;
+    }
+
+    .metric-label {
+      font-size: 13px;
+      color: var(--mute);
+      line-height: 1.35;
+    }
+
+    /* Sections */
+    .sec-s {
+      grid-column: 1 / -1;
+      margin-top: 64px;
+    }
+
+    h2 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: clamp(24px, 2.6vw, 32px);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+      margin: 0 0 16px;
+      text-wrap: pretty;
+    }
+
+    h3 {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 19px;
+      line-height: 1.3;
+      margin: 0 0 8px;
+    }
+
+    p {
+      margin: 0 0 16px;
+      color: var(--ink2);
+      max-width: 68ch;
+    }
+
+    code {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13.5px;
+      color: var(--ink);
+      background: #f1f5f9;
+      padding: 1px 5px;
+    }
+
+    /* Split layout */
+    .split {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 24px;
+      padding-top: 20px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .split-left { grid-column: 1 / 5; }
+    .split-right { grid-column: 5 / -1; }
+
+    /* Open multi-column strip */
+    .strip-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 28px;
+      padding-top: 24px;
+      border-top: 1px solid var(--hair);
+    }
+
+    .strip-item {
+      border-top: 2px solid var(--accent);
+      padding-top: 14px;
+    }
+
+    /* Figures & SVG */
+    figure {
+      margin: 28px 0 0;
+      padding: 0;
+    }
+
+    .fig-title {
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ink);
+      margin-bottom: 12px;
+    }
+
+    figcaption {
+      font-size: 13px;
+      color: var(--mute);
+      margin-top: 8px;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    svg .bar-group { transition: opacity 0.15s; }
+    svg:hover .bar-group { opacity: 0.45; }
+    svg .bar-group:hover { opacity: 1; }
+
+    /* Open Tables */
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 20px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      text-align: left;
+    }
+
+    th {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--mute);
+      padding: 10px 12px 10px 0;
+      border-bottom: 2px solid var(--ink);
+      vertical-align: bottom;
+    }
+
+    td {
+      padding: 11px 12px 11px 0;
+      border-bottom: 1px solid var(--hair);
+      color: var(--ink2);
+      vertical-align: top;
+    }
+
+    td.num {
+      white-space: nowrap;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 13px;
+      color: var(--ink);
+    }
+
+    .status-dead {
+      color: var(--accent-2-text);
+      font-weight: 600;
+    }
+
+    .status-drift {
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+
+    /* Pull quote */
+    .pull-quote {
+      border-left: 3px solid var(--accent);
+      padding: 4px 0 4px 24px;
+      margin: 28px 0 0;
+      font-family: "Space Grotesk", sans-serif;
+      font-size: 24px;
+      line-height: 1.35;
+      color: var(--ink);
+      max-width: 44ch;
+    }
+
+    ol.findings {
+      padding-left: 20px;
+      margin: 16px 0 0;
+      max-width: 68ch;
+      color: var(--ink2);
+    }
+
+    ol.findings li {
+      margin-bottom: 12px;
+      padding-left: 6px;
+    }
+
+    @media screen and (max-width: 760px) {
+      .hero-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .split-left, .split-right { grid-column: 1 / -1; }
+      .strip-3 { grid-template-columns: 1fr; }
+    }
+
+    @media print {
+      @page { size: A4; margin: 12mm 8mm; background: var(--paper, #fff); }
+      :root { --pad-x: 4mm; }
+      html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      body { margin: 0 !important; padding: 0 var(--pad-x) !important; }
+      *:not(.img-wrap) { overflow: visible !important; }
+      * { white-space: normal !important; }
+      section, .sec, .sec-s { margin-top: 32px !important; }
+      table { display: table !important; width: 100% !important; max-width: 100% !important; table-layout: auto !important; border-collapse: collapse; font-size: 12px; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      th, td { overflow-wrap: break-word; padding: 6px 8px !important; }
+      img, svg { max-width: 100% !important; max-height: 185mm; height: auto; }
+      pre, code { white-space: pre-wrap !important; overflow-wrap: break-word; }
+      tr, li, dt, dd, img, svg, figure, blockquote, pre, article, section > div > div, section > div:has(> h2:last-child, > h3:last-child) { break-inside: avoid; }
+      h1, h2, h3, h4, h5, h6, dt, :first-child:has(+ h2, + h3, + h4) { break-after: avoid; break-inside: avoid; }
+      p { orphans: 3; widows: 3; }
+      main > :last-child, section:last-child, ol:last-child, ul:last-child, li:last-child { margin-bottom: 0 !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="hero">
+      <h1>WordPress theme.css Works in Production, Yet Leaks Token Drift and WP Coupling</h1>
+      <p class="deck">
+        A programmatic Python audit of the 329-line WordPress stylesheet reveals 18 hardcoded hex literals outside <code>:root</code>, an unused accent token, WordPress-specific pagination selectors, and zero keyboard focus rules—pitfalls that silently break React/Django theming if ported verbatim.
+      </p>
+      <div class="hero-metrics">
+        <div>
+          <div class="metric-val">1 / 15</div>
+          <div class="metric-label"><code>:root</code> tokens unused (<code>--color-accent</code> has 0 references)</div>
+        </div>
+        <div>
+          <div class="metric-val">18</div>
+          <div class="metric-label">Hardcoded hex color literals sitting outside <code>:root</code></div>
+        </div>
+        <div>
+          <div class="metric-val">16</div>
+          <div class="metric-label">Distinct <code>font-size</code> values across 25 declarations</div>
+        </div>
+        <div>
+          <div class="metric-val">0</div>
+          <div class="metric-label"><code>:focus</code> or <code>:focus-visible</code> accessibility rules</div>
+        </div>
+      </div>
+    </header>
+
+    <section class="sec-s">
+      <h2>Token Architecture Breaks Down Immediately After :root</h2>
+      <div class="split">
+        <div class="split-left">
+          <p>
+            The stylesheet opens cleanly with 15 CSS custom properties in <code>:root</code>, signaling a tokenized design system. In practice, later edits bypassed those tokens and wrote raw hex values directly into components.
+          </p>
+          <p>
+            Because CSS custom properties fail silently when ignored, the WordPress site rendered without error—masking the fact that theme overrides or dark mode would only recolor a fraction of the UI.
+          </p>
+        </div>
+        <div class="split-right">
+          <figure>
+            <div class="fig-title">Hardcoded #ffffff outnumbers var(--color-card) 9 to 1 outside :root</div>
+            <svg viewBox="0 0 680 340" width="100%" role="img" aria-label="Horizontal bar chart comparing var(--color-card) usage against hardcoded hex colors outside :root">
+              <line x1="210" y1="20" x2="210" y2="295" stroke="#cbd5e1" stroke-width="1"/>
+              <line x1="300" y1="20" x2="300" y2="295" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="390" y1="20" x2="390" y2="295" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="480" y1="20" x2="480" y2="295" stroke="#e2e8f0" stroke-width="1"/>
+              <line x1="570" y1="20" x2="570" y2="295" stroke="#e2e8f0" stroke-width="1"/>
+
+              <g class="bar-group">
+                <title>Hardcoded #ffffff: 9 occurrences across header, hero, brand, review, page, pagination</title>
+                <text x="198" y="48" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">Hardcoded #ffffff</text>
+                <rect x="210" y="30" width="405" height="26" fill="#b45309"/>
+                <text x="625" y="48" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#92400e">9</text>
+              </g>
+
+              <g class="bar-group">
+                <title>var(--color-card): 1 occurrence (.card only)</title>
+                <text x="198" y="92" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">var(--color-card)</text>
+                <rect x="210" y="74" width="45" height="26" fill="#0f766e"/>
+                <text x="265" y="92" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0b5c55">1</text>
+              </g>
+
+              <g class="bar-group">
+                <title>Hardcoded Tailwind grays (#111827, #1f2937, #374151, #9ca3af, #d1d5db): 5 occurrences</title>
+                <text x="198" y="136" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">Hardcoded Gray hexes</text>
+                <rect x="210" y="118" width="225" height="26" fill="#b45309"/>
+                <text x="445" y="136" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#92400e">5</text>
+              </g>
+
+              <g class="bar-group">
+                <title>Hardcoded Emerald (#ecfdf5, #d1fae5) on .badge: 2 occurrences</title>
+                <text x="198" y="180" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">Hardcoded Emerald</text>
+                <rect x="210" y="162" width="90" height="26" fill="#b45309"/>
+                <text x="310" y="180" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#92400e">2</text>
+              </g>
+
+              <g class="bar-group">
+                <title>Hardcoded Teal (#0f766e, #134e4a) in .hero gradient: 2 hexes</title>
+                <text x="198" y="224" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">Hardcoded Hero Teal</text>
+                <rect x="210" y="206" width="90" height="26" fill="#b45309"/>
+                <text x="310" y="224" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#92400e">2</text>
+              </g>
+
+              <g class="bar-group">
+                <title>var(--color-accent): 0 occurrences anywhere in theme.css</title>
+                <text x="198" y="268" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="13" fill="#0f172a">var(--color-accent)</text>
+                <rect x="210" y="250" width="2" height="26" fill="#0f766e"/>
+                <text x="222" y="268" font-family="JetBrains Mono, monospace" font-size="13" font-weight="600" fill="#0b5c55">0 (dead)</text>
+              </g>
+
+              <text x="210" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">0</text>
+              <text x="300" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">2</text>
+              <text x="390" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">4</text>
+              <text x="480" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">6</text>
+              <text x="570" y="320" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="12" fill="#475569">8</text>
+            </svg>
+            <figcaption>Occurrences in theme.css (lines 32–329), parsed via Python regex audit.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>Dead, Colliding, and Bypassed :root Custom Properties</h2>
+      <p>
+        Auditing every <code>:root</code> variable against its <code>var(...)</code> call sites exposes three distinct defects: an orphaned accent token, a semantic collision on <code>#d1d5db</code>, and a surface token abandoned everywhere except <code>.card</code>.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Declared Value</th>
+              <th>var() Refs</th>
+              <th>Diagnostic Finding</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">--color-accent</td>
+              <td class="num">#f59e0b</td>
+              <td class="num status-dead">0</td>
+              <td>Dead token; duplicates <code>--color-star</code> hex and is never referenced.</td>
+            </tr>
+            <tr>
+              <td class="num">--color-card</td>
+              <td class="num">#ffffff</td>
+              <td class="num status-drift">1</td>
+              <td>Used only on <code>.card</code>; 7 other white surfaces/text blocks hardcode <code>#ffffff</code>.</td>
+            </tr>
+            <tr>
+              <td class="num">--color-primary</td>
+              <td class="num">#0f766e</td>
+              <td class="num">5</td>
+              <td>Bypassed in <code>.hero</code> gradient (line 90), which hardcodes <code>#0f766e</code> and <code>#134e4a</code>.</td>
+            </tr>
+            <tr>
+              <td class="num">--color-star-empty</td>
+              <td class="num">#d1d5db</td>
+              <td class="num">1</td>
+              <td>Exact hex is reused raw in <code>.site-footer</code> (line 285) for footer copy—semantic collision.</td>
+            </tr>
+            <tr>
+              <td class="num">--radius</td>
+              <td class="num">10px</td>
+              <td class="num">4</td>
+              <td>No scale; <code>.pagination .page-numbers</code> hardcodes <code>6px</code> and <code>.badge</code> hardcodes <code>999px</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>Palette Drift and Unscaled Typography</h2>
+      <div class="strip-3">
+        <div class="strip-item">
+          <h3>Teal vs. Emerald Split</h3>
+          <p>
+            The primary brand palette is Tailwind Teal (<code>#0f766e</code>, <code>#115e59</code>, <code>#134e4a</code>), yet <code>.badge</code> hardcodes Tailwind Emerald (<code>#ecfdf5</code> background, <code>#d1fae5</code> border) at lines 183–185.
+          </p>
+        </div>
+        <div class="strip-item">
+          <h3>16 Arbitrary Font Sizes</h3>
+          <p>
+            Across 25 <code>font-size</code> declarations, the file uses 16 distinct sizes (<code>0.78rem</code>, <code>0.92rem</code>, <code>1.02rem</code>, <code>1.05rem</code>, <code>1.4rem</code>, etc.) rather than a stepped type scale.
+          </p>
+        </div>
+        <div class="strip-item">
+          <h3>Missing Focus Indicators</h3>
+          <p>
+            Links strip underlines globally (<code>a { text-decoration: none; }</code>) and define only <code>:hover</code> states. There are zero <code>:focus</code> or <code>:focus-visible</code> rules for keyboard navigation.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec-s">
+      <h2>WordPress Coupling and Django/React Migration Hazards</h2>
+      <p>
+        Several selectors and layout assumptions were written specifically for WordPress template output. Moving to Django templates or React components without refactoring them causes silent styling failures or layout collisions.
+      </p>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Selector / Pattern</th>
+              <th>Lines</th>
+              <th>Migration Hazard (WP &rarr; Django / React)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="num">.pagination .page-numbers</td>
+              <td class="num">306–321</td>
+              <td>Matches WordPress <code>paginate_links()</code> HTML; Django <code>Paginator</code> and React components will not emit <code>.page-numbers</code> or <code>.current</code> unless manually mimicked.</td>
+            </tr>
+            <tr>
+              <td class="num">.site-footer { margin-top: 64px }</td>
+              <td class="num">283–290</td>
+              <td>Bakes page spacing into the footer element, creating a 64 px gap below full-bleed sections or sticky-footer React app shells.</td>
+            </tr>
+            <tr>
+              <td class="num">*, html, body, a, img</td>
+              <td class="num">33–52</td>
+              <td>Unscoped global resets and bare element rules collide if React mounts inside a hybrid page or integrates a UI library.</td>
+            </tr>
+            <tr>
+              <td class="num">.site-nav (no flex-wrap)</td>
+              <td class="num">75–86</td>
+              <td>Horizontal flex row with <code>gap: 22px</code> has no <code>flex-wrap: wrap</code> at the <code>640px</code> breakpoint, risking horizontal overflow on 320–375 px screens.</td>
+            </tr>
+            <tr>
+              <td class="num">Single 640px breakpoint</td>
+              <td class="num">323–328</td>
+              <td>Only <code>.hero</code>, <code>.site-header .container</code>, and <code>.grid</code> adapt on mobile; <code>.brand-hero</code>, <code>.review-head</code>, and <code>.page-body</code> padding (<code>32px</code>) remain fixed.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <blockquote class="pull-quote">
+        WordPress didn't break because CSS ignores unused tokens and tolerates raw hex overrides—making those exact defects invisible until a React or Django refactor tries to theme them.
+      </blockquote>
+    </section>
+
+    <section class="sec-s">
+      <h2>Recommended Remediation Order for the Delta Migration</h2>
+      <ol class="findings">
+        <li><strong>Freeze the legacy <code>:root</code> contract in <code>base/_root.scss</code></strong> while backing every hardcoded hex (including <code>#ffffff</code> surfaces, Tailwind grays, and hero teal stops) with explicit SCSS tokens in <code>abstracts/_tokens.scss</code>.</li>
+        <li><strong>Align <code>.badge</code> and neutral grays to one palette</strong> (replacing Emerald <code>#ecfdf5</code>/<code>#d1fae5</code> with Teal equivalents if unintentional) and either wire or remove <code>--color-accent</code>.</li>
+        <li><strong>Decouple WordPress markup assumptions</strong> by renaming <code>.page-numbers</code>/<code>.current</code> to framework-agnostic classes (or adding Django/React pagination templates) and moving <code>margin-top: 64px</code> off <code>.site-footer</code> into a layout wrapper.</li>
+        <li><strong>Add <code>:focus-visible</code> outlines and <code>flex-wrap: wrap</code></strong> on <code>.site-nav</code> before shipping the compiled stylesheet to production.</li>
+      </ol>
+    </section>
+  </main>
+</body>
+</html>
