@@ -31,7 +31,7 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LIST_PATH = "/api/brands/"
 STAMP = "2026-01-01T00:00:00Z"
-ROW_KEYS = {"name", "slug", "industry", "average_rating", "review_count", "short_description"}
+ROW_KEYS = {"name", "slug", "industry", "average_rating", "review_count", "headquarters", "short_description"}
 
 
 @dataclass
@@ -277,8 +277,8 @@ def test_i26_ac2_average_is_derived_from_the_reviews_not_the_stored_value():
     assert row["review_count"] == 12, row
 
 
-def test_i26_ac3_a_row_holds_the_six_keys_and_no_other():
-    """I26-AC3: a row holds the six keys, no other key but `top_review`, and `industry` is `{name, slug}`.
+def test_i26_ac3_a_row_holds_the_seven_keys_and_no_other():
+    """I26-AC3: a row holds the seven keys, no other key but `top_review`, and `industry` is `{name, slug}`.
 
     Planted fault: the serializer exposes every model field.
     Source: new; the run 4 F52 and run 9 B11 records hold no command text to port.

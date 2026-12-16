@@ -43,10 +43,6 @@ const ONLY_ON_ONE_SITE = [
     reason: "The Reviews page is not part of this work, so the All reviews link is left out.",
   },
   {
-    site: WORDPRESS, pages: ["brands"], selector: ".card p.meta",
-    reason: "The brand list's API does not return the headquarters, and the API does not change here.",
-  },
-  {
     site: WORDPRESS, pages: ["review"], selector: ".review-byline", text: "\\s*\u00b7 Posted by .*$",
     reason: "The words Posted by repeated the reviewer's name and are dropped (decision 410.7).",
   },
