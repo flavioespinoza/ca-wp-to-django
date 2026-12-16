@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v8 | Tue Dec 15 2026 - 08:37 PM (MST)
+v9 | Tue Dec 15 2026 - 09:50 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -195,6 +195,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`I118-AC3`**: Given a brand with a top review by "Jane Doe", When its card renders on `/brand/`, Then `.card__snippet` wraps the snippet text in quotation marks and includes `"Review by"` before the link to `/review/<slug>/`. Planted fault: `.card__snippet` prints the snippet and reviewer name without quotation marks or `"Review by"`. Prior proof: none.
 - **`I118-AC4`**: Given one matching brand in a filtered industry and five total brands across two pages, When the filtered result is ready, Then `[role="status"]` announces `"1 brand"` once (never `"1 of 1 brands"`), and when showing a partial page it announces `"<shown> of <total> brands"`. Planted fault: `[role="status"]` always formats `"1 of 1 brands"` when one brand matches. Prior proof: none.
 - **`I118-AC5`**: Given three brands that fit on a single page, When `/brand/` finishes loading, Then `nav.pagination`, Previous, `"Page 1 of 1"`, and Next are not rendered; and when thirteen brands span two pages, pagination renders as before. Planted fault: `ListPagination` renders `"Page 1 of 1"` and disabled buttons when `totalPages === 1`. Prior proof: none.
+  WordPress prints an empty `<div class="pagination">` box (24 pixels of margin and no link) where the page links would be when there is only one page (`archive-brand.php`, lines 31 to 33); ours prints none (`I118-AC5`).
 - **`I118-AC6`**: Given a review whose 24th word ends with a full stop (e.g., `"Great service."`) followed by a 25th word, When `cut_words` or `GET /api/brands/` returns its snippet, Then the snippet ends with `"Great service…"` (three dots, not `"Great service.…"`); likewise any trailing run of ASCII periods (e.g., `"wait..."` or `"e.g."`) is stripped so the truncated snippet ends in `"wait…"` or `"e.g…"` rather than four or more dots, while texts of 24 words or fewer keep their trailing punctuation unchanged. Planted fault: `cut_words` appends `…` without stripping a trailing full stop. Prior proof: none.
 - **`I139-AC3`**: Given one brand with `headquarters` set to `"Hartford, CT"` and a second brand with `headquarters` empty, When `/brand/` renders both cards, Then the first card shows `<p class="meta">Hartford, CT</p>` directly under the stars matching the homepage card, and the second card renders no `.meta` element and no empty line where the city would sit. Planted fault: the card renders an empty `<p class="meta"></p>` paragraph when `headquarters` is empty. Prior proof: none.
 
@@ -238,6 +239,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 | Dec 15 2026 | v6 | The Budget is measured: 34 tests in 104 seconds for the whole module, set to 120 seconds. The tests of `I117` run with the rest, as fixture group `g5` of `run-i29-e2e.sh`. No decision or criterion changed. |
 | Dec 15 2026 | v7 | Closed [issue #118][i118] items `A`–`F`: added `back_forward` scroll restoration (`420.5`, `I118-AC1`), stale-list dimming with `inert` during reloads (`420.8`, `I118-AC2`), quoted review attribution (`420.11`, `I118-AC3`), singular `"1 brand"` status count (`420.13`, `I118-AC4`), hiding single-page pagination (`420.12`, `I118-AC5`), and stripping trailing full stop before `…` in `cut_words` (`420.11`, `I118-AC6`). Updated Budget to 56 tests / 150s estimate. |
 | Dec 15 2026 | v8 | Updated for [issue #139][i139]: decision `420.11` and the Design card description now show `headquarters` in `<p class="meta">` directly under the stars matching the homepage card (omitted with no empty line when empty); added `I139-AC3` (38 criteria total) and updated Budget to 57 tests / 150s estimate. |
+| Dec 15 2026 | v9 | Added a note beside `I118-AC5` recording why WordPress prints an empty pagination box on a one-page Brands archive while ours prints none. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state
