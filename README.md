@@ -149,9 +149,9 @@ You need Docker. Run the commands below this point from the root folder of a clo
 ```bash
 cp .env.example .env
 docker compose up -d --build --wait
-curl -s http://localhost:8000/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz/
 echo
-curl -s http://localhost:8001/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8001/healthz/
 echo
 curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 ```
