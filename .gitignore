@@ -14,3 +14,6 @@ interviewer/
 
 # Screenshots referenced from issues (the global gitignore ignores *.png)
 !docs/img/*.png
+
+# Generated documentation site (module 510).
+site/

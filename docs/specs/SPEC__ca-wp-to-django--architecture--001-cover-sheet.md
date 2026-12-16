@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v18 | Wed Dec 16 2026 - 09:15 AM (MST)
+v19 | Wed Dec 16 2026 - 09:19 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -36,6 +36,7 @@ The list of every spec in this repository, one line each, with its number, title
 | `410` | [`SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md) | Server-Rendered Pages | Active |
 | `420` | [`SPEC__ca-wp-to-django--module--420-brandlist-component.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md) | BrandList Component | Active |
 | `500` | [`SPEC__ca-wp-to-django--module--500-readme-and-run-book.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md) | README And Run Book | Active |
+| `510` | [`SPEC__ca-wp-to-django--module--510-docs-from-comments.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md) | Docs From Comments | Draft |
 
 Module specs are numbered from `100` in build order and are added here as each one is written.
 
@@ -61,3 +62,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v16 | Added module spec `500`, README And Run Book, Active. Every module spec of the set is now listed. |
 | Dec 15 2026 | v17 | Added module spec `230`, Content Without WordPress, Draft. |
 | Dec 15 2026 | v18 | Added architecture spec `010`, Deploy Security Headers, Draft. |
+| Dec 16 2026 | v19 | Added module spec `510`, Docs From Comments, Draft. |
