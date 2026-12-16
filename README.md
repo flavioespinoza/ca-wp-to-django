@@ -149,9 +149,9 @@ You need Docker. Run the commands below this point from the root folder of a clo
 ```bash
 cp .env.example .env
 docker compose up -d --build --wait
-curl -s http://localhost:8000/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz/
 echo
-curl -s http://localhost:8001/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8001/healthz/
 echo
 curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 ```
@@ -189,6 +189,8 @@ The defaults work on a laptop with no change.
 | `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+
+In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. The time limit belongs to the proxy: gunicorn's threaded worker waits at most 5 seconds for the first byte, but sets no limit after it, so a connection that sends one byte and stops holds its thread until the client closes it. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
 
 ## Run The Migration
 
@@ -312,7 +314,7 @@ The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-pr
 The auth service ([module spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md)):
 
 - **The Keys** -- on its first start it makes an RSA key pair. The private key stays in a volume only `auth` mounts. The public key goes to a second volume that the main app mounts read-only. No key is in the repository or in an image.
-- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once.
+- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once, with one exception: requests that arrive at the same instant with the same token may each be accepted (8 at once were all accepted in 30 of 30 rounds on the threaded workers; [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131) fixes it).
 - **A Change Takes Effect At The Next Refresh** -- a new role is in the next access token, and an inactive account gets `401`. A token already issued keeps its old role for at most five minutes. That is the price of checking tokens locally.
 - **Operator Commands** -- `create_account USERNAME --role reader|editor`, `set_password USERNAME`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`. A password is read from standard input, never from the command line.
 - **The Emergency Lever** -- `rotate_keys` makes a new key pair. Every token issued before it stops working at once, with no restart.
@@ -465,7 +467,7 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-117 passed
+123 passed
 33 passed
 18 passed, 1 deselected
 6 passed
