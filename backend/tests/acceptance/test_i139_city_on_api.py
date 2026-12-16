@@ -4,8 +4,8 @@ Each test empties the catalog with `manage.py flush` and plants its rows with
 `manage.py loaddata --format=json -` inside the `web` container (decision 200.14).
 For I139-AC1 the endpoint is read over HTTP; for I139-AC2 query count is measured
 inside the `web` container with `django.test.utils.CaptureQueriesContext` around
-`django.test.Client().get("/api/brands/")` so N+1 per-brand queries are caught
-without importing app modules on the test runner side.
+`django.test.Client().get("/api/brands/", HTTP_HOST="localhost")` so N+1 per-brand
+queries are caught without importing app modules on the test runner side.
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#acceptance-criteria
 """
@@ -42,16 +42,20 @@ def _measure_list_queries():
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
     """
-    probe = (
-        "import json, django; django.setup(); "
-        "from django.db import connection; "
-        "from django.test import Client; "
-        "from django.test.utils import CaptureQueriesContext; "
-        "client = Client(); "
-        "with CaptureQueriesContext(connection) as ctx: "
-        '    resp = client.get("/api/brands/"); '
-        "assert resp.status_code == 200, resp.status_code; "
-        'print(json.dumps({"queries": len(ctx), "payload": resp.json()}))'
+    probe = "\n".join(
+        [
+            "import json, os, django",
+            'os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")',
+            "django.setup()",
+            "from django.db import connection",
+            "from django.test import Client",
+            "from django.test.utils import CaptureQueriesContext",
+            "client = Client()",
+            "with CaptureQueriesContext(connection) as ctx:",
+            '    resp = client.get("/api/brands/", HTTP_HOST="localhost")',
+            "assert resp.status_code == 200, resp.status_code",
+            'print(json.dumps({"queries": len(ctx), "payload": resp.json()}))',
+        ]
     )
     done = subprocess.run(
         ["docker", "compose", "exec", "-T", "web", "python", "-c", probe],
