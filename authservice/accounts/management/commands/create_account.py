@@ -9,10 +9,10 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand, CommandError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from service_auth.contract import ROLE_READER, ROLES
 
-from accounts.models import Account
+from accounts.models import Account, format_validation_error
 from accounts.passwords import read_password
 
 
@@ -35,25 +35,38 @@ class Command(BaseCommand):
         parser.add_argument("--display-name", default="")
 
     def handle(self, *args, **options):
-        """Check the password with Django's validators, save the account, print its uuid.
+        """Validate the account fields before reading the password, save the account, and print its uuid.
 
-        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#rules
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
         """
-        username = options["username"]
-        if Account.objects.filter(username=username).exists():
-            raise CommandError(f"an account named {username!r} already exists")
+        candidate = Account(
+            username=options["username"],
+            email=options["email"],
+            display_name=options["display_name"],
+            role=options["role"],
+        )
+        try:
+            candidate.full_clean(exclude=["password", "last_login"])
+        except ValidationError as error:
+            raise CommandError(format_validation_error(error)) from None
+
         password = read_password(self.stdin if hasattr(self, "stdin") else None)
-        candidate = Account(username=username, email=options["email"], display_name=options["display_name"])
         try:
             validate_password(password, user=candidate)
         except ValidationError as error:
             raise CommandError("; ".join(error.messages)) from None
-        with transaction.atomic():
-            account = Account.objects.create_user(
-                username,
-                password,
-                email=options["email"],
-                display_name=options["display_name"],
-                role=options["role"],
-            )
+
+        try:
+            with transaction.atomic():
+                account = Account.objects.create_user(
+                    candidate.username,
+                    password,
+                    email=candidate.email,
+                    display_name=candidate.display_name,
+                    role=candidate.role,
+                )
+        except ValidationError as error:
+            raise CommandError(format_validation_error(error)) from None
+        except IntegrityError:
+            raise CommandError(f"an account named {candidate.username!r} already exists") from None
         self.stdout.write(str(account.uuid))
