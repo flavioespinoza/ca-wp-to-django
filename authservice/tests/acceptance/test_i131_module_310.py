@@ -1,6 +1,6 @@
 """Acceptance tests for module 310 additions, accounts and login service (issue #131).
 
-Each test checks one criterion, I131-AC1 to I131-AC5, from outside, using only
+Each test checks one criterion, I131-AC1 to I131-AC6, from outside, using only
 what rule A of module spec 310 allows: the HTTP endpoints, the operator
 commands through `docker compose exec`, `psql` against `auth-db`, the key
 volumes, and the shared library's `verify_access_token`. Nothing here imports
@@ -504,3 +504,74 @@ def test_i131_ac5_concurrent_refresh_allows_single_winner():
     assert verify_ok(verdict[0])["role"] == "editor", verdict[0]
     follow_up = refresh(current_refresh)
     assert follow_up.status == 200, f"final rotated refresh token failed: {follow_up.status} {follow_up.body[:200]!r}"
+
+
+def overwrite_key_file(key_path, text):
+    """Replace the content of one key file in the `auth` container with `text` (empty means an empty file).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#acceptance-criteria
+    """
+    return compose("exec", "-T", "auth", "sh", "-c", 'printf "%s" "$1" > "$2"', "sh", text, key_path)
+
+
+def auth_log_text():
+    """Return everything the `auth` service has logged so far, as one string.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#acceptance-criteria
+    """
+    logs = compose("logs", "--no-log-prefix", "auth")
+    return logs.stdout + logs.stderr
+
+
+def test_i131_ac6_empty_or_garbage_key_file_returns_503_and_logs_path_not_content():
+    """I131-AC6: an empty or non-key private or public key file gives `503` JSON on login and refresh.
+
+    The body shows no key path, no key content, and no traceback. The server
+    log gains a line with the key path and never holds the content. Each key
+    file is saved first and put back unconditionally in `finally`, so the keys
+    stay intact even if an assertion fails.
+
+    Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text, so PyJWT raises `InvalidKeyError` and the endpoint answers `500`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#acceptance-criteria
+    """
+    account = make_account(role="editor")
+    _, refresh_token = login_tokens(account)
+    marker = f"i131-not-a-key-{secrets.token_hex(8)}"
+
+    for folder in (PRIVATE_KEY_DIR, PUBLIC_KEY_DIR):
+        names = key_files(folder) or []
+        assert len(names) == 1, f"expected one key file in {folder}, got {names!r}"
+        key_path = f"{folder}/{names[0]}"
+        for label, content in (("empty", ""), ("garbage", marker)):
+            backup_path = f"/tmp/i131-ac6-bak-{secrets.token_hex(4)}"
+            saved = compose("exec", "-T", "auth", "cp", "-p", key_path, backup_path)
+            assert saved.returncode == 0, f"could not save {key_path}: {explain(saved)}"
+            try:
+                written = overwrite_key_file(key_path, content)
+                assert written.returncode == 0, f"could not overwrite {key_path}: {explain(written)}"
+                seen = compose("exec", "-T", "auth", "cat", key_path)
+                assert seen.stdout == content, f"{key_path} does not hold the planted {label} content"
+                before = auth_log_text().count(key_path)
+                for endpoint, payload in (
+                    ("/api/token/", {"username": account.username, "password": account.password}),
+                    ("/api/token/refresh/", {"refresh": refresh_token}),
+                ):
+                    reply = post(endpoint, payload)
+                    assert reply.status == 503, (
+                        f"{endpoint} with {label} {key_path} returned {reply.status}: {reply.body!r}"
+                    )
+                    assert isinstance(reply.json(), dict), f"{endpoint} did not return JSON: {reply.body!r}"
+                    raw_text = reply.body.decode("utf-8", errors="replace")
+                    assert key_path not in raw_text, f"{endpoint} leaked key path in body: {raw_text!r}"
+                    assert names[0] not in raw_text, f"{endpoint} leaked key file name in body: {raw_text!r}"
+                    assert marker not in raw_text, f"{endpoint} leaked key content in body: {raw_text!r}"
+                    assert "Traceback" not in raw_text, f"{endpoint} leaked traceback: {raw_text!r}"
+                after_text = auth_log_text()
+                assert after_text.count(key_path) > before, f"server log did not record the {label} key path {key_path}"
+                assert marker not in after_text, f"server log holds the key content of {key_path}"
+            finally:
+                restored = compose("exec", "-T", "auth", "mv", backup_path, key_path)
+                assert restored.returncode == 0, f"failed to restore {key_path}: {explain(restored)}"
+
+    login_tokens(account)
