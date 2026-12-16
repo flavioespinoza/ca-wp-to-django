@@ -47,6 +47,11 @@ const ONLY_ON_ONE_SITE = [
     reason: "The words Posted by repeated the reviewer's name and are dropped (decision 410.7).",
   },
   {
+    site: WORDPRESS, pages: ["brands"], selector: ".pagination", holdsNoLink: true,
+    reason: "With one page of brands WordPress prints an empty .pagination box (24 pixels of margin, no link) "
+      + "and ours prints none (criterion I118-AC5). If the box holds a link, the pages differ in earnest and the test fails.",
+  },
+  {
     site: DJANGO, pages: ["brands"], selector: ".brand-list__controls, .section-header",
     reason: "The filter, the sort control, the Results heading, and the count are the brand list's own (spec 420).",
   },
@@ -116,13 +121,14 @@ async function open(site, name, width) {
   if (site === DJANGO && name === "brands") await page.locator("article.card").first().waitFor();
 
   for (const step of ONLY_ON_ONE_SITE.filter((one) => one.site === site && one.pages.includes(name))) {
-    const { taken, moved } = await page.evaluate(({ selector, text }) => {
+    const { taken, moved, links } = await page.evaluate(({ selector, text }) => {
       const boxes = () =>
         [...document.querySelectorAll("body *")]
           .filter((element) => !element.closest(selector))
           .map((element) => [element, JSON.stringify(element.getBoundingClientRect())]);
       const before = new Map(boxes());
       let taken = 0;
+      const links = [...document.querySelectorAll(selector)].reduce((sum, element) => sum + element.querySelectorAll("a[href]").length, 0);
       for (const element of document.querySelectorAll(selector)) {
         const was = element.textContent;
         if (text) element.textContent = was.replace(new RegExp(text, "s"), "");
@@ -130,9 +136,10 @@ async function open(site, name, width) {
         if (!text || element.textContent !== was) taken += 1;
       }
       const moved = boxes().filter(([element, box]) => before.get(element) !== box);
-      return { taken, moved: moved.map(([element]) => `${element.tagName}.${element.className}`) };
+      return { taken, links, moved: moved.map(([element]) => `${element.tagName}.${element.className}`) };
     }, { selector: step.selector, text: step.text });
     assert.ok(taken > 0, `${site}${address} no longer has ${step.selector}`);
+    if (step.holdsNoLink) assert.equal(links, 0, `${step.selector} on ${site}${address} holds ${links} link(s); only an empty box is a known difference`);
     if (step.takesNoRoom) assert.deepEqual(moved, [], `${step.selector} takes room on ${address} at ${width}`);
   }
   if (CARDS_IN_OWN_ORDER.includes(name)) {
