@@ -119,6 +119,8 @@ if (inGroup("g1")) {
       assert.match(text, /Not yet rated/);
       assert.doesNotMatch(text, /\bnull\b/i);
       assert.doesNotMatch(text, /\b0\.0\b/);
+      // The text a screen reader reads is the label, which textContent does not hold (issue #129).
+      assert.equal(await unrated.locator(".stars").getAttribute("aria-label"), "Not yet rated");
     });
   });
 
@@ -314,6 +316,10 @@ if (inGroup("g2")) {
       assert.equal(await page.getByRole("combobox", { name: "Sort by" }).count(), 1);
       assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
       assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
+      // Both buttons carry the theme's page-numbers class, as the links of a brand's page do (issue #129).
+      assert.equal(
+        await page.locator("nav.pagination button.page-numbers").count(), 2, "Previous and Next have lost the class page-numbers",
+      );
     });
   });
 
@@ -416,6 +422,10 @@ if (inGroup("g3")) {
       await page.waitForFunction(() =>
         (document.querySelector("article.card h3")?.textContent || "").includes("Brand 13")
       );
+      // The hidden word after the count follows the count: Brand 13 has 5 reviews, the next card has 1 (issue #129).
+      const counts = await page.locator("article.card .card__count").allTextContents();
+      assert.equal(counts[0].replace(/\s+/g, " ").trim(), "(5 reviews)");
+      assert.equal(counts[1].replace(/\s+/g, " ").trim(), "(1 review)");
     });
   });
 
@@ -437,6 +447,12 @@ if (inGroup("g3")) {
       await cb.focus();
       const outline = await cb.evaluate((el) => getComputedStyle(el).outlineStyle);
       assert.notEqual(outline, "none");
+      // Our outline, not the browser's own: 2px solid in the primary colour (issue #129).
+      const ours = await cb.evaluate((el) => {
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el);
+        return `${outlineWidth} ${outlineStyle} ${outlineColor}`;
+      });
+      assert.equal(ours, "2px solid rgb(15, 118, 110)", "The focus outline is not the one of the app layer");
       await page.keyboard.press("Space");
       await page.waitForFunction(() => new URLSearchParams(location.search).getAll("industry").includes("insurance"));
       const nextBtn = page.getByRole("button", { name: "Next" });
