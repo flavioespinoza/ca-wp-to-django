@@ -526,9 +526,9 @@ gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
   --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111)"
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
-  --allow-seal-break "the theme's class names (issue #111)"
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -544,7 +544,7 @@ evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. Modules 410 and 420 gained assertions after that for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129). [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 

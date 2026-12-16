@@ -544,6 +544,13 @@ def test_i30_ac11_brand_page_pagination_20_per_page():
     assert "(25 reviews)" in doc.find_all(cls="brand-hero")[0].text_content()
     assert len(doc.find_all(cls="review-item")) == 20
     assert len(doc.find_all(cls="pagination")) == 1
+    # Issue #129: the theme styles its page buttons by class, and a screen reader is told which page it is on.
+    pagination = doc.find_all(cls="pagination")[0]
+    current = [n for n in pagination.find_all(cls="page-numbers") if n.attrs.get("aria-current") == "page"]
+    others = [n for n in pagination.find_all(tag="a") if n.attrs.get("aria-current") is None]
+    assert [n.text_content().strip() for n in current] == ["1"], "page 1 is not the one page marked aria-current"
+    assert [n.text_content().strip() for n in others] == ["2"], "page 2 is not the one other page link"
+    assert all("page-numbers" in n.classes for n in others), "a page link has lost the class page-numbers"
 
 
 def test_i30_ac12_brand_page_past_end_404():
