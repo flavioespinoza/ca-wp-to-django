@@ -10,10 +10,33 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - App-layer SCSS partials under `frontend/scss/app/` and Django management command `compile_scss` using `sass-embedded` (issue [#111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111), [PR #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113)).
 - Focus restoration after "Clear filters" and "Retry", plus screen-reader error announcement on failed brand list loads (issue [#117](https://github.com/flavioespinoza/ca-wp-to-django/issues/117), [PR #132](https://github.com/flavioespinoza/ca-wp-to-django/pull/132)).
+- The city of a brand's headquarters on the cards of the Brands page, and `headquarters` in each row of `GET /api/brands/` (issue [#139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139), [PR #142](https://github.com/flavioespinoza/ca-wp-to-django/pull/142)).
+- `ENVIRONMENT`, required on the main app: `development`, `preview`, or `production`. Every page that is not `production` shows it as a watermark (issue [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116), [PR #141](https://github.com/flavioespinoza/ca-wp-to-django/pull/141)).
+- Industries, reviewers, brands, and reviews can be made in Django without a WordPress id (migration `0003`). Saving a brand or a review makes its plain text from its HTML, and an empty short description is filled (issue [#125](https://github.com/flavioespinoza/ca-wp-to-django/issues/125), [PR #128](https://github.com/flavioespinoza/ca-wp-to-django/pull/128)).
+- HTTPS settings for both services, off by default: the redirect, HSTS, the proxy header, and on the main app a secure CSRF cookie. A wrong value stops the start (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
+- A documentation site built from the code comments with `docker compose run --rm docs`, and a workflow that publishes it from `main` (issue [#119](https://github.com/flavioespinoza/ca-wp-to-django/issues/119), [PR #136](https://github.com/flavioespinoza/ca-wp-to-django/pull/136)).
+- This changelog (issue [#114](https://github.com/flavioespinoza/ca-wp-to-django/issues/114), [PR #137](https://github.com/flavioespinoza/ca-wp-to-django/pull/137)).
+- The story of the stylesheet that passed every test, in [how the method improved](docs/DOC__ca-wp-to-django--how-the-method-improved.md), and What This Spec Missed in module spec 400 (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), [PR #138](https://github.com/flavioespinoza/ca-wp-to-django/pull/138)).
+- [What we caught in the old site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md): which numbers differ from WordPress on purpose, and why ([PR #140](https://github.com/flavioespinoza/ca-wp-to-django/pull/140)).
 
 ### Changed
 
 - Theme-layer SCSS partials rebuilt on the WordPress theme's own class names (issue [#111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111), [PR #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113)).
+- Both services run two workers of 16 threads, so one silent connection no longer stops the app for 30 seconds (issue [#115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115), [PR #124](https://github.com/flavioespinoza/ca-wp-to-django/pull/124)).
+- The brand list: Back returns to the same card, the old cards stay dimmed while new ones load, the review quote has quotation marks and Review by, one brand is counted as `1 brand`, and the page buttons appear only when there is more than one page (issue [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [PR #134](https://github.com/flavioespinoza/ca-wp-to-django/pull/134)).
+- Every page title ends with the site's name, except a brand's own SEO title (issue [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [PR #134](https://github.com/flavioespinoza/ca-wp-to-django/pull/134)).
+- The auth service always sends `X-Frame-Options: DENY` (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
+- The front-end tests catch ten faults that they missed before (issue [#129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), [PR #133](https://github.com/flavioespinoza/ca-wp-to-django/pull/133)).
+
+### Fixed
+
+- A text that is cut ends in `…` with no dot and no space before it (issue [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [PR #134](https://github.com/flavioespinoza/ca-wp-to-django/pull/134)).
+- `import_wordpress --prune` no longer counts or deletes rows made in Django, and names a row whose slug one of them already holds (issue [#125](https://github.com/flavioespinoza/ca-wp-to-django/issues/125), [PR #128](https://github.com/flavioespinoza/ca-wp-to-django/pull/128)).
+- An empty `DJANGO_SECRET_KEY` or `AUTH_SECRET_KEY` reaches the service, which then refuses to start. Before, `docker-compose.yml` put the public placeholder in its place (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
+- `create_account` checks the name and the email before it asks for a password (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
+- A refresh token works once, also when several requests send it at the same instant, and the new refresh token carries the account's role of that moment (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
+- The auth service answers `503`, not `500`, when a key file is missing, empty, or not a key (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
+- The redirect from an address with capital letters keeps the query string (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
 
 ### Removed
 

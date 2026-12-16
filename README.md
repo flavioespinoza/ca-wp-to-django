@@ -419,7 +419,7 @@ echo
 | `industry` | an industry slug, repeatable; a brand matches any of them | `400`, naming `industry` |
 | `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400`, naming `ordering` |
 
-Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the reviews, one decimal, `null` with no reviews), `review_count`, `short_description`, and `top_review` ([module spec 200](docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md)).
+Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the reviews, one decimal, `null` with no reviews), `review_count`, `headquarters` (an empty string when there is none), `short_description`, and `top_review` ([module spec 200](docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md)).
 
 ## Compile The SCSS
 
@@ -523,6 +523,7 @@ docker pull mcr.microsoft.com/playwright:v1.66.0-noble
 docker compose --profile e2e run --rm -T --no-deps -e PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 playwright npm ci
 node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
+frontend/tests/acceptance/run-i116-e2e.sh
 frontend/tests/acceptance/run-i111-e2e.sh
 ```
 
@@ -531,8 +532,8 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-123 passed
-33 passed
+173 passed
+39 passed
 18 passed, 1 deselected
 6 passed
 1 passed
@@ -542,9 +543,14 @@ pass 12
 pass 3
 pass 4
 pass 16
-pass 5
+pass 6
 pass 1
 pass 8
+pass 5
+pass 1
+pass 3
+pass 3
+pass 3
 pass 3
 pass 2
 pass 2
@@ -552,7 +558,7 @@ pass 2
 pass 1
 ```
 
-The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
+The script before the last reads the watermark of [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) once for each of the three values of `ENVIRONMENT`. The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
 
 The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
 
@@ -604,7 +610,7 @@ evidence ok: 8/8 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 19/19 criteria verified
 evidence ok: 23/23 criteria verified
-evidence ok: 18/18 criteria verified
+evidence ok: 24/24 criteria verified
 evidence ok: 15/15 criteria verified
 evidence ok: 14/14 criteria verified
 evidence ok: 26/26 criteria verified
