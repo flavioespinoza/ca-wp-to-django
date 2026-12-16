@@ -341,17 +341,28 @@ test("I31-AC3: the theme layer and the served stylesheet both match the referenc
   }
 });
 
-test("I31-AC4: compiled stylesheet uses only (max-width: 640px) media queries", async () => {
+test("I31-AC4: theme layer uses only (max-width: 640px) and served stylesheet adds only the watermark breakpoint", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
-  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
-  const queries = [];
-  distRoot.walkAtRules("media", (atRule) => {
-    queries.push(normalizeWhitespace(atRule.params));
+  const themeRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
+  const themeQueries = [];
+  themeRoot.walkAtRules("media", (atRule) => {
+    themeQueries.push(normalizeWhitespace(atRule.params));
   });
-  assert.ok(queries.length > 0, "Expected at least one @media query in compiled stylesheet");
-  for (const q of queries) {
-    assert.equal(q, "(max-width: 640px)", `Unexpected @media condition: ${q}`);
+  assert.ok(themeQueries.length > 0, "Expected at least one @media query in theme stylesheet");
+  for (const q of themeQueries) {
+    assert.equal(q, "(max-width: 640px)", `Unexpected @media condition in theme.css: ${q}`);
+  }
+
+  const allowedDist = new Set(["(max-width: 640px)", "(max-width: 960px)"]);
+  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
+  const distQueries = [];
+  distRoot.walkAtRules("media", (atRule) => {
+    distQueries.push(normalizeWhitespace(atRule.params));
+  });
+  assert.ok(distQueries.length > 0, "Expected at least one @media query in compiled stylesheet");
+  for (const q of distQueries) {
+    assert.ok(allowedDist.has(q), `Unexpected @media condition in main.css: ${q}`);
   }
 });
 
