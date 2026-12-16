@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v27 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
+v28 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -373,6 +373,14 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
   - After, on the running stack from the host, three tries each, slowest answer: `/brand/` on the main app, 1 silent 0.13 seconds, 6 silent 0.01, 15 silent 0.14, 20 silent 4.00 (2 of 3 under 1 second); `/healthz/` on the auth service, 0.21, 0.02, 0.01, and 4.01 (2 of 3). Before, on the same stack: the main app took 31.66 seconds with 1 silent connection and gave no answer in 45 seconds with 20; the auth service took 0.20 seconds with 1 and gave no answer in 45 seconds with 20.
 - **Proof:** the tests `I115-AC1` to `I115-AC6` in `backend/tests/acceptance/test_i115_idle_connections.py`, red on the plain workers and green on these, with every planted fault caught, in [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md). Specs: [100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections) v5, [310](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions) v4, [330](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions) v4. Approved by the merge of the pull request that adds this entry.
 - **Session point:** issue #115.
+
+## D43. Catalog Rows Can Be Created In Django Without WordPress
+
+- **Time:** Tue Dec 15 2026 - 12:35 PM (MST)
+- **What:** `Industry.wp_term_id`, `Reviewer.wp_user_id`, `Brand.wp_post_id`, and `Review.wp_post_id` are nullable unique integers (`unique=True, null=True, blank=True`). Saving a `Brand` or `Review` always derives `body_text` from `body_html` whenever `body_html` is written (no extra query), and saving a `Brand` with an empty `short_description` fills it from the first 22 words capped at 500 characters. `import_wordpress` ignores `wp_*_id IS NULL` rows when checking empty-source `--prune` refusal, counting `missing`, or pruning, refuses to cascade-delete a missing WordPress brand that still holds Django-native reviews, and rejects WordPress slug collisions with a plain-language message.
+- **Why:** after cut-over (D11), Django owns the catalog and must be able to create new industries, reviewers, brands, and reviews without inventing synthetic WordPress IDs, while keeping repeated WordPress imports idempotent and safe for native content.
+- **Proof:** [issue #125](https://github.com/flavioespinoza/ca-wp-to-django/issues/125) and [module spec 230](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#decisions), amending [module spec 200](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#the-models) and [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions).
+- **Session point:** issue #125, items C to E and I.
 
 ## D44. ENVIRONMENT Is Only A Label
 
