@@ -30,7 +30,7 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 LIST_PATH = "/api/brands/"
 STAMP = "2026-01-01T00:00:00Z"
-ROW_KEYS = {"name", "slug", "industry", "average_rating", "review_count", "short_description", "top_review"}
+ROW_KEYS = {"name", "slug", "industry", "average_rating", "review_count", "headquarters", "short_description", "top_review"}
 TOP_KEYS = {"title", "snippet", "rating", "reviewer_name", "published_at", "slug"}
 LONG = 250
 SHORT = 150
@@ -246,8 +246,8 @@ def test_i37_ac2_top_review_holds_exactly_six_keys():
     assert isinstance(top["published_at"], str) and top["published_at"].endswith("Z"), top["published_at"]
 
 
-def test_i37_ac3_a_row_holds_exactly_seven_keys():
-    """I37-AC3: a row holds exactly seven keys, the six of module 200 and `top_review`.
+def test_i37_ac3_a_row_holds_exactly_eight_keys():
+    """I37-AC3: a row holds exactly eight keys, the seven of module 200 and `top_review`.
 
     Planted fault: the row also carries the review's id.
     Source: new; the run 4 F52 and run 9 B11 records hold no command text to port.

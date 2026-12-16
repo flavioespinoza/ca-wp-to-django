@@ -1,0 +1,14 @@
+// A long name wraps (issue #106), and the review count sits beside the stars, which was an inline style
+// in single-brand.php.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.brand-hero {
+  overflow-wrap: anywhere;
+}
+
+.brand-hero__count {
+  margin-left: space(8);
+}

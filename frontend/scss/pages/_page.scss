@@ -1,0 +1,15 @@
+// A plain page: About, and the page for an address that does not exist.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+
+.page-body {
+  @include card-surface(space(32));
+  margin: space(48) 0;
+
+  h1 {
+    margin-top: 0;
+    font-size: font-size(12);
+  }
+}

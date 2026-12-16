@@ -1,0 +1,50 @@
+// The site header, its title, and its menu.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+
+.site-header {
+  background: color(surface);
+  border-bottom: border-width(thin) solid color(border);
+  padding: space(18) 0;
+
+  .container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: space(24);
+
+    @include respond-below(narrow) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: space(12);
+    }
+  }
+}
+
+.site-title {
+  font-size: font-size(9);
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: tracking(tight);
+
+  a {
+    color: color(text);
+  }
+}
+
+.site-nav {
+  display: flex;
+  gap: space(22);
+  font-size: font-size(5);
+
+  a {
+    color: color(text);
+    font-weight: 500;
+
+    &:hover {
+      color: color(primary);
+    }
+  }
+}

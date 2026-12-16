@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Tue Dec 15 2026 - 08:06 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -36,11 +36,11 @@ The second Django project: the auth service, in its own container with its own d
 | Decision | Value |
 |----------|-------|
 | `310.1` Where it lives | `authservice/`, a Django project with the settings package `authservice/config/` and one app, `authservice/accounts/`. Reason: [spec 000, row `0.3`][s000-0]. |
-| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
+| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. It runs two workers of 16 threads, the same as the main app ([decision `100.11`][s100-d]), so a connection that sends nothing does not stop a login. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
 | `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag]. |
 | `310.4` Login | `POST /api/token/` with `username` and `password` answers `200` with `access` and `refresh`. A wrong password, an unknown name, and an inactive account all answer `401` with the same body, so the answer never says which was wrong. Reason: [spec 000, row `7.8`][s000-7], [finding `AK`][f-ak]. |
 | `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [module spec 300, decision `300.5`][s300], [finding `AJ`][f-aj]. |
-| `310.6` Refresh | `POST /api/token/refresh/` with `refresh` answers `200` with a new `access` and a new `refresh`. The refresh token just used is dead from that moment. A refresh token lives one day. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
+| `310.6` Refresh | `POST /api/token/refresh/` with `refresh` answers `200` with a new `access` and a new `refresh`. The refresh token just used is dead from the moment the first request is stored; requests that arrive at the same instant with the same token may each be accepted (Not Proven `C`, [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131)). A refresh token lives one day. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `310.7` A refresh reads the account again | The new access token's role is the account's role in the database at that moment, not the role the old token carried. An account that is no longer active gets `401`. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `310.8` The keys | One RSA key pair, 2048 bits, made by the service the first time it starts and found no key. The private key sits in a volume only `auth` mounts. The public key is also written to a second volume that other services may mount read-only. No key is in the repository or in the image. Reason: [spec 000, row `7.2`][s000-7], [finding `BD`][f-bd]. |
 | `310.9` The emergency lever | `manage.py rotate_keys` makes a new pair. Every token issued before it stops verifying at once. Reason: [spec 000, row `7.7`][s000-7]. |
@@ -148,7 +148,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 
 - **`A`**: `Guessing Passwords` -- nothing limits login attempts. It is out of this module's scope and would be the first thing to add before real use.
 - **`B`**: `The Five Minutes` -- that an access token dies after 300 seconds is shown by its `exp`, and by the library's own criterion for an expired token. No test waits five minutes.
-- **`C`**: `Two Requests At Once` -- two refreshes with the same token at the same instant are not raced against each other.
+- **`C`**: `Two Requests At Once` -- decision `310.6` says a refresh token is dead from the moment it is used, and that does not hold for requests that arrive together. Measured on Dec 15 2026 with 8 requests at once and one refresh token: all 8 were accepted in 30 of 30 rounds on two workers of 16 threads, and in 2 of the 8 requests sent at once with the old plain workers. A token used a moment after another use is refused; a token used by several requests at the same instant may be accepted by each. The fix is in code, [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), and is not part of issue #115.
 - **`D`**: `Other Services After A Key Rotation` -- that the main app picks up a new public key is module `330`'s to show.
 - **`E`**: `The Key's Strength And Storage` -- a 2048-bit key in a volume is right for a laptop. A real deployment keeps the private key in a secrets store; nothing here shows that.
 - **`F`**: `Secrets In Logs` -- Rule `A` and Rule `E` are shown by reading the code and one sample of the logs in the evidence file, not by a criterion.
@@ -170,6 +170,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v1 | Initial draft: the account, login and refresh, the keys, fourteen decisions, an Option B table, eighteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 27 tests, and at most 270 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | Decision `310.2` says the service runs two workers of 16 threads, as the main app does, after [issue #115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115) showed that a plain worker stops for one silent connection, and two plain workers for two. No criterion and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
@@ -195,3 +196,4 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [d9]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d9-the-auth-service-has-its-own-container-and-its-own-database
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
+[s100-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections

@@ -9,8 +9,9 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "../../..");
 const FRONTEND_DIR = path.join(REPO_ROOT, "frontend");
 const SCSS_DIR = path.join(FRONTEND_DIR, "scss");
 const DIST_CSS = path.join(FRONTEND_DIR, "dist", "main.css");
+const THEME_CSS = path.join(FRONTEND_DIR, "dist", "theme.css");
 const REF_CSS = path.join(REPO_ROOT, "reference", "theme.css");
-const SASS_BIN = path.join(FRONTEND_DIR, "node_modules", ".bin", "sass");
+const MANAGE_PY = process.env.MANAGE_PY || path.join(REPO_ROOT, "backend", "manage.py");
 
 const BARE_ELEMENT_ROWS = [
   { name: "bare *", selectors: ["*"] },
@@ -21,78 +22,109 @@ const BARE_ELEMENT_ROWS = [
   { name: "bare img", selectors: ["img"] },
 ];
 
+// The theme layer keeps the reference's own selectors, so each row holds one list (issue #111).
 const CLASS_MAP = [
-  { oldSelectors: [".container"], newSelectors: [".container"] },
-  { oldSelectors: [".site-header"], newSelectors: [".site-header"] },
-  { oldSelectors: [".container", ".site-header .container"], newSelectors: [".container", ".site-header__inner"] },
-  { oldSelectors: [".site-title"], newSelectors: [".site-header__title"] },
-  { oldSelectors: [".site-title a"], newSelectors: [".site-header__title-link"] },
-  { oldSelectors: [".site-nav"], newSelectors: [".site-nav"] },
-  { oldSelectors: [".site-nav a"], newSelectors: [".site-nav__link"] },
-  { oldSelectors: [".site-nav a:hover"], newSelectors: [".site-nav__link:hover"] },
-  { oldSelectors: [".hero"], newSelectors: [".hero"] },
-  { oldSelectors: [".hero h1"], newSelectors: [".hero__title"] },
-  { oldSelectors: [".hero p"], newSelectors: [".hero__lead"] },
-  { oldSelectors: [".section"], newSelectors: [".section"] },
-  { oldSelectors: [".section h2"], newSelectors: [".section__title"] },
-  { oldSelectors: [".section-header"], newSelectors: [".section__header"] },
-  { oldSelectors: [".section h2", ".section-header h2"], newSelectors: [".section__title", ".section__title--flush"] },
-  { oldSelectors: [".section-header a"], newSelectors: [".section__more"] },
-  { oldSelectors: [".grid"], newSelectors: [".card-grid"] },
-  { oldSelectors: [".card"], newSelectors: [".card"] },
-  { oldSelectors: [".card:hover"], newSelectors: [".card:hover"] },
-  { oldSelectors: [".card h3"], newSelectors: [".card__title"] },
-  { oldSelectors: [".card h3 a"], newSelectors: [".card__title-link"] },
-  { oldSelectors: [".card .meta"], newSelectors: [".card__meta"] },
-  { oldSelectors: [".card .excerpt"], newSelectors: [".card__excerpt"] },
-  { oldSelectors: [".stars"], newSelectors: [".stars"] },
-  { oldSelectors: [".stars .star-full"], newSelectors: [".stars__star--full"] },
-  { oldSelectors: [".stars .star-empty"], newSelectors: [".stars__star--empty"] },
-  { oldSelectors: [".stars .rating-value"], newSelectors: [".stars__value"] },
-  { oldSelectors: [".badge"], newSelectors: [".badge"] },
-  { oldSelectors: [".brand-hero"], newSelectors: [".brand-hero"] },
-  { oldSelectors: [".brand-hero h1"], newSelectors: [".brand-hero__title"] },
-  { oldSelectors: [".brand-hero .brand-meta"], newSelectors: [".brand-hero__meta"] },
-  { oldSelectors: [".brand-hero .brand-meta strong"], newSelectors: [".brand-hero__meta-value"] },
-  { oldSelectors: [".brand-body"], newSelectors: [".brand-body"] },
-  { oldSelectors: [".brand-body .content"], newSelectors: [".brand-body__content"] },
-  { oldSelectors: [".reviews-section"], newSelectors: [".reviews-section"] },
-  { oldSelectors: [".reviews-section h2"], newSelectors: [".reviews-section__title"] },
-  { oldSelectors: [".review-item"], newSelectors: [".review-item"] },
-  { oldSelectors: [".review-item .review-head"], newSelectors: [".review-item__head"] },
-  { oldSelectors: [".review-item h3"], newSelectors: [".review-item__title"] },
-  { oldSelectors: [".review-item h3 a"], newSelectors: [".review-item__title-link"] },
-  { oldSelectors: [".review-item .review-byline"], newSelectors: [".review-item__byline"] },
-  { oldSelectors: [".review-item .review-body"], newSelectors: [".review-item__body"] },
-  { oldSelectors: [".review-hero"], newSelectors: [".review-hero"] },
-  { oldSelectors: [".review-hero .brand-link"], newSelectors: [".review-hero__brand-link"] },
-  { oldSelectors: [".review-hero h1"], newSelectors: [".review-hero__title"] },
-  { oldSelectors: [".site-footer"], newSelectors: [".site-footer"] },
-  { oldSelectors: [".site-footer a"], newSelectors: [".site-footer__link"] },
-  { oldSelectors: [".page-body"], newSelectors: [".page-body"] },
-  { oldSelectors: [".page-body h1"], newSelectors: [".page-body__title"] },
-  { oldSelectors: [".pagination"], newSelectors: [".pagination"] },
-  { oldSelectors: [".pagination .page-numbers"], newSelectors: [".pagination__item"] },
-  { oldSelectors: [".pagination .page-numbers", ".pagination .page-numbers.current"], newSelectors: [".pagination__item", ".pagination__item--current"] },
+  { selectors: [".container"] },
+  { selectors: [".site-header"] },
+  { selectors: [".container", ".site-header .container"] },
+  { selectors: [".site-title"] },
+  { selectors: [".site-title a"] },
+  { selectors: [".site-nav"] },
+  { selectors: [".site-nav a"] },
+  { selectors: [".site-nav a:hover"] },
+  { selectors: [".hero"] },
+  { selectors: [".hero h1"] },
+  { selectors: [".hero p"] },
+  { selectors: [".section"] },
+  { selectors: [".section h2"] },
+  { selectors: [".section-header"] },
+  { selectors: [".section h2", ".section-header h2"] },
+  { selectors: [".section-header a"] },
+  { selectors: [".grid"] },
+  { selectors: [".card"] },
+  { selectors: [".card:hover"] },
+  { selectors: [".card h3"] },
+  { selectors: [".card h3 a"] },
+  { selectors: [".card .meta"] },
+  { selectors: [".card .excerpt"] },
+  { selectors: [".stars"] },
+  { selectors: [".stars .star-full"] },
+  { selectors: [".stars .star-empty"] },
+  { selectors: [".stars .rating-value"] },
+  { selectors: [".badge"] },
+  { selectors: [".brand-hero"] },
+  { selectors: [".brand-hero h1"] },
+  { selectors: [".brand-hero .brand-meta"] },
+  { selectors: [".brand-hero .brand-meta strong"] },
+  { selectors: [".brand-body"] },
+  { selectors: [".brand-body .content"] },
+  { selectors: [".reviews-section"] },
+  { selectors: [".reviews-section h2"] },
+  { selectors: [".review-item"] },
+  { selectors: [".review-item .review-head"] },
+  { selectors: [".review-item h3"] },
+  { selectors: [".review-item h3 a"] },
+  { selectors: [".review-item .review-byline"] },
+  { selectors: [".review-item .review-body"] },
+  { selectors: [".review-hero"] },
+  { selectors: [".review-hero .brand-link"] },
+  { selectors: [".review-hero h1"] },
+  { selectors: [".site-footer"] },
+  { selectors: [".site-footer a"] },
+  { selectors: [".page-body"] },
+  { selectors: [".page-body h1"] },
+  { selectors: [".pagination"] },
+  { selectors: [".pagination .page-numbers"] },
+  { selectors: [".pagination .page-numbers", ".pagination .page-numbers.current"] },
 ];
 
-const REPLACED_OLD_CLASSES = [
-  "site-title",
-  "section-header",
-  "grid",
-  "meta",
-  "excerpt",
-  "star-full",
-  "star-empty",
-  "rating-value",
-  "brand-meta",
-  "content",
-  "review-head",
-  "review-byline",
-  "review-body",
-  "brand-link",
-  "page-numbers",
-  "current",
+// The names this tree used before issue #111. None of them may come back.
+const REPLACED_CLASSES = [
+  "brand-body__content",
+  "brand-hero__meta",
+  "brand-hero__meta-value",
+  "brand-hero__title",
+  "card-grid",
+  "card__excerpt",
+  "card__meta",
+  "card__title",
+  "card__title-link",
+  "hero__lead",
+  "hero__title",
+  "page-body__title",
+  "pagination__item",
+  "pagination__item--current",
+  "review-hero__brand-link",
+  "review-hero__title",
+  "review-item__body",
+  "review-item__byline",
+  "review-item__head",
+  "review-item__title",
+  "review-item__title-link",
+  "reviews-section__title",
+  "section__header",
+  "section__more",
+  "section__title",
+  "section__title--flush",
+  "site-footer__link",
+  "site-header__inner",
+  "site-header__title",
+  "site-header__title-link",
+  "site-nav__link",
+  "stars__star--empty",
+  "stars__star--full",
+  "stars__value",
+];
+
+// What the app layer may say about a class of the theme, and why. Everything else it says about one fails
+// I31-AC2, I31-AC3, or I31-AC14: the site is served main.css, so main.css must still draw the theme.
+// An entry that changes a property the theme sets on that selector would have to say so in its reason.
+const ALLOWED_ADDITIONS = [
+  { selector: ".card", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps inside its card (issue #106)" },
+  { selector: ".review-item", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps inside its review (issue #106)" },
+  { selector: ".brand-body", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a brand's or a review's own text (issue #106)" },
+  { selector: ".brand-hero", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a brand's name (issue #106)" },
+  { selector: ".review-hero", property: "overflow-wrap", value: "anywhere", reason: "a long word wraps in a review's title (issue #106)" },
 ];
 
 async function loadPostcss() {
@@ -102,6 +134,27 @@ async function loadPostcss() {
 
 function assertDistExists() {
   assert.ok(fs.existsSync(DIST_CSS), `Compiled stylesheet missing at ${DIST_CSS}`);
+  assert.ok(fs.existsSync(THEME_CSS), `Compiled theme layer missing at ${THEME_CSS}`);
+}
+
+/** Compile files of one SCSS folder with Django's command, and return its result and the CSS of each. */
+function compile(entries, sourceDir = SCSS_DIR) {
+  const outputDir = fs.mkdtempSync(path.join(os.tmpdir(), "i31-css-"));
+  try {
+    const res = spawnSync(
+      "python",
+      [MANAGE_PY, "compile_scss", "--source-dir", sourceDir, "--output-dir", outputDir, ...entries],
+      { encoding: "utf8" }
+    );
+    const css = {};
+    for (const entry of entries) {
+      const file = path.join(outputDir, entry.replace(/\.scss$/, ".css"));
+      if (fs.existsSync(file)) css[entry] = fs.readFileSync(file, "utf8");
+    }
+    return { status: res.status, stderr: res.stderr, css };
+  } finally {
+    fs.rmSync(outputDir, { recursive: true, force: true });
+  }
 }
 
 function assertScssExists() {
@@ -179,10 +232,9 @@ function collectDecls(root, targetSelectors, width) {
       return;
     }
     if (node.type === "atrule") {
-      if (node.name.toLowerCase() === "media") {
-        if (mediaMatchesWidth(node.params, width)) {
-          for (const child of node.nodes) walkNode(child, true);
-        }
+      assert.equal(node.name.toLowerCase(), "media", `Unexpected @${node.name} in a stylesheet`);
+      if (mediaMatchesWidth(node.params, width)) {
+        for (const child of node.nodes) walkNode(child, true);
       }
       return;
     }
@@ -190,20 +242,18 @@ function collectDecls(root, targetSelectors, width) {
       const ruleSels = node.selectors.map(normalizeSelector);
       if (ruleSels.some((s) => targets.has(s))) {
         node.walkDecls((decl) => {
-          decls[decl.prop.toLowerCase()] = resolveValue(decl.value, rootVars);
+          decls[decl.prop.toLowerCase()] = resolveValue(decl.value, rootVars) + (decl.important ? " !important" : "");
         });
       }
     }
   }
 
   walkNode(root, true);
-  if (decls["flex-direction"] === "row") {
-    delete decls["flex-direction"];
-  }
   return decls;
 }
 
-function compareReferenceAndDistAtWidth(refRoot, distRoot, width) {
+/** Compare every selector of the reference, hover included. `additions` are the declarations allowed on top. */
+function compareReferenceAndDistAtWidth(refRoot, distRoot, width, additions = []) {
   for (const bare of BARE_ELEMENT_ROWS) {
     const expected = collectDecls(refRoot, bare.selectors, width);
     const actual = collectDecls(distRoot, bare.selectors, width);
@@ -214,13 +264,16 @@ function compareReferenceAndDistAtWidth(refRoot, distRoot, width) {
     );
   }
   for (const row of CLASS_MAP) {
-    const expected = collectDecls(refRoot, row.oldSelectors, width);
-    const actual = collectDecls(distRoot, row.newSelectors, width);
-    assert.ok(Object.keys(expected).length > 0, `No reference declarations found for ${row.oldSelectors.join(" + ")}`);
+    const expected = collectDecls(refRoot, row.selectors, width);
+    const actual = collectDecls(distRoot, row.selectors, width);
+    assert.ok(Object.keys(expected).length > 0, `No reference declarations found for ${row.selectors.join(" + ")}`);
+    for (const { selector, property, value } of additions) {
+      if (row.selectors.includes(selector)) expected[property] = value;
+    }
     assert.deepEqual(
       actual,
       expected,
-      `Class Map row (${row.oldSelectors.join(" + ")} -> ${row.newSelectors.join(" + ")}) mismatch at ${width}px`
+      `Class Map row (${row.selectors.join(" + ")}) mismatch at ${width}px`
     );
   }
 }
@@ -268,35 +321,48 @@ function snapshotDir(dir) {
   return snap;
 }
 
-test("I31-AC2: compiled stylesheet matches reference declarations at 1280px", async () => {
+test("I31-AC2: the theme layer and the served stylesheet both match the reference at 1280px", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
   const refRoot = postcss.parse(fs.readFileSync(REF_CSS, "utf8"));
-  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
-  compareReferenceAndDistAtWidth(refRoot, distRoot, 1280);
+  compareReferenceAndDistAtWidth(refRoot, postcss.parse(fs.readFileSync(THEME_CSS, "utf8")), 1280);
+  compareReferenceAndDistAtWidth(refRoot, postcss.parse(fs.readFileSync(DIST_CSS, "utf8")), 1280, ALLOWED_ADDITIONS);
 });
 
-test("I31-AC3: compiled stylesheet matches reference declarations at 320px, 640px, and 641px", async () => {
+test("I31-AC3: the theme layer and the served stylesheet both match the reference at 320px, 640px, and 641px", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
   const refRoot = postcss.parse(fs.readFileSync(REF_CSS, "utf8"));
+  const themeRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
   const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
   for (const width of [320, 640, 641]) {
-    compareReferenceAndDistAtWidth(refRoot, distRoot, width);
+    compareReferenceAndDistAtWidth(refRoot, themeRoot, width);
+    compareReferenceAndDistAtWidth(refRoot, distRoot, width, ALLOWED_ADDITIONS);
   }
 });
 
-test("I31-AC4: compiled stylesheet uses only (width > 640px) media queries", async () => {
+test("I31-AC4: theme layer uses only (max-width: 640px) and served stylesheet adds only the watermark breakpoint", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
-  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
-  const queries = [];
-  distRoot.walkAtRules("media", (atRule) => {
-    queries.push(normalizeWhitespace(atRule.params));
+  const themeRoot = postcss.parse(fs.readFileSync(THEME_CSS, "utf8"));
+  const themeQueries = [];
+  themeRoot.walkAtRules("media", (atRule) => {
+    themeQueries.push(normalizeWhitespace(atRule.params));
   });
-  assert.ok(queries.length > 0, "Expected at least one @media query in compiled stylesheet");
-  for (const q of queries) {
-    assert.equal(q, "(width > 640px)", `Unexpected @media condition: ${q}`);
+  assert.ok(themeQueries.length > 0, "Expected at least one @media query in theme stylesheet");
+  for (const q of themeQueries) {
+    assert.equal(q, "(max-width: 640px)", `Unexpected @media condition in theme.css: ${q}`);
+  }
+
+  const allowedDist = new Set(["(max-width: 640px)", "(max-width: 960px)"]);
+  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
+  const distQueries = [];
+  distRoot.walkAtRules("media", (atRule) => {
+    distQueries.push(normalizeWhitespace(atRule.params));
+  });
+  assert.ok(distQueries.length > 0, "Expected at least one @media query in compiled stylesheet");
+  for (const q of distQueries) {
+    assert.ok(allowedDist.has(q), `Unexpected @media condition in main.css: ${q}`);
   }
 });
 
@@ -356,26 +422,36 @@ test("I31-AC6: custom properties are defined once, used at least once, never und
   }
 });
 
-test("I31-AC7: every non-bare selector is a single BEM class with at most one state", async () => {
+test("I31-AC7: the theme layer holds the reference's selectors and no others; every app selector is a single BEM class with at most one state", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
-  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
-  const bareAllowed = new Set([":root", "*", "html", "body", "a", "a:hover", "img"]);
-  const bemRe = /^\.[a-z][a-z0-9-]*(?:__[a-z][a-z0-9-]*)?(?:--[a-z][a-z0-9-]*)?(?::[a-z-]+)?$/;
+  const selectorsOf = (root) => {
+    const found = new Set();
+    root.walkRules((rule) => {
+      const media = rule.parent?.type === "atrule" ? `@media ${normalizeWhitespace(rule.parent.params)} ` : "";
+      for (const sel of rule.selectors) found.add(media + normalizeSelector(sel));
+    });
+    return found;
+  };
+  const theme = selectorsOf(postcss.parse(fs.readFileSync(THEME_CSS, "utf8")));
+  const reference = selectorsOf(postcss.parse(fs.readFileSync(REF_CSS, "utf8")));
+  assert.deepEqual([...theme].sort(), [...reference].sort(), "The theme layer's selectors are not the reference's");
 
-  let nonBareCount = 0;
-  distRoot.walkRules((rule) => {
-    for (const rawSel of rule.selectors) {
-      const sel = normalizeSelector(rawSel);
-      if (bareAllowed.has(sel)) continue;
-      nonBareCount += 1;
-      assert.match(sel, bemRe, `Selector does not match single BEM class with optional state: '${sel}'`);
-    }
-  });
-  assert.ok(nonBareCount > 0, "Expected non-bare class selectors in compiled CSS");
+  const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
+  const bareAllowed = new Set([":root", ":focus-visible"]);
+  const bemRe = /^\.[a-z][a-z0-9-]*(?:__[a-z][a-z0-9-]*)?(?:--[a-z][a-z0-9-]*)?(?::[a-z-]+)?$/;
+  let appCount = 0;
+  for (const withMedia of selectorsOf(distRoot)) {
+    if (theme.has(withMedia)) continue;
+    const sel = withMedia.replace(/^@media \([^)]*\) /, "");
+    if (bareAllowed.has(sel)) continue;
+    appCount += 1;
+    assert.match(sel, bemRe, `Selector does not match single BEM class with optional state: '${sel}'`);
+  }
+  assert.ok(appCount > 0, "Expected class selectors of the app layer in compiled CSS");
 });
 
-test("I31-AC8: every mapped new class is present and no replaced old class appears", async () => {
+test("I31-AC8: every class of the Class Map is present and no replaced class appears", async () => {
   assertDistExists();
   const postcss = await loadPostcss();
   const distRoot = postcss.parse(fs.readFileSync(DIST_CSS, "utf8"));
@@ -389,50 +465,78 @@ test("I31-AC8: every mapped new class is present and no replaced old class appea
     }
   });
 
-  const requiredNewClasses = new Set();
+  const requiredClasses = new Set();
   for (const row of CLASS_MAP) {
-    for (const sel of row.newSelectors) {
+    for (const sel of row.selectors) {
       for (const cls of extractClassNamesFromSelector(sel)) {
-        requiredNewClasses.add(cls);
+        requiredClasses.add(cls);
       }
     }
   }
 
-  for (const cls of requiredNewClasses) {
+  for (const cls of requiredClasses) {
     assert.ok(presentClasses.has(cls), `Mapped class .${cls} is missing from compiled stylesheet`);
   }
-  for (const oldCls of REPLACED_OLD_CLASSES) {
-    assert.ok(!presentClasses.has(oldCls), `Replaced old class .${oldCls} appears in compiled stylesheet`);
+  for (const cls of REPLACED_CLASSES) {
+    assert.ok(!presentClasses.has(cls), `Replaced class .${cls} appears in compiled stylesheet`);
   }
 });
 
-test("I31-AC9: each partial in layout, components, and pages emits only classes for its block", async () => {
+// The blocks each theme partial owns: the first class of every selector it emits is one of them.
+const THEME_BLOCKS = {
+  "layout/_container.scss": ["container"],
+  "layout/_footer.scss": ["site-footer"],
+  "layout/_grid.scss": ["grid"],
+  "layout/_header.scss": ["site-header", "site-title", "site-nav"],
+  "layout/_section.scss": ["section", "section-header"],
+  "components/_badge.scss": ["badge"],
+  "components/_card.scss": ["card"],
+  "components/_hero.scss": ["hero"],
+  "components/_pagination.scss": ["pagination"],
+  "components/_review-item.scss": ["review-item"],
+  "components/_stars.scss": ["stars"],
+  "pages/_brand.scss": ["brand-hero", "brand-body", "reviews-section"],
+  "pages/_page.scss": ["page-body"],
+  "pages/_review.scss": ["review-hero"],
+};
+// The two app partials that hold no block: the app layer's own tokens, and the focus outline.
+const APP_BARE = { "app/_root.scss": ":root", "app/_focus.scss": ":focus-visible" };
+
+test("I31-AC9: each partial in layout, components, pages, and app emits only classes for its blocks", async () => {
   assertScssExists();
-  const folders = ["layout", "components", "pages"];
   const partials = [];
-  for (const folder of folders) {
+  for (const folder of ["layout", "components", "pages", "app"]) {
     const dir = path.join(SCSS_DIR, folder);
     assert.ok(fs.existsSync(dir), `Expected directory ${dir}`);
     for (const entry of fs.readdirSync(dir)) {
-      if (entry.endsWith(".scss") && entry.startsWith("_")) {
-        partials.push(path.join(dir, entry));
-      }
+      if (entry.endsWith(".scss") && entry.startsWith("_") && entry !== "_index.scss") partials.push(`${folder}/${entry}`);
     }
   }
-  assert.ok(partials.length > 0, "Expected partials in layout/, components/, and pages/");
+  const themePartials = partials.filter((partial) => !partial.startsWith("app/"));
+  assert.deepEqual(themePartials.sort(), Object.keys(THEME_BLOCKS).sort(), "The theme layer's partials are not the listed ones");
+  assert.ok(partials.length > themePartials.length, "Expected partials in app/");
 
   const postcss = await loadPostcss();
+  const res = compile(partials);
+  assert.equal(res.status, 0, `Compiling the partials alone failed: ${res.stderr}`);
   for (const partial of partials) {
     const block = path.basename(partial, ".scss").replace(/^_/, "");
-    const res = spawnSync(SASS_BIN, ["--no-source-map", partial], { encoding: "utf8" });
-    assert.equal(res.status, 0, `Compiling ${partial} failed: ${res.stderr}`);
-    const parsed = postcss.parse(res.stdout);
+    const parsed = postcss.parse(res.css[partial]);
     let ruleCount = 0;
     parsed.walkRules((rule) => {
       ruleCount += 1;
       for (const sel of rule.selectors) {
+        if (partial in APP_BARE) {
+          assert.equal(normalizeSelector(sel), APP_BARE[partial], `${partial} emitted '${sel}'`);
+          continue;
+        }
         const classes = extractClassNamesFromSelector(sel);
         assert.ok(classes.length > 0, `${partial} emitted non-class selector '${sel}'`);
+        if (partial in THEME_BLOCKS) {
+          assert.ok(sel.startsWith("."), `${partial} emitted '${sel}', which does not open with its block`);
+          assert.ok(THEME_BLOCKS[partial].includes(classes[0]), `${partial} emitted foreign block '.${classes[0]}'`);
+          continue;
+        }
         for (const cls of classes) {
           const valid = cls === block || cls.startsWith(`${block}__`) || cls.startsWith(`${block}--`);
           assert.ok(valid, `${partial} emitted foreign class '.${cls}' (expected block '${block}')`);
@@ -446,15 +550,15 @@ test("I31-AC9: each partial in layout, components, and pages emits only classes 
 test("I31-AC10: abstracts/_index.scss compiles to no CSS rules", async () => {
   const indexFile = path.join(SCSS_DIR, "abstracts", "_index.scss");
   assert.ok(fs.existsSync(indexFile), `Missing ${indexFile}`);
-  const res = spawnSync(SASS_BIN, ["--no-source-map", indexFile], { encoding: "utf8" });
+  const res = compile(["abstracts/_index.scss"]);
   assert.equal(res.status, 0, `Compiling abstracts/_index.scss failed: ${res.stderr}`);
   const postcss = await loadPostcss();
-  const parsed = postcss.parse(res.stdout);
+  const parsed = postcss.parse(res.css["abstracts/_index.scss"]);
   const nonCommentNodes = parsed.nodes.filter((n) => n.type !== "comment");
   assert.equal(
     nonCommentNodes.length,
     0,
-    `abstracts/_index.scss emitted CSS output: ${res.stdout.trim()}`
+    `abstracts/_index.scss emitted CSS output: ${res.css["abstracts/_index.scss"].trim()}`
   );
 });
 
@@ -467,37 +571,37 @@ test("I31-AC11: adding one partial and one @use line compiles cleanly on a tempo
     copyDirRecursive(SCSS_DIR, tmpDir);
     fs.writeFileSync(
       path.join(tmpDir, "components", "_example.scss"),
-      '@use "../abstracts" as *;\n.example {\n  color: color(primary);\n  @include from(wide) {\n    padding: space(22);\n  }\n}\n',
+      '@use "../abstracts" as *;\n.example {\n  color: color(primary);\n  @include respond-below(narrow) {\n    padding: space(22);\n  }\n}\n',
       "utf8"
     );
     const mainPath = path.join(tmpDir, "main.scss");
     fs.appendFileSync(mainPath, '\n@use "components/example";\n', "utf8");
 
-    const res = spawnSync(SASS_BIN, ["--no-source-map", mainPath], { encoding: "utf8" });
+    const res = compile(["main.scss"], tmpDir);
     assert.equal(res.status, 0, `Temp copy compile failed: ${res.stderr}`);
 
     const postcss = await loadPostcss();
-    const parsed = postcss.parse(res.stdout);
+    const parsed = postcss.parse(res.css["main.scss"]);
     let hasBaseColor = false;
-    let hasWidePadding = false;
+    let hasNarrowPadding = false;
     parsed.walkRules((rule) => {
       if (!rule.selectors.map(normalizeSelector).includes(".example")) return;
-      const inWide =
+      const inNarrow =
         rule.parent?.type === "atrule" &&
         rule.parent.name.toLowerCase() === "media" &&
-        normalizeWhitespace(rule.parent.params) === "(width > 640px)";
+        normalizeWhitespace(rule.parent.params) === "(max-width: 640px)";
       rule.walkDecls((decl) => {
-        if (!inWide && decl.prop === "color" && decl.value.trim() === "var(--color-primary)") {
+        if (!inNarrow && decl.prop === "color" && decl.value.trim() === "var(--color-primary)") {
           hasBaseColor = true;
         }
-        if (inWide && decl.prop === "padding" && decl.value.trim() === "22px") {
-          hasWidePadding = true;
+        if (inNarrow && decl.prop === "padding" && decl.value.trim() === "22px") {
+          hasNarrowPadding = true;
         }
       });
     });
 
     assert.ok(hasBaseColor, "Expected .example { color: var(--color-primary) } in compiled output");
-    assert.ok(hasWidePadding, "Expected .example { padding: 22px } inside @media (width > 640px)");
+    assert.ok(hasNarrowPadding, "Expected .example { padding: 22px } inside @media (max-width: 640px)");
   } finally {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     const afterSnap = snapshotDir(SCSS_DIR);
@@ -516,11 +620,43 @@ test("I31-AC12: no SCSS file uses @import and compile writes nothing to stderr",
     assert.ok(!/@import\b/i.test(text), `${rel} uses forbidden @import`);
   }
 
-  const res = spawnSync("npm", ["run", "--silent", "build:css"], {
-    cwd: FRONTEND_DIR,
-    encoding: "utf8",
-    env: { ...process.env, npm_config_update_notifier: "false" },
-  });
-  assert.equal(res.status, 0, `npm run build:css exited ${res.status}: ${res.stderr}`);
+  const res = compile(["theme.scss", "main.scss"]);
+  assert.equal(res.status, 0, `compile_scss exited ${res.status}: ${res.stderr}`);
   assert.equal(res.stderr.trim(), "", `Expected empty stderr from compile, got: ${res.stderr}`);
+
+  // The Python package keeps a successful compile's warnings to itself, so its Dart Sass is asked directly.
+  const found = spawnSync(
+    "python",
+    ["-c", "from sass_embedded.dart_sass import Release; e = Release.init().get_executable(); print(e.dart_vm_path); print(e.sass_snapshot_path)"],
+    { encoding: "utf8" }
+  );
+  assert.equal(found.status, 0, found.stderr);
+  const [vm, snapshot] = found.stdout.trim().split("\n");
+  const direct = spawnSync(vm, [snapshot, "--no-source-map", path.join(SCSS_DIR, "main.scss")], { encoding: "utf8" });
+  assert.equal(direct.status, 0, direct.stderr);
+  assert.equal(direct.stderr.trim(), "", `Expected no warning from Sass, got: ${direct.stderr}`);
+});
+
+test("I31-AC14: the app layer says nothing about a class of the theme beyond the listed additions", async () => {
+  assertDistExists();
+  const postcss = await loadPostcss();
+  const themeClasses = new Set();
+  postcss.parse(fs.readFileSync(REF_CSS, "utf8")).walkRules((rule) => {
+    for (const cls of extractClassNamesFromSelector(rule.selector)) themeClasses.add(cls);
+  });
+
+  const { status, stderr, css } = compile(["app/_index.scss"]);
+  assert.equal(status, 0, `Compiling the app layer alone failed: ${stderr}`);
+  const said = [];
+  postcss.parse(css["app/_index.scss"]).walkRules((rule) => {
+    const media = rule.parent?.type === "atrule" ? `@${rule.parent.name} ${normalizeWhitespace(rule.parent.params)} ` : "";
+    for (const rawSel of rule.selectors) {
+      if (!extractClassNamesFromSelector(rawSel).some((cls) => themeClasses.has(cls))) continue;
+      rule.walkDecls((decl) => {
+        said.push(`${media}${normalizeSelector(rawSel)} { ${decl.prop}: ${decl.value}${decl.important ? " !important" : ""} }`);
+      });
+    }
+  });
+  const allowed = ALLOWED_ADDITIONS.map((one) => `${one.selector} { ${one.property}: ${one.value} }`);
+  assert.deepEqual(said.sort(), allowed.sort(), "What the app layer says about the theme's classes is not the written list");
 });

@@ -149,9 +149,9 @@ You need Docker. Run the commands below this point from the root folder of a clo
 ```bash
 cp .env.example .env
 docker compose up -d --build --wait
-curl -s http://localhost:8000/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz/
 echo
-curl -s http://localhost:8001/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8001/healthz/
 echo
 curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 ```
@@ -177,6 +177,7 @@ The defaults work on a laptop with no change.
 
 | Variable | Local default | Meaning |
 |----------|---------------|---------|
+| `ENVIRONMENT` | `development` (in `docker-compose.yml`) | Required on `web`: `development`, `preview`, or `production` (shows watermark everywhere except `production`) |
 | `DJANGO_SECRET_KEY`, `AUTH_SECRET_KEY` | placeholders in `docker-compose.yml` | Required: each service refuses to start without its key |
 | `WEB_DB_PASSWORD`, `AUTH_DB_PASSWORD` | in `docker-compose.yml` | The passwords of the two databases |
 | `DJANGO_DEBUG`, `AUTH_DEBUG` | unset (off) | Debug is on only when set to `1` |
@@ -188,6 +189,8 @@ The defaults work on a laptop with no change.
 | `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+
+In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. The time limit belongs to the proxy: gunicorn's threaded worker waits at most 5 seconds for the first byte, but sets no limit after it, so a connection that sends one byte and stops holds its thread until the client closes it. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
 
 ## Run The Migration
 
@@ -332,7 +335,7 @@ The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-pr
 The auth service ([module spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md)):
 
 - **The Keys** -- on its first start it makes an RSA key pair. The private key stays in a volume only `auth` mounts. The public key goes to a second volume that the main app mounts read-only. No key is in the repository or in an image.
-- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once.
+- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once, with one exception: requests that arrive at the same instant with the same token may each be accepted (8 at once were all accepted in 30 of 30 rounds on the threaded workers; [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131) fixes it).
 - **A Change Takes Effect At The Next Refresh** -- a new role is in the next access token, and an inactive account gets `401`. A token already issued keeps its old role for at most five minutes. That is the price of checking tokens locally.
 - **Operator Commands** -- `create_account USERNAME --role reader|editor`, `set_password USERNAME`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`. A password is read from standard input, never from the command line.
 - **The Emergency Lever** -- `rotate_keys` makes a new key pair. Every token issued before it stops working at once, with no restart.
@@ -377,13 +380,25 @@ Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the r
 
 ## Compile The SCSS
 
-The SCSS source tree is in `frontend/scss/` and compiles with Docker and nothing else:
+Django compiles the stylesheet. The command needs Docker and nothing else; Node.js and npm have no part in it:
 
 ```bash
-docker compose --profile frontend run --rm --build frontend npm run build:css
+docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 ```
 
-The stylesheet lands at `frontend/dist/main.css` (built, not committed). The `web` image compiles the same source when it is built ([module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md)).
+```text
+/frontend/scss/theme.scss -> /frontend/dist/theme.css
+/frontend/scss/main.scss -> /frontend/dist/main.css
+```
+
+Both files land in `frontend/dist/` (built, not committed). An error in the SCSS makes the command fail and changes neither file. The `web` image runs the same command when it is built, so an error stops that build too.
+
+The source tree in `frontend/scss/` has two layers, and one folder under both. `abstracts/` holds every color, length, and font, and the functions that read them. It prints no CSS, and each layer takes its values from it ([D41](docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it)):
+
+- **The Theme Layer** -- `base/`, `layout/`, `components/`, and `pages/`. It keeps the class names and the values of [`reference/theme.css`](reference/theme.css) and compiles alone, to `theme.css`. Put that file in place of the theme's stylesheet on the running WordPress site and no pixel moves: a test does this on nine pages at four widths.
+- **The App Layer** -- `app/`, one partial for each block. Some are new: the filter, the sort control, the messages, and the outline that shows where the keyboard is. Others add to a block of the theme, such as a long word that wraps inside its card. A rule on one of the theme's own class names may not change what the theme sets there, and a test holds the list of them. The old templates also had inline styles, and each is now a class of its own, such as `.hero--compact`, with the same value the inline style had. `main.css` is the theme layer and then this one, and is what the site serves.
+
+To add a component, add one partial to `app/` and one line to `app/_index.scss`. A color or a length comes from a function, and a name that does not exist stops the build. The steps are in [the tree's own README](frontend/scss/README.md), and the reasons are in [module spec 400](docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md).
 
 ## The Shared Auth Library
 
@@ -443,7 +458,7 @@ These need Python 3.13 and Node 24 on your machine, as well as Docker ([module s
 
 ### Run The Proofs Yourself
 
-This lints the code and runs the tests of every module, `100` to `420`. The two lines before the last two fetch the browser image and install the Node packages inside it, because a fresh clone has neither:
+This lints the code and runs the tests of every module, `100` to `420`. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
 
 ```bash
 python3.13 -m venv backend/.venv
@@ -457,13 +472,15 @@ authservice/.venv/bin/pytest authservice/tests/acceptance
 SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
 SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build shared-auth-tests
 backend/.venv/bin/pytest shared/tests/core/test_i35_module_300_readme.py
-docker compose --profile frontend run --rm --build frontend npm run build:css
+docker compose --profile frontend run --rm --build frontend python manage.py compile_scss
 node --test frontend/tests/acceptance/test-i31-module-400-host.test.mjs
+node --test frontend/tests/acceptance/test-i111-compile.test.mjs
 FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend
 docker pull mcr.microsoft.com/playwright:v1.66.0-noble
 docker compose --profile e2e run --rm -T --no-deps -e PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 playwright npm ci
 node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
+frontend/tests/acceptance/run-i111-e2e.sh
 ```
 
 In order, the results include:
@@ -471,19 +488,28 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-117 passed
+123 passed
 33 passed
 18 passed, 1 deselected
 6 passed
 1 passed
 pass 2
-pass 11
+pass 5
+pass 12
 pass 3
 pass 4
 pass 16
 pass 5
 pass 1
+pass 8
+pass 3
+pass 2
+pass 2
+pass 2
+pass 1
 ```
+
+The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
 
 The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
 
@@ -500,7 +526,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from two recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from four recorded exceptions:
 
 ```bash
 gate() {
@@ -521,10 +547,12 @@ gate 320 3da7f10 authservice/tests/acceptance/test_i33_module_320.py
 gate 330 28956cd backend/tests/acceptance/test_i32_module_330.py \
   --allow-seal-break "the build around the test changed after it was sealed"
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
-gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs
+gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
+  --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, no assertion changed (Seal Note)"
-gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129)"
+gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -535,12 +563,12 @@ evidence ok: 19/19 criteria verified
 evidence ok: 23/23 criteria verified
 evidence ok: 18/18 criteria verified
 evidence ok: 15/15 criteria verified
-evidence ok: 13/13 criteria verified
+evidence ok: 14/14 criteria verified
 evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-The exceptions are modules 330 and 410, which each had one change to a test after it was sealed; their evidence files give the reason. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. Modules 410 and 420 gained assertions after that for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129). [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 

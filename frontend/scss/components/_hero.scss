@@ -1,33 +1,33 @@
-// Homepage hero component block (.hero, .hero__title, .hero__lead).
-// Mobile-first narrow padding and heading size scaling up above the wide breakpoint (decision 400.8).
+// The green banner.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 
 @use "../abstracts" as *;
 
+
 .hero {
   background: linear-gradient(135deg, color(primary) 0%, color(primary-deep) 100%);
   color: color(on-primary);
-  padding: space(40) 0;
+  padding: space(64) 0 space(56);
 
-  @include from(wide) {
-    padding: space(64) 0 space(56);
+  @include respond-below(narrow) {
+    padding: space(40) 0;
   }
-}
 
-.hero__title {
-  font-size: font-size(12);
-  margin: 0 0 space(12);
-  letter-spacing: tracking(tighter);
-  font-weight: 700;
-
-  @include from(wide) {
+  h1 {
     font-size: font-size(14);
-  }
-}
+    margin: 0 0 space(12);
+    letter-spacing: tracking(tighter);
+    font-weight: 700;
 
-.hero__lead {
-  font-size: font-size(8);
-  opacity: 0.92;
-  margin: 0;
-  max-width: size(hero-lead-max);
+    @include respond-below(narrow) {
+      font-size: font-size(12);
+    }
+  }
+
+  p {
+    font-size: font-size(8);
+    opacity: 0.92;
+    margin: 0;
+    max-width: size(hero-lead-max);
+  }
 }

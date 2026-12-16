@@ -13,59 +13,45 @@ const SRC_DIR = path.join(FRONTEND_DIR, "src");
 const ALLOWED_CLASSES = new Set([
   "container",
   "site-header",
-  "site-header__inner",
-  "site-header__title",
-  "site-header__title-link",
+  "site-title",
   "site-nav",
-  "site-nav__link",
   "hero",
-  "hero__title",
-  "hero__lead",
   "section",
-  "section__title",
-  "section__header",
-  "section__title--flush",
-  "section__more",
-  "card-grid",
+  "section-header",
+  "grid",
   "card",
-  "card__title",
-  "card__title-link",
-  "card__meta",
-  "card__excerpt",
+  "meta",
+  "excerpt",
+  "stars",
+  "star-full",
+  "star-empty",
+  "rating-value",
+  "badge",
+  "brand-hero",
+  "brand-meta",
+  "brand-body",
+  "content",
+  "reviews-section",
+  "review-item",
+  "review-head",
+  "review-byline",
+  "review-body",
+  "review-hero",
+  "brand-link",
+  "site-footer",
+  "page-body",
+  "pagination",
+  "page-numbers",
+  "current",
+  "hero--compact",
+  "grid--list",
+  "grid__item",
   "card__count",
   "card__snippet",
   "card__snippet-source",
-  "stars",
-  "stars__star--full",
-  "stars__star--empty",
-  "stars__value",
-  "badge",
-  "brand-hero",
-  "brand-hero__title",
-  "brand-hero__meta",
-  "brand-hero__meta-value",
-  "brand-body",
-  "brand-body__content",
-  "reviews-section",
-  "reviews-section__title",
-  "review-item",
-  "review-item__head",
-  "review-item__title",
-  "review-item__title-link",
-  "review-item__byline",
-  "review-item__body",
-  "review-hero",
-  "review-hero__brand-link",
-  "review-hero__title",
-  "site-footer",
-  "site-footer__link",
-  "page-body",
-  "page-body__title",
-  "pagination",
-  "pagination__item",
-  "pagination__item--current",
-  "pagination__item--disabled",
+  "pagination__button",
   "pagination__status",
+  "visually-hidden",
   "brand-list__controls",
   "brand-list__status",
   "brand-list__results",
@@ -80,6 +66,10 @@ const ALLOWED_CLASSES = new Set([
   "status-message--empty",
   "status-message--error",
   "status-message__action",
+  "brand-list__grid--loading",
+  "env-watermark",
+  "env-watermark__label",
+  "env-watermark__label--on-hero",
 ]);
 
 function inGroup(g) {
@@ -133,6 +123,8 @@ if (inGroup("g1")) {
       assert.match(text, /Not yet rated/);
       assert.doesNotMatch(text, /\bnull\b/i);
       assert.doesNotMatch(text, /\b0\.0\b/);
+      // The text a screen reader reads is the label, which textContent does not hold (issue #129).
+      assert.equal(await unrated.locator(".stars").getAttribute("aria-label"), "Not yet rated");
     });
   });
 
@@ -173,9 +165,9 @@ if (inGroup("g2")) {
       const first = cards.first();
       assert.equal(await first.locator('a[href^="/brand/"]').count(), 1);
       assert.equal(await first.locator(".badge").count(), 1);
-      assert.match(await first.locator(".stars__value").textContent(), /^\d\.\d$/);
+      assert.match(await first.locator(".rating-value").textContent(), /^\d\.\d$/);
       assert.match(await first.locator(".card__count").textContent(), /\d+\s+review/);
-      assert.ok((await first.locator(".card__excerpt").textContent()).trim().length > 0);
+      assert.ok((await first.locator(".excerpt").textContent()).trim().length > 0);
     });
   });
 
@@ -317,7 +309,7 @@ if (inGroup("g2")) {
     });
   });
 
-  test("I29-AC19: accessible names for Industry group, checkboxes, Sort by select, Previous and Next", async () => {
+  test("I29-AC19: accessible names for Industry group, checkboxes, and Sort by select", async () => {
     await withPage(async (page) => {
       await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
       await page.locator("article.card").first().waitFor();
@@ -326,8 +318,6 @@ if (inGroup("g2")) {
         assert.equal(await page.getByRole("checkbox", { name }).count(), 1);
       }
       assert.equal(await page.getByRole("combobox", { name: "Sort by" }).count(), 1);
-      assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
-      assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
     });
   });
 
@@ -428,8 +418,12 @@ if (inGroup("g3")) {
       await page.getByLabel("Sort by").selectOption("-review_count");
       await page.waitForFunction(() => new URLSearchParams(location.search).get("ordering") === "-review_count");
       await page.waitForFunction(() =>
-        (document.querySelector("article.card .card__title")?.textContent || "").includes("Brand 13")
+        (document.querySelector("article.card h3")?.textContent || "").includes("Brand 13")
       );
+      // The hidden word after the count follows the count: Brand 13 has 5 reviews, the next card has 1 (issue #129).
+      const counts = await page.locator("article.card .card__count").allTextContents();
+      assert.equal(counts[0].replace(/\s+/g, " ").trim(), "(5 reviews)");
+      assert.equal(counts[1].replace(/\s+/g, " ").trim(), "(1 review)");
     });
   });
 
@@ -451,6 +445,12 @@ if (inGroup("g3")) {
       await cb.focus();
       const outline = await cb.evaluate((el) => getComputedStyle(el).outlineStyle);
       assert.notEqual(outline, "none");
+      // Our outline, not the browser's own: 2px solid in the primary colour (issue #129).
+      const ours = await cb.evaluate((el) => {
+        const { outlineStyle, outlineWidth, outlineColor } = getComputedStyle(el);
+        return `${outlineWidth} ${outlineStyle} ${outlineColor}`;
+      });
+      assert.equal(ours, "2px solid rgb(15, 118, 110)", "The focus outline is not the one of the app layer");
       await page.keyboard.press("Space");
       await page.waitForFunction(() => new URLSearchParams(location.search).getAll("industry").includes("insurance"));
       const nextBtn = page.getByRole("button", { name: "Next" });
@@ -490,6 +490,19 @@ if (inGroup("g3")) {
         return { uniqueTops: new Set(tops).size, count: tops.length };
       });
       assert.ok(desktop.uniqueTops < desktop.count);
+    });
+  });
+
+  test("I29-AC19 (multi-page): accessible names for Previous and Next pagination buttons", async () => {
+    await withPage(async (page) => {
+      await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+      await page.locator("article.card").first().waitFor();
+      assert.equal(await page.getByRole("button", { name: "Previous" }).count(), 1);
+      assert.equal(await page.getByRole("button", { name: "Next" }).count(), 1);
+      // Both buttons carry the theme's page-numbers class, as the links of a brand's page do (issue #129).
+      assert.equal(
+        await page.locator("nav.pagination button.page-numbers").count(), 2, "Previous and Next have lost the class page-numbers",
+      );
     });
   });
 }

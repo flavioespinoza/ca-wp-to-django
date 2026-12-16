@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v6 | Sun Dec 13 2026 - 12:11 PM (MST)
+v9 | Tue Dec 15 2026 - 08:37 PM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -97,7 +97,7 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 | `4.2` Pagination | Page numbers: `page` and `page_size` (default 12, at most 100). The response has `count`, `next`, `previous`, and `results`. A page past the end answers `404`. Reason: [D7][d7], [finding `U`][f-u]. |
 | `4.3` Filter | `industry=<slug>`, repeatable; more than one means any of them. An unknown slug answers `400`. Reason: [finding `AA`][f-aa]. |
 | `4.4` Sort | `ordering` takes `average_rating`, `-average_rating`, `review_count`, or `-review_count`; the default is `-average_rating`. Every ordering ends in the record id, and nulls sort last. Any other value answers `400`: the names a caller reads are the only names it can sort by. Reason: [finding `W`][f-w], [finding `X`][f-x], [finding `AB`][f-ab]. |
-| `4.5` A row | `name`, `slug`, `industry` (`name`, `slug`), `average_rating` (a number with one decimal, or null), `review_count` (a whole number), `short_description`, and `top_review` (`title`, `snippet`, `rating`, `reviewer_name`, `published_at`, `slug`, or null). Numbers are JSON numbers, never strings. Reason: [finding `AC`][f-ac]. |
+| `4.5` A row | `name`, `slug`, `industry` (`name`, `slug`), `average_rating` (a number with one decimal, or null), `review_count` (a whole number), `headquarters` (text, empty when the brand has none), `short_description`, and `top_review` (`title`, `snippet`, `rating`, `reviewer_name`, `published_at`, `slug`, or null). No other field changes. Numbers are JSON numbers, never strings. Reason: [finding `AC`][f-ac], [issue #139][i139]. |
 | `4.6` The top review | The proposed rule in the audit: the newest published review whose plain-text body has at least 200 characters, falling back to all published reviews, with its fixed tie-breakers. It is computed in the list query, one review per brand. The snippet is plain text, the first 24 words, the cut the old theme made. Reason: [the definition][top-d], [finding `Y`][f-y]. |
 | `4.7` The write endpoint | `PATCH /api/brands/<slug>/` changes `short_description` and nothing else. A blank value answers `400`. The update writes that one column, so two editors can never overwrite each other's other fields; on the same field the last write wins. Reason: [finding `AD`][f-ad], [finding `AE`][f-ae]. |
 | `4.8` Status codes on the write | No token or a bad token: `401` with a `WWW-Authenticate: Bearer` header. A valid token without the editor role: `403`. An editor: `200`. Reason: [D8][d8], [finding `AM`][f-am]. |
@@ -109,19 +109,19 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 |----------|-------|
 | `5.1` Where state lives | In the URL query string: `industry`, `ordering`, and `page`, the same names the API takes. The URL is the single source; a filter or sort change writes the URL and resets `page`. The component keeps only the state of the request in memory. Reason: [D19][d19], [D12][d12]. |
 | `5.2` Fetching | One hook, `hooks/use-brand-list.ts`, calls the endpoint, cancels a request that is no longer wanted, and reports one of four states: loading, empty, error, or ready. No state library and no data library for one endpoint. Reason: [D20][d20]. |
-| `5.3` Edges the endpoint forces | A `404` for a page past the end sends the component back to page 1. A null rating shows as not yet rated. A null top review shows no snippet. Reason: [finding `U`][f-u], [finding `X`][f-x]. |
+| `5.3` Edges the endpoint forces | A `404` for a page past the end sends the component back to page 1. A null rating shows as not yet rated. An empty headquarters shows no city line. A null top review shows no snippet. Reason: [finding `U`][f-u], [finding `X`][f-x], [issue #139][i139]. |
 | `5.4` Language and mounting | TypeScript, for type checks against the API's data shape; it is this build's choice, and `CHALLENGE.md` names no language for the component. The component is built to a static bundle and mounted on a page Django renders. Reason: [D21][d21]. |
-| `5.5` Styling | The component uses class names from the SCSS tree. One styling system serves the server-rendered pages and the component. Reason: [D22][d22]. |
+| `5.5` Styling | The component uses class names from the SCSS tree: the theme's own for what the theme had, and the app layer's for the rest. One styling system serves the server-rendered pages and the component. Reason: [D22][d22], [D41][d41]. |
 | `5.6` Accessibility | The results are a list of articles. Every control has a visible label. The result count is announced through a polite live region. Loading sets `aria-busy`. An error shows a message and a retry button. Everything works from the keyboard. Reason: [D23][d23]. |
 
 ### 6. SCSS Architecture
 
 | Decision | Value |
 |----------|-------|
-| `6.1` Partials | `frontend/scss/` holds `abstracts/` (tokens and mixins, no CSS output), `base/`, `layout/`, `components/` (one partial per component), `pages/`, and `main.scss`, which only loads the others with `@use`. A second engineer adds a component by adding one partial and one `@use` line. Reason: [finding `AY`][f-ay]. |
-| `6.2` Tokens | One source for color, spacing, type, and radius, written out as CSS custom properties. The duplicate `--color-accent` is folded into one token, and no partial holds a hard-coded color or length. Reason: [finding `AY`][f-ay]. |
-| `6.3` Breakpoints | One breakpoint map and one mixin. Mobile-first: the reference stylesheet's single `max-width: 640px` rule becomes a `min-width` rule. Reason: [finding `AX`][f-ax]. |
-| `6.4` Naming | Block, element, modifier (`brand-card__title--muted`), one block per partial. Reason: [finding `AZ`][f-az]. |
+| `6.1` Partials | `frontend/scss/` holds two layers, which both take their values from `abstracts/` (tokens, functions, and mixins, no CSS output). The theme layer is `base/`, `layout/`, `components/`, and `pages/`, and compiles alone from `theme.scss`. The app layer is `app/`, one partial per block. `main.scss` loads both and is what the site serves. Django compiles them. A second engineer adds a component by adding one partial and one line. Reason: [D41][d41], [finding `AY`][f-ay]. |
+| `6.2` Tokens | One source for color, spacing, type, and radius. The reference's custom properties keep their names; the unused duplicate `--color-accent` is left out; and no partial holds a hard-coded color or length. Reason: [D41][d41], [finding `AY`][f-ay]. |
+| `6.3` Breakpoints | One breakpoint map and one mixin, which writes the reference's own query, `max-width: 640px`. Reason: [D41][d41], [finding `AX`][f-ax]. |
+| `6.4` Naming | The theme layer keeps the reference's class names and nesting, so that it can take the place of the theme's stylesheet. The app layer uses block, element, modifier (`status-message__action`), one block per partial. It may add to a block of the theme, and it may not change what the theme sets; a test holds the written list of additions (`I31-AC14`). Reason: [D41][d41], [finding `AZ`][f-az]. |
 | `6.5` What the SCSS covers | The theme's own classes. The classes WordPress generates and its inline style blocks are not carried. Reason: [finding `AZ`][f-az]. |
 | `6.6` The look | The Designer sets the token values and the look inside rows `6.1` to `6.5`. Reason: [D12][d12]. |
 
@@ -209,6 +209,9 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 13 2026 | v4 | Row `5.1` is settled by the lead and links D19: the brand list keeps its state in the URL. Four rows still wait. |
 | Dec 13 2026 | v5 | Rows `5.2`, `5.4`, `5.5`, and `5.6` are settled by the lead and link D20 to D23. Row `5.4` now says TypeScript is this build's choice, not a requirement. No unresolved question remains, so the status is Active. |
 | Dec 13 2026 | v6 | Row `0.9` gains `/brand/`, the page that holds the brand list component, as the lead decided (D26); module spec 420 specifies it. |
+| Dec 15 2026 | v7 | Rows `5.5` and `6.1` to `6.4` follow D41 ([issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111)): the stylesheet keeps the theme's own class names in a layer of its own, what the theme never had is in a second layer, and Django compiles both. |
+| Dec 15 2026 | v8 | Row `6.4` says what the app layer may do to a block of the theme: add to it, and not change it. The first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113) found that nothing held it to that. Row `6.1` says that both layers use `abstracts/`. |
+| Dec 15 2026 | v9 | Row `4.5` adds `headquarters` (text, empty when the brand has none) to a brand row on `GET /api/brands/` with no other field changed, and row `5.3` notes that an empty headquarters shows no city line ([issue #139][i139]). |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
@@ -291,3 +294,5 @@ MariaDB (read-only connection) --> import_wordpress
 [d19]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url
 [d18]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d18-ruff-is-the-gate-pytest-runs-the-tests
 [d16]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off
+[d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
+[i139]: https://github.com/flavioespinoza/ca-wp-to-django/issues/139
