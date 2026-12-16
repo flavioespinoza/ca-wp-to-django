@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v4 | Tue Dec 15 2026 - 12:15 PM (MST)
+v5 | Tue Dec 15 2026 - 11:08 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -49,7 +49,7 @@ The second Django project: the auth service, in its own container with its own d
 | `310.12` Settings from the environment | `AUTH_SECRET_KEY`, `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), the database settings, `AUTH_TOKEN_ISSUER`, and `AUTH_TOKEN_AUDIENCE`, each with a local default in compose. Reason: [finding `BB`][f-bb]. |
 | `310.13` Health | `GET /healthz/` answers as the main app's does: `200` with `ok` and `ok`, or `503` when its database cannot be reached. Reason: [finding `BB`][f-bb]. |
 | `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted inside a locked transaction so concurrent refreshes allow at most one winner, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
-| `310.15` Missing signing keys | When the private or public key file cannot be read on login or refresh, the service answers `503` with a plain JSON error body and logs the unreadable path rather than crashing `500`. Reason: [spec 000, row `7.2`][s000-7]. |
+| `310.15` Unusable signing keys | When the private or public key file is missing, unreadable, empty, or not a valid key on login or refresh, the service answers `503` with a plain JSON error body and logs the unusable path (never the key content) rather than crashing `500`. Reason: [spec 000, row `7.2`][s000-7]. |
 
 ## Design
 
@@ -140,15 +140,16 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I131-AC3`**: Given the private or public key file is missing or unreadable, When `POST /api/token/` or `POST /api/token/refresh/` is called, Then the status is `503` with a plain JSON error body that does not leak the key path or a traceback, and the server log records the unreadable key path. Planted fault: `load_private_key` or `load_public_key` raises an unhandled `OSError` and the endpoint answers `500`. Prior proof: none.
 - **`I131-AC4`**: Given an editor who logged in and was then given the role `reader`, When `POST /api/token/refresh/` is called with the refresh token, Then both the new access token and the new refresh token carry the role `reader`, and the new refresh token is still refused by `verify_access_token` with the reason `wrong_type`. Planted fault: rotation copies the old `role` claim onto the new refresh token. Prior proof: none.
 - **`I131-AC5`**: Given an editor's refresh token, When eight concurrent `POST /api/token/refresh/` requests send that same token at once against PostgreSQL, Then exactly one answers `200` and the other seven answer `401`. Planted fault: refresh blacklisting runs without a transaction lock and ignores whether the blacklist row was newly created, allowing multiple concurrent refreshes to succeed. Prior proof: none.
+- **`I131-AC6`**: Given an existing private or public key file that is empty or contains non-key text such as `garbage`, When `POST /api/token/` or `POST /api/token/refresh/` is called, Then the status is `503` with a plain JSON error body that does not leak the key path, key content, or a traceback, and the server log records the unusable key path without logging its contents. Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text, so PyJWT raises `InvalidKeyError` and the endpoint answers `500`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 35 |
-| `runtime_seconds_max` | 330 |
+| `test_count_max` | 36 |
+| `runtime_seconds_max` | 360 |
 
-- **`A`**: `Where The Numbers Come From` -- 23 criteria, with half again as headroom, rounded up, gives 35 tests. The run time is an estimate, not a measurement on PostgreSQL: 10 seconds a test for 23 tests plus headroom gives 330 seconds, rounded up to the next 30. Both numbers are tuned once the new criteria are timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 24 criteria (18 original plus `I131-AC1` to `I131-AC6`), with half again as headroom, rounded up (`ceil(24 * 1.5)`), gives 36 tests. The run time is an estimate, not a measurement on PostgreSQL: 10 seconds a test for 36 tests gives 360 seconds (already a multiple of 30). Both numbers are tuned once the new criteria are timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -176,6 +177,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 27 tests, and at most 270 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Added `I131-AC1` to `I131-AC5` for issue #131: shared `Account` validation and NFKC normalization in `create_account` before reading the password, `503` with logging when signing keys are unreadable, fresh `role` on rotated refresh tokens, and serialized single-winner refresh rotation under concurrency (removing `Two Requests At Once` from Not Proven). Added decision `310.15`, updated decisions `310.7`, `310.10`, and `310.14`, and raised the test budget estimate to 35 tests and 330 seconds. |
+| Dec 15 2026 | v5 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
