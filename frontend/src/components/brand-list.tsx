@@ -44,6 +44,12 @@ export function BrandList({ industries }: BrandListProps) {
 
   const handleClearFilters = () => {
     updateParams({ industries: [], ordering: DEFAULT_ORDERING, page: 1 });
+    headingRef.current?.focus();
+  };
+
+  const handleRetry = () => {
+    retry();
+    headingRef.current?.focus();
   };
 
   const handlePageChange = (nextPage: number) => {
@@ -75,7 +81,11 @@ export function BrandList({ industries }: BrandListProps) {
           Results
         </h2>
         <p className="brand-list__status" role="status" aria-live="polite">
-          {statusText}
+          {status === "error" ? (
+            <span className="visually-hidden">Could not load brands.</span>
+          ) : (
+            statusText
+          )}
         </p>
       </div>
 
@@ -100,7 +110,7 @@ export function BrandList({ industries }: BrandListProps) {
             variant="error"
             message="Could not load brands."
             actionLabel="Retry"
-            onAction={retry}
+            onAction={handleRetry}
           />
         )}
         {status === "ready" && (
