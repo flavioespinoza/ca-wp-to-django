@@ -13,6 +13,7 @@ import os
 import sys
 from pathlib import Path
 
+from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
 
@@ -22,13 +23,13 @@ KEY_BITS = 2048
 
 
 class KeyFileError(OSError):
-    """Raised when a signing or verifying key file cannot be read (decision 310.15).
+    """Raised when a signing or verifying key file cannot be read or parsed (decision 310.15).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
 
     def __init__(self, path, original):
-        """Record the unreadable key file path and the underlying `OSError`.
+        """Record the unusable key file path and the underlying error or reason.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
         """
@@ -91,25 +92,37 @@ def ensure_key_pair():
 
 
 def load_private_key():
-    """Return the private key as PEM text, read from its file now.
+    """Return the private key as PEM text, read and validated from its file now.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
     try:
-        return PRIVATE_KEY_FILE.read_text()
+        raw = PRIVATE_KEY_FILE.read_bytes()
     except OSError as exc:
         raise KeyFileError(PRIVATE_KEY_FILE, exc) from exc
+    try:
+        pem = raw.decode("utf-8")
+        serialization.load_pem_private_key(raw, password=None)
+    except (ValueError, TypeError, UnicodeDecodeError, UnsupportedAlgorithm):
+        raise KeyFileError(PRIVATE_KEY_FILE, "empty or invalid private key") from None
+    return pem
 
 
 def load_public_key():
-    """Return the public key as PEM text, read from its file now.
+    """Return the public key as PEM text, read and validated from its file now.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
     try:
-        return PUBLIC_KEY_FILE.read_text()
+        raw = PUBLIC_KEY_FILE.read_bytes()
     except OSError as exc:
         raise KeyFileError(PUBLIC_KEY_FILE, exc) from exc
+    try:
+        pem = raw.decode("utf-8")
+        serialization.load_pem_public_key(raw)
+    except (ValueError, TypeError, UnicodeDecodeError, UnsupportedAlgorithm):
+        raise KeyFileError(PUBLIC_KEY_FILE, "empty or invalid public key") from None
+    return pem
 
 
 def main(argv):
