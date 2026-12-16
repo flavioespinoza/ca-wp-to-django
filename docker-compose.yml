@@ -100,8 +100,9 @@ services:
     ports:
       - "8000:8000"
     environment:
-      # Local-only placeholder: replace it anywhere but a laptop.
-      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-insecure-placeholder-replace-me}
+      # Local-only placeholder: replace it anywhere but a laptop. It is used only when the variable
+      # is not set: an empty value is passed on, and the service refuses to start (issue #126).
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY-local-only-insecure-placeholder-replace-me}
       # Required environment name: development, preview, or production (issue #116).
       ENVIRONMENT: ${ENVIRONMENT:-development}
       # No default: left unset, debug is off. Set DJANGO_DEBUG=1 to turn it on.
@@ -212,8 +213,9 @@ services:
     ports:
       - "8001:8001"
     environment:
-      # Local-only placeholder: replace it anywhere but a laptop.
-      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY:-local-only-insecure-auth-placeholder-replace-me}
+      # Local-only placeholder: replace it anywhere but a laptop. It is used only when the variable
+      # is not set: an empty value is passed on, and the service refuses to start (issue #126).
+      AUTH_SECRET_KEY: ${AUTH_SECRET_KEY-local-only-insecure-auth-placeholder-replace-me}
       # No default: left unset, debug is off. Set AUTH_DEBUG=1 to turn it on.
       AUTH_DEBUG:
       AUTH_ALLOWED_HOSTS: ${AUTH_ALLOWED_HOSTS:-localhost,127.0.0.1,auth}
