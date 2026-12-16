@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v5 | Tue Dec 15 2026 - 11:08 PM (MST)
+v6 | Wed Dec 16 2026 - 09:18 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -36,7 +36,7 @@ The second Django project: the auth service, in its own container with its own d
 | Decision | Value |
 |----------|-------|
 | `310.1` Where it lives | `authservice/`, a Django project with the settings package `authservice/config/` and one app, `authservice/accounts/`. Reason: [spec 000, row `0.3`][s000-0]. |
-| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
+| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. It runs two workers of 16 threads, the same as the main app ([decision `100.11`][s100-d]), so a connection that sends nothing does not stop a login. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
 | `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag]. |
 | `310.4` Login | `POST /api/token/` with `username` and `password` answers `200` with `access` and `refresh`. A wrong password, an unknown name, and an inactive account all answer `401` with the same body, so the answer never says which was wrong. Reason: [spec 000, row `7.8`][s000-7], [finding `AK`][f-ak]. |
 | `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [module spec 300, decision `300.5`][s300], [finding `AJ`][f-aj]. |
@@ -176,8 +176,9 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v1 | Initial draft: the account, login and refresh, the keys, fourteen decisions, an Option B table, eighteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 27 tests, and at most 270 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
-| Dec 15 2026 | v4 | Added `I131-AC1` to `I131-AC5` for issue #131: shared `Account` validation and NFKC normalization in `create_account` before reading the password, `503` with logging when signing keys are unreadable, fresh `role` on rotated refresh tokens, and serialized single-winner refresh rotation under concurrency (removing `Two Requests At Once` from Not Proven). Added decision `310.15`, updated decisions `310.7`, `310.10`, and `310.14`, and raised the test budget estimate to 35 tests and 330 seconds. |
-| Dec 15 2026 | v5 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
+| Dec 15 2026 | v4 | Decision `310.2` says the service runs two workers of 16 threads, as the main app does, after [issue #115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115) showed that a plain worker stops for one silent connection, and two plain workers for two. No criterion and no sealed test changed. |
+| Dec 15 2026 | v5 | Added `I131-AC1` to `I131-AC5` for issue #131: shared `Account` validation and NFKC normalization in `create_account` before reading the password, `503` with logging when signing keys are unreadable, fresh `role` on rotated refresh tokens, and serialized single-winner refresh rotation under concurrency (removing `Two Requests At Once` from Not Proven). Added decision `310.15`, updated decisions `310.7`, `310.10`, and `310.14`, and raised the test budget estimate to 35 tests and 330 seconds. |
+| Dec 15 2026 | v6 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
@@ -203,3 +204,4 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [d9]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d9-the-auth-service-has-its-own-container-and-its-own-database
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
+[s100-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections

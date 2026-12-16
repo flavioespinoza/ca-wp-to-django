@@ -1,0 +1,9 @@
+// Pieces that can sit on any page. A new one is a new partial and a new line here.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#design
+
+@forward "hero";
+@forward "card";
+@forward "stars";
+@forward "badge";
+@forward "review-item";
+@forward "pagination";

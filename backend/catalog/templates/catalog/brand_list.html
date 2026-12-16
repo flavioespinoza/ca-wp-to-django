@@ -1,12 +1,20 @@
 {% extends "catalog/base.html" %}
 {% load static %}
 
-{% block title %}Brands{% endblock %}
+{% block title %}Brands - {{ site_name }}{% endblock %}
+
+{% block watermark_class %} env-watermark__label--on-hero{% endblock %}
 
 {% block content %}
-<section class="page-body">
+<section class="hero hero--compact">
   <div class="container">
-    <h1 class="page-body__title">Brands</h1>
+    <h1>Brands</h1>
+    <p>Browse all brands in our reviews directory.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
     <div id="brand-list-root"></div>
     <noscript>
       <p>The brand list needs JavaScript. Visit the <a href="/">homepage</a>.</p>

@@ -1,0 +1,8 @@
+// The frame of every page.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#design
+
+@forward "container";
+@forward "grid";
+@forward "section";
+@forward "header";
+@forward "footer";

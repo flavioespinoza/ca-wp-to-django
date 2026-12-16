@@ -1,0 +1,17 @@
+// The site footer.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+
+.site-footer {
+  background: color(footer-bg);
+  color: color(footer-text);
+  padding: space(32) 0;
+  margin-top: space(64);
+  font-size: font-size(3);
+
+  a {
+    color: color(footer-link);
+  }
+}

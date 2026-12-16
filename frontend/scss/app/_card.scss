@@ -1,0 +1,26 @@
+// A word longer than the card wraps inside it (issue #106), and the two things the old card had no
+// class for: the review count, an inline style in archive-brand.php, and the top review.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.card {
+  overflow-wrap: anywhere;
+}
+
+.card__count {
+  margin-left: space(6);
+}
+
+.card__snippet {
+  margin: 0;
+  color: color(text-soft);
+  font-size: font-size(3);
+}
+
+// A block of its own, so a short name moves to the next line whole.
+.card__snippet-source {
+  display: inline-block;
+  font-size: font-size(2);
+}

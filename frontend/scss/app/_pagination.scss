@@ -1,0 +1,27 @@
+// The theme's page numbers are links. The brand list's are buttons, which need the page's own type,
+// a pointer, and a look for a button that leads nowhere.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.pagination__button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.pagination__button:hover {
+  border-color: color(primary);
+}
+
+.pagination__button:disabled {
+  border-color: color(border);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pagination__status {
+  align-self: center;
+  color: color(muted);
+  font-size: font-size(3);
+}

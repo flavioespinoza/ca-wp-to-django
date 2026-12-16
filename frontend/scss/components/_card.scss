@@ -1,59 +1,43 @@
-// Brand and review card component block (.card, .card:hover, .card__title, .card__title-link, .card__meta, .card__excerpt).
-// Shared across homepage featured cards and the BrandList component (decision 400.10, D22).
+// A brand or a review in a grid.
+// The card is a column: anything placed straight inside it is as wide as the card, so a badge needs a wrapper.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 
 @use "../abstracts" as *;
 
+
 .card {
-  background: color(surface);
-  border: border-width(thin) solid color(border);
-  border-radius: radius(card);
-  padding: space(22);
+  @include card-surface(space(22));
   box-shadow: shadow(sm);
-  transition: box-shadow 0.15s, transform 0.15s;
+  transition:
+    box-shadow duration(fast),
+    transform duration(fast);
   display: flex;
   flex-direction: column;
   gap: space(10);
-}
 
-.card:hover {
-  box-shadow: shadow(md);
-  transform: translateY(#{size(card-hover-lift)});
-}
+  &:hover {
+    box-shadow: shadow(md);
+    transform: translateY(size(card-hover-lift));
+  }
 
-.card__title {
-  margin: 0;
-  font-size: font-size(8);
-  font-weight: 600;
-}
+  h3 {
+    margin: 0;
+    font-size: font-size(8);
+    font-weight: 600;
 
-.card__title-link {
-  color: color(text);
-}
+    a {
+      color: color(text);
+    }
+  }
 
-.card__meta {
-  color: color(muted);
-  font-size: font-size(2);
-}
+  .meta {
+    color: color(muted);
+    font-size: font-size(2);
+  }
 
-.card__excerpt {
-  color: color(text-soft);
-  font-size: font-size(4);
-  margin: 0;
-}
-
-.card__count {
-  color: color(muted);
-  font-size: font-size(2);
-}
-
-.card__snippet {
-  margin: 0;
-  color: color(text-soft);
-  font-size: font-size(3);
-}
-
-.card__snippet-source {
-  color: color(primary);
-  font-size: font-size(2);
+  .excerpt {
+    color: color(text-soft);
+    font-size: font-size(4);
+    margin: 0;
+  }
 }

@@ -102,6 +102,8 @@ services:
     environment:
       # Local-only placeholder: replace it anywhere but a laptop.
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-insecure-placeholder-replace-me}
+      # Required environment name: development, preview, or production (issue #116).
+      ENVIRONMENT: ${ENVIRONMENT:-development}
       # No default: left unset, debug is off. Set DJANGO_DEBUG=1 to turn it on.
       DJANGO_DEBUG:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}
@@ -126,6 +128,13 @@ services:
       AUTH_PUBLIC_KEY_FILE: /keys/public/public.pem
       AUTH_TOKEN_ISSUER: ${AUTH_TOKEN_ISSUER:-auth-service}
       AUTH_TOKEN_AUDIENCE: ${AUTH_TOKEN_AUDIENCE:-brands-api}
+      # Opt-in HTTPS deploy security settings (spec 010): default to off on http://localhost.
+      DJANGO_SECURE_SSL_REDIRECT:
+      DJANGO_SECURE_HSTS_SECONDS:
+      DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS:
+      DJANGO_SECURE_HSTS_PRELOAD:
+      DJANGO_SECURE_PROXY_SSL_HEADER:
+      DJANGO_CSRF_COOKIE_SECURE:
     volumes:
       - auth_public_key:/keys/public:ro
 
@@ -160,18 +169,19 @@ services:
       target: ${SHARED_AUTH_TARGET:-core}
     image: service-auth-tests:${SHARED_AUTH_TARGET:-core}
 
-  # SCSS compiler and acceptance tests (module 400, decision 400.3). Under a profile, so
-  # `docker compose up -d` never starts it. Target `build` writes frontend/dist/main.css on host;
-  # target `test` runs I31-AC2 to I31-AC12 inside the pinned Node image.
+  # The SCSS compiler and its tests (module 400, decision 400.3). Under a profile, so
+  # `docker compose up -d` never starts it. It is a build stage of the main app's image:
+  # `build` runs `python manage.py compile_scss` and writes theme.css and main.css to
+  # frontend/dist on the host; `test` compiles and runs I31-AC2 to I31-AC12.
   # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#decisions
   frontend:
     profiles: ["frontend"]
     build:
       context: .
-      dockerfile: frontend/Dockerfile
-      target: ${FRONTEND_TARGET:-build}
+      dockerfile: backend/Dockerfile
+      target: css-${FRONTEND_TARGET:-build}
     volumes:
-      - ./frontend/dist:/repo/frontend/dist
+      - ./frontend/dist:/frontend/dist
 
   # Headless browser runner for module 420 acceptance tests (decision 420.15).
   # Runs under profile `e2e`, so default `docker compose up -d` never starts it.
@@ -223,6 +233,12 @@ services:
       WP_DB_USER: ${WORDPRESS_DB_USER:-wp}
       WP_DB_PASSWORD: ${WORDPRESS_DB_PASSWORD:-wp}
       WP_TABLE_PREFIX: ${WORDPRESS_TABLE_PREFIX:-wp_}
+      # Opt-in HTTPS deploy security settings (spec 010): default to off on http://localhost.
+      AUTH_SECURE_SSL_REDIRECT:
+      AUTH_SECURE_HSTS_SECONDS:
+      AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS:
+      AUTH_SECURE_HSTS_PRELOAD:
+      AUTH_SECURE_PROXY_SSL_HEADER:
     volumes:
       - auth_private_key:/keys/private
       - auth_public_key:/keys/public

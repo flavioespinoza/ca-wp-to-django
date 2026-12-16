@@ -1,0 +1,6 @@
+# The SCSS compiler, for the image's build step and for nothing else (issue #111, decision 400.2).
+sass-embedded==0.1.5
+bbpb==1.4.2
+packaging==26.4
+protobuf==7.37.0
+six==1.17.0

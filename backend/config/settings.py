@@ -8,6 +8,8 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 """
 
 import os
+import re
+from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
 
@@ -20,6 +22,21 @@ def _required(name):
     value = os.environ.get(name, "")
     if not value:
         raise ImproperlyConfigured(f"{name} must be set")
+    return value
+
+
+ALLOWED_ENVIRONMENTS = ("development", "preview", "production")
+
+
+def _environment():
+    """Return ENVIRONMENT, refusing to start unless it is development, preview, or production.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+    """
+    value = os.environ.get("ENVIRONMENT", "")
+    if value not in ALLOWED_ENVIRONMENTS:
+        allowed = ", ".join(ALLOWED_ENVIRONMENTS)
+        raise ImproperlyConfigured(f"ENVIRONMENT must be one of: {allowed}")
     return value
 
 
@@ -39,7 +56,55 @@ def _allowed_hosts(raw):
     return hosts
 
 
+def _env_bool(name):
+    """Return a boolean environment variable (`0` or unset is False, `1` is True); refuse any other value.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if raw in ("", "0"):
+        return False
+    if raw == "1":
+        return True
+    raise ImproperlyConfigured(f"{name} must be 0 or 1")
+
+
+def _env_non_negative_int(name):
+    """Return a non-negative integer environment variable (unset is `0`); refuse non-integers or negatives.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return 0
+    if not (raw.isascii() and raw.isdigit()):
+        raise ImproperlyConfigured(f"{name} must be a non-negative integer")
+    return int(raw)
+
+
+def _env_proxy_ssl_header(name):
+    """Return a `(header, value)` tuple from `HEADER,value` (unset is None); refuse malformed values.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb
+    """
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return None
+    parts = [part.strip() for part in raw.split(",")]
+    if len(parts) != 2 or not re.fullmatch(r"HTTP_[A-Z0-9_]+", parts[0]) or not parts[1]:
+        raise ImproperlyConfigured(f"{name} must be HEADER,value (for example HTTP_X_FORWARDED_PROTO,https)")
+    return (parts[0], parts[1])
+
+
+# The app's own folder, and the front end's beside it: backend/ and frontend/ in the repository,
+# /app and /frontend in the image's build (decision 400.2).
+BASE_DIR = Path(__file__).resolve().parent.parent
+FRONTEND_DIR = BASE_DIR.parent / "frontend"
+
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
+
+# ENVIRONMENT is strictly a deployment label and turns no behavior on or off (D44, issue #116).
+ENVIRONMENT = _environment()
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
 
@@ -75,6 +140,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "catalog.context_processors.environment",
             ],
         },
     }
@@ -177,3 +243,14 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"catalog.write": {"handlers": ["console"], "level": "INFO", "propagate": False}},
 }
+
+# Opt-in HTTPS and deploy security settings (spec 010): default to off for local HTTP,
+# turned on in production behind TLS. /healthz/ is exempt from HTTPS redirects so container
+# health checks over plain HTTP continue to answer 200.
+SECURE_SSL_REDIRECT = _env_bool("DJANGO_SECURE_SSL_REDIRECT")
+SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]
+SECURE_HSTS_SECONDS = _env_non_negative_int("DJANGO_SECURE_HSTS_SECONDS")
+SECURE_HSTS_INCLUDE_SUBDOMAINS = _env_bool("DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS")
+SECURE_HSTS_PRELOAD = _env_bool("DJANGO_SECURE_HSTS_PRELOAD")
+SECURE_PROXY_SSL_HEADER = _env_proxy_ssl_header("DJANGO_SECURE_PROXY_SSL_HEADER")
+CSRF_COOKIE_SECURE = _env_bool("DJANGO_CSRF_COOKIE_SECURE")

@@ -1,0 +1,14 @@
+// A long title wraps (issue #106), and the byline sits under the stars, which was an inline style
+// in single-review.php.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+.review-hero {
+  overflow-wrap: anywhere;
+}
+
+.review-hero__byline {
+  margin-top: space(8);
+}

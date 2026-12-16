@@ -25,6 +25,7 @@ export interface BrandRow {
   industry: IndustryOption;
   average_rating: number | null;
   review_count: number;
+  headquarters: string;
   short_description: string;
   top_review: TopReview | null;
 }
