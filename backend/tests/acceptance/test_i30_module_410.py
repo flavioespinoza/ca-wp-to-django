@@ -26,59 +26,44 @@ BASE_URL = os.environ.get("BASE_URL", "http://localhost:8000")
 REPO_ROOT = Path(__file__).resolve().parents[3]
 STAMP = "2026-01-01T00:00:00Z"
 
-# Allowed New class names from module spec 400's Class Map.
+# The theme's class names from module spec 400's Class Map, and the app layer's names these pages use (issue #111).
 # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
 CLASS_MAP_ALLOWED = {
     "container",
     "site-header",
-    "site-header__inner",
-    "site-header__title",
-    "site-header__title-link",
+    "site-title",
     "site-nav",
-    "site-nav__link",
     "hero",
-    "hero__title",
-    "hero__lead",
     "section",
-    "section__title",
-    "section__header",
-    "section__title--flush",
-    "section__more",
-    "card-grid",
+    "section-header",
+    "grid",
     "card",
-    "card__title",
-    "card__title-link",
-    "card__meta",
-    "card__excerpt",
+    "meta",
+    "excerpt",
     "stars",
-    "stars__star--full",
-    "stars__star--empty",
-    "stars__value",
+    "star-full",
+    "star-empty",
+    "rating-value",
     "badge",
     "brand-hero",
-    "brand-hero__title",
-    "brand-hero__meta",
-    "brand-hero__meta-value",
+    "brand-meta",
     "brand-body",
-    "brand-body__content",
+    "content",
     "reviews-section",
-    "reviews-section__title",
     "review-item",
-    "review-item__head",
-    "review-item__title",
-    "review-item__title-link",
-    "review-item__byline",
-    "review-item__body",
+    "review-head",
+    "review-byline",
+    "review-body",
     "review-hero",
-    "review-hero__brand-link",
-    "review-hero__title",
+    "brand-link",
     "site-footer",
-    "site-footer__link",
     "page-body",
-    "page-body__title",
     "pagination",
-    "pagination__item",
-    "pagination__item--current",
+    "page-numbers",
+    "current",
+    "section--surface",
+    "brand-hero__count",
+    "review-hero__byline",
 }
 
 
@@ -383,7 +368,7 @@ def test_i30_ac2_featured_brands_sorted_by_computed_average():
     doc = parse_html(resp.text)
     sections = [s for s in doc.find_all(cls="section") if "Featured Brands" in s.text_content()]
     assert len(sections) == 1
-    titles = [t.text_content().strip() for t in sections[0].find_all(cls="card__title")]
+    titles = [t.text_content().strip() for t in sections[0].find_all(tag="h3")]
     assert titles[0] == "High Computed"
 
 
@@ -408,7 +393,7 @@ def test_i30_ac3_featured_brands_includes_unrated_last():
     doc = parse_html(resp.text)
     sections = [s for s in doc.find_all(cls="section") if "Featured Brands" in s.text_content()]
     assert len(sections) == 1
-    titles = [t.text_content().strip() for t in sections[0].find_all(cls="card__title")]
+    titles = [t.text_content().strip() for t in sections[0].find_all(tag="h3")]
     assert len(titles) == 3
     assert titles[-1] == "Unrated"
 
@@ -452,7 +437,7 @@ def test_i30_ac5_recent_reviews_six_newest_with_links():
     assert len(sections) == 1
     cards = sections[0].find_all(cls="card")
     assert len(cards) == 6
-    titles = [c.find_all(cls="card__title")[0].text_content().strip() for c in cards]
+    titles = [c.find_all(tag="h3")[0].text_content().strip() for c in cards]
     assert titles == ["Day 17", "Day 16", "Day 15", "Day 14", "Day 13", "Day 12"]
     for card, day in zip(cards, range(17, 11, -1), strict=True):
         hrefs = [a.attrs.get("href", "") for a in card.find_all(tag="a")]
@@ -474,7 +459,7 @@ def test_i30_ac6_recent_review_excerpt_24_words_plain():
     doc = parse_html(resp.text)
     sections = [s for s in doc.find_all(cls="section") if "Recent Reviews" in s.text_content()]
     assert len(sections) == 1
-    excerpt = sections[0].find_all(cls="card__excerpt")[0].text_content().strip()
+    excerpt = sections[0].find_all(cls="excerpt")[0].text_content().strip()
     assert "<" not in excerpt
     assert excerpt == " ".join(words[:24]) + "\u2026"
 
@@ -507,7 +492,7 @@ def test_i30_ac8_brand_page_computed_rating_and_count():
     doc = parse_html(resp.text)
     stars = doc.find_all(cls="stars")[0]
     assert stars.attrs.get("aria-label") == "Rating: 3.9 out of 5"
-    assert doc.find_all(cls="stars__value")[0].text_content().strip() == "3.9"
+    assert doc.find_all(cls="rating-value")[0].text_content().strip() == "3.9"
     assert "(12 reviews)" in doc.find_all(cls="brand-hero")[0].text_content()
 
 
@@ -523,9 +508,9 @@ def test_i30_ac9_brand_page_stars_floor_not_round():
     assert resp.status == 200
     doc = parse_html(resp.text)
     stars = doc.find_all(cls="stars")[0]
-    assert doc.find_all(cls="stars__value")[0].text_content().strip() == "4.8"
-    assert len(stars.find_all(cls="stars__star--full")) == 4
-    assert len(stars.find_all(cls="stars__star--empty")) == 1
+    assert doc.find_all(cls="rating-value")[0].text_content().strip() == "4.8"
+    assert len(stars.find_all(cls="star-full")) == 4
+    assert len(stars.find_all(cls="star-empty")) == 1
 
 
 def test_i30_ac10_unrated_brand_page():
@@ -538,8 +523,8 @@ def test_i30_ac10_unrated_brand_page():
     assert resp.status == 200
     doc = parse_html(resp.text)
     stars = doc.find_all(cls="stars")[0]
-    assert len(stars.find_all(cls="stars__star--full")) == 0
-    assert len(stars.find_all(cls="stars__star--empty")) == 5
+    assert len(stars.find_all(cls="star-full")) == 0
+    assert len(stars.find_all(cls="star-empty")) == 5
     assert "Not yet rated" in stars.text_content()
     assert "(0 reviews)" in doc.find_all(cls="brand-hero")[0].text_content()
     assert "No reviews yet." in doc.find_all(cls="reviews-section")[0].text_content()
@@ -592,7 +577,7 @@ def test_i30_ac13_brand_page_reviews_newest_first():
     resp = request("GET", "/brand/acme/")
     assert resp.status == 200
     doc = parse_html(resp.text)
-    titles = [t.text_content().strip() for t in doc.find_all(cls="review-item__title")]
+    titles = [t.text_content().strip() for item in doc.find_all(cls="review-item") for t in item.find_all(tag="h3")]
     assert titles == ["Newest", "Middle", "Oldest"]
 
 
@@ -607,7 +592,7 @@ def test_i30_ac14_brand_body_sanitized():
     assert "alert(1)" not in resp.text
     doc = parse_html(resp.text)
     assert len(doc.find_all(tag="script")) == 0
-    body = doc.find_all(cls="brand-body__content")[0]
+    body = doc.find_all(cls="content")[0]
     assert any(p.text_content().strip() == "Good" for p in body.find_all(tag="p"))
 
 
@@ -629,7 +614,7 @@ def test_i30_ac15_review_body_on_brand_page_sanitized():
     assert "alert(1)" not in resp.text
     doc = parse_html(resp.text)
     assert len(doc.find_all(tag="script")) == 0
-    item_body = doc.find_all(cls="review-item__body")[0]
+    item_body = doc.find_all(cls="review-body")[0]
     assert any(p.text_content().strip() == "Good" for p in item_body.find_all(tag="p"))
 
 
@@ -651,7 +636,7 @@ def test_i30_ac16_review_body_on_review_page_sanitized():
     assert "alert(1)" not in resp.text
     doc = parse_html(resp.text)
     assert len(doc.find_all(tag="script")) == 0
-    body = doc.find_all(cls="brand-body__content")[0]
+    body = doc.find_all(cls="content")[0]
     assert any(p.text_content().strip() == "Good" for p in body.find_all(tag="p"))
 
 
@@ -723,7 +708,7 @@ def test_i30_ac20_review_page_51_char_slug():
     assert resp.status == 200
     doc = parse_html(resp.text)
     assert doc.find_all(tag="h1")[0].text_content().strip() == "Long Slug"
-    brand_links = doc.find_all(cls="review-hero__brand-link")
+    brand_links = [a for box in doc.find_all(cls="brand-link") for a in box.find_all(tag="a")]
     assert len(brand_links) == 1
     assert brand_links[0].attrs.get("href") == "/brand/acme/"
 
@@ -829,6 +814,6 @@ def test_i30_ac26_byline_without_location_has_no_comma():
     resp = request("GET", "/review/rev-1/")
     assert resp.status == 200
     doc = parse_html(resp.text)
-    byline = doc.find_all(cls="review-item__byline")[0].text_content()
+    byline = doc.find_all(cls="review-byline")[0].text_content()
     assert "Sarah K." in byline
     assert "Sarah K.," not in byline

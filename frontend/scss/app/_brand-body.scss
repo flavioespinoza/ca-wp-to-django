@@ -1,0 +1,6 @@
+// A word longer than the box wraps inside it (issue #106): a brand's own text, and a review's on its own page.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+.brand-body {
+  overflow-wrap: anywhere;
+}

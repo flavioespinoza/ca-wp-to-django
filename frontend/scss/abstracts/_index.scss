@@ -1,5 +1,5 @@
-// Forward all abstracts (tokens, lookup functions, and breakpoint mixin) through one entry point.
-// Emits zero CSS rules when compiled alone (I31-AC10).
+// Forwards the tokens, the functions, and the mixins, so a partial needs one @use line.
+// Prints no CSS of its own.
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-token-interface
 
 @forward "tokens";

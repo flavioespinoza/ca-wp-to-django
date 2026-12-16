@@ -2,6 +2,7 @@
 # root (decision 100.4); only the files the image copies are let through.
 *
 !backend/requirements.txt
+!backend/requirements-scss.txt
 !backend/manage.py
 !backend/entrypoint.sh
 !backend/config/
@@ -15,6 +16,9 @@ backend/catalog/migrations/__pycache__/
 !frontend/vite.config.ts
 !frontend/scss/
 !frontend/src/
+# The stylesheet's tests and the reference they compare with, for the css-test stage.
+!frontend/tests/
+!reference/theme.css
 # The shared library's source, for the wheel stage (decision 330.12).
 !shared/pyproject.toml
 !shared/src/

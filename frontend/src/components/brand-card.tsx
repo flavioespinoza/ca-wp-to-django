@@ -8,7 +8,9 @@ export interface BrandCardProps {
   brand: BrandRow;
 }
 
-/** Render one `article.card` with rating stars, count, description, and optional top review snippet.
+/** Render one `article.card` with the theme's markup, the review count, and the top review when there is one.
+ * The badge sits in a wrapper because `.card` is a column: placed straight inside it, a badge is as wide as the card.
+ * The rating's label already holds its number, so the number on screen is hidden from a screen reader.
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
 export function BrandCard({ brand }: BrandCardProps) {
@@ -22,31 +24,34 @@ export function BrandCard({ brand }: BrandCardProps) {
   const reviewWord = brand.review_count === 1 ? "review" : "reviews";
 
   return (
-    <li>
+    <li className="grid__item">
       <article className="card">
-        <span className="badge">{brand.industry.name}</span>
-        <h3 className="card__title">
-          <a className="card__title-link" href={`/brand/${brand.slug}/`}>
-            {brand.name}
-          </a>
+        <div>
+          <span className="badge">{brand.industry.name}</span>
+        </div>
+        <h3>
+          <a href={`/brand/${brand.slug}/`}>{brand.name}</a>
         </h3>
-        <div className="stars" aria-label={ariaLabel}>
-          {Array.from({ length: fullCount }, (_, idx) => (
-            <span key={`f-${idx}`} className="stars__star--full" aria-hidden="true">
-              &#9733;
-            </span>
-          ))}
-          {Array.from({ length: emptyCount }, (_, idx) => (
-            <span key={`e-${idx}`} className="stars__star--empty" aria-hidden="true">
-              &#9734;
-            </span>
-          ))}
-          <span className="stars__value">{scoreText}</span>
+        <div>
+          <span className="stars" role="img" aria-label={ariaLabel}>
+            {Array.from({ length: fullCount }, (_, idx) => (
+              <span key={`f-${idx}`} className="star-full" aria-hidden="true">
+                &#9733;
+              </span>
+            ))}
+            {Array.from({ length: emptyCount }, (_, idx) => (
+              <span key={`e-${idx}`} className="star-empty" aria-hidden="true">
+                &#9734;
+              </span>
+            ))}
+            <span className="rating-value" aria-hidden="true">{scoreText}</span>
+          </span>{" "}
+          <span className="meta card__count">
+            ({brand.review_count}
+            <span className="visually-hidden"> {reviewWord}</span>)
+          </span>
         </div>
-        <div className="card__count">
-          ({brand.review_count} {reviewWord})
-        </div>
-        <p className="card__excerpt">{brand.short_description}</p>
+        <p className="excerpt">{brand.short_description}</p>
         {brand.top_review !== null && (
           <p className="card__snippet">
             {brand.top_review.snippet}{" "}

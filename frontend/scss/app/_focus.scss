@@ -1,0 +1,11 @@
+// A clear outline on whatever the keyboard has reached. The theme leaves this to the browser.
+// A mouse click shows none, so the pages look as before.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+
+@use "../abstracts" as *;
+
+
+:focus-visible {
+  outline: border-width(focus) solid color(primary);
+  outline-offset: space(2);
+}

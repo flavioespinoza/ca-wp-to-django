@@ -1,0 +1,23 @@
+// One review: the band at the top, with the link back to its brand.
+// See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-class-map
+
+@use "../abstracts" as *;
+
+
+.review-hero {
+  @include detail-hero-band(space(32) 0 space(24));
+
+  .brand-link {
+    font-size: font-size(3);
+    color: color(primary);
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: tracking(wider);
+  }
+
+  h1 {
+    font-size: font-size(12);
+    margin: space(8) 0 space(12);
+    letter-spacing: tracking(tight);
+  }
+}
