@@ -38,6 +38,17 @@
 | [`I29-AC24`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L184) | Yes | Yes | Yes | [`I29-AC24 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L387) | Added `axios` to `dependencies` -> dependency check caught (`rc=1`). |
 | [`I29-AC25`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L185) | Yes | Yes | Yes | [`I29-AC25 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L392) | Added `BrandList.tsx` in `src/components/` -> naming check caught (`rc=1`). |
 | [`I29-AC26`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L186) | Yes | Yes | Yes | [`I29-AC26 test`](../../frontend/tests/acceptance/test-i29-module-420.mjs#L141) | Moved `<script>` into `base.html` -> homepage script check caught (`rc=1`). |
+| [`I117-AC1`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L187) | Yes | Yes | Yes | [`I117-AC1 test`](../../frontend/tests/acceptance/test-i117-focus-and-error.mjs#L176) | Clear filters moves focus to the heading; the code before `5dee9a8` has no focus call in either button, and the red run at `e97ea87` failed this test (`rc=1`). The count test fails with `actual: 2, expected: 1` when `PLANT=second-live-region` adds a second live region. |
+| [`I117-AC2`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L188) | Yes | Yes | Yes | [`I117-AC2 test`](../../frontend/tests/acceptance/test-i117-focus-and-error.mjs#L193) | Retry moves focus to the heading; the same old code failed it in the red run at `e97ea87` (`rc=1`). |
+| [`I117-AC3`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L189) | Yes | Yes | Yes | [`I117-AC3 test`](../../frontend/tests/acceptance/test-i117-focus-and-error.mjs#L211) | `PLANT=error-text-twice` shows the error twice: `actual: 'Could not load brands.Could not load brands.', expected: 'Could not load brands.'` (`rc=1`); `PLANT=second-live-region` fails it with `actual: 2, expected: 1`. It failed in the red run too. |
+| [`I117-AC4`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L190) | Yes | Yes | Yes | [`I117-AC4 test`](../../frontend/tests/acceptance/test-i117-focus-and-error.mjs#L244) | A second failure keeps focus on the heading and says the error again; the old code failed it in the red run at `e97ea87`, and `PLANT=error-text-twice` fails it with the text twice (`rc=1`). |
+| [`I117-AC5`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L191) | No | Yes | Yes | [`I117-AC5 test`](../../frontend/tests/acceptance/test-i117-focus-and-error.mjs#L268) | `PLANT=focus-on-load` focuses the heading when the page opens: `actual: true, expected: false` (`rc=1`). The old code never moved focus on load, so this test was green before the fix; see Not Proven `H`. |
+
+## Run For Issue 117
+
+- **`A`**: `The Run` -- `frontend/tests/acceptance/run-i29-e2e.sh` on the branch `issue-117-keyboard-focus` at `9da3f2a`, in Docker (`playwright` image `mcr.microsoft.com/playwright:v1.66.0-noble`): groups `g1` 4, `g2` 16, `g3` 5, `g4` 1 passed, and `test-i117-focus-and-error.mjs` 8 of 8 passed (12.3 s), 34 of 34 in all, 0 failed.
+- **`B`**: `The Red Run` -- at `e97ea87` on the code from before `5dee9a8`: 2 passed (`I117-AC5` and the count test), 6 failed (`I117-AC1` to `I117-AC4` and the two rule `F` tests).
+- **`C`**: `The Planted Faults` -- `PLANT=focus-on-load`: 7 passed, 1 failed (`I117-AC5`). `PLANT=second-live-region`: 6 passed, 2 failed (`I117-AC3` and the count test). `PLANT=error-text-twice`: 6 passed, 2 failed (`I117-AC3`, `I117-AC4`).
 
 ## Pinned Versions And Sources
 
@@ -61,3 +72,4 @@ None taken. All Option A choices succeeded: Vite 8.4.3 built `dist/brand-list.js
 - **`E`**: `The Component On Its Own` -- built into `web` and served at `/brand/` only (decision `420.17`).
 - **`F`**: `Many Brands` -- thirteen brands make two pages; hundreds of pages are not tried.
 - **`G`**: `The Audit` -- no shipped component existed in the reference audit.
+- **`H`**: `I117-AC5 Was Not Red First` -- the old code never moved focus on load, so `I117-AC5` passed before the fix. It guards against a later fault, and the planted fault `PLANT=focus-on-load` proves it can fail.
