@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`
 
-v17 | Tue Dec 15 2026 - 11:11 AM (MST)
+v18 | Wed Dec 16 2026 - 09:15 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -22,6 +22,7 @@ The list of every spec in this repository, one line each, with its number, title
 | none | [`SPEC__ca-wp-to-django--directive--spec-format.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--directive--spec-format.md) | How Specs Are Written In This Repository | Active |
 | `000` | [`SPEC__ca-wp-to-django--architecture--000-canonical.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) | Canonical Architecture | Active |
 | `001` | [`SPEC__ca-wp-to-django--architecture--001-cover-sheet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--001-cover-sheet.md) | Cover Sheet | Active |
+| `010` | [`SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md) | Deploy Security Headers | Draft |
 | `100` | [`SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) | Main App Skeleton | Active |
 | `200` | [`SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md) | Catalog Models And Brand List Endpoint | Active |
 | `210` | [`SPEC__ca-wp-to-django--module--210-top-review-snippet.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md) | Top Review Snippet | Active |
@@ -59,3 +60,4 @@ Module specs are numbered from `100` in build order and are added here as each o
 | Dec 13 2026 | v15 | Added module spec `420`, BrandList Component, Active. |
 | Dec 13 2026 | v16 | Added module spec `500`, README And Run Book, Active. Every module spec of the set is now listed. |
 | Dec 15 2026 | v17 | Added module spec `230`, Content Without WordPress, Draft. |
+| Dec 15 2026 | v18 | Added architecture spec `010`, Deploy Security Headers, Draft. |

@@ -187,8 +187,48 @@ The defaults work on a laptop with no change.
 | `AUTH_DB_NAME`, `AUTH_DB_USER` | `auth`, `auth` | The auth service's database, `auth-db` |
 | `AUTH_TOKEN_ISSUER`, `AUTH_TOKEN_AUDIENCE` | `auth-service`, `brands-api` | The issuer and audience named in every token |
 | `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
+| `DJANGO_SECURE_SSL_REDIRECT`, `AUTH_SECURE_SSL_REDIRECT` | unset (off) | Redirect HTTP to HTTPS when `1`; `/healthz/` is always exempt. Behind a TLS-terminating proxy, also set `*_SECURE_PROXY_SSL_HEADER` or every non-health page will loop `301` to itself while `/healthz/` still answers `200` (`check --deploy` does not warn about this) |
+| `DJANGO_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_SECONDS` | unset (`0`) | HSTS `max-age` in seconds; set in production behind TLS |
+| `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS` | unset (off) | Add `includeSubDomains` to HSTS when `1` |
+| `DJANGO_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_HSTS_PRELOAD` | unset (off) | Add `preload` to HSTS when `1` (hard to undo; enable only after full HTTPS verification) |
+| `DJANGO_SECURE_PROXY_SSL_HEADER`, `AUTH_SECURE_PROXY_SSL_HEADER` | unset | Proxy HTTPS header pair `HEADER,value` (for example `HTTP_X_FORWARDED_PROTO,https`). Set it only behind a proxy that always sets or removes that header itself; otherwise a visitor can send it and pass for HTTPS |
+| `DJANGO_CSRF_COOKIE_SECURE` | unset (off) | Mark the main app's CSRF cookie `Secure` when `1` (not used by the cookie-less auth service) |
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+
+For production behind a TLS-terminating reverse proxy that sets `X-Forwarded-Proto: https` (and strips any client-supplied value), set values like these in `.env` (each secret key must be at least 50 random characters so `security.W009` does not fire; ramp HSTS up gradually before setting `PRELOAD=1`):
+
+```env
+# The name of the place the app runs in. production shows no watermark.
+ENVIRONMENT=production
+DJANGO_DEBUG=0
+# Fill in: at least 50 random characters. Left empty, the app refuses to start.
+DJANGO_SECRET_KEY=
+DJANGO_ALLOWED_HOSTS=example.com
+DJANGO_SECURE_SSL_REDIRECT=1
+DJANGO_SECURE_HSTS_SECONDS=31536000
+DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+DJANGO_SECURE_HSTS_PRELOAD=1
+DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+DJANGO_CSRF_COOKIE_SECURE=1
+
+AUTH_DEBUG=0
+# Fill in: at least 50 random characters. Left empty, the service refuses to start.
+AUTH_SECRET_KEY=
+AUTH_ALLOWED_HOSTS=auth.example.com
+AUTH_SECURE_SSL_REDIRECT=1
+AUTH_SECURE_HSTS_SECONDS=31536000
+AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+AUTH_SECURE_HSTS_PRELOAD=1
+AUTH_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+```
+
+Verify both services against Django's deployment checks (with those variables set, both exit `0` with no warnings):
+
+```bash
+docker compose exec -T web python manage.py check --deploy
+docker compose exec -T auth python manage.py check --deploy
+```
 
 In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. The time limit belongs to the proxy: gunicorn's threaded worker waits at most 5 seconds for the first byte, but sets no limit after it, so a connection that sends one byte and stops holds its thread until the client closes it. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
 
@@ -328,7 +368,7 @@ The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-pr
 
 - **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
 - **What A Body May Hold** -- exactly one key, `short_description`: text, not blank, at most 500 characters. Anything else is `400`, and nothing is written.
-- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected.
+- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
 - **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
 - **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
 
