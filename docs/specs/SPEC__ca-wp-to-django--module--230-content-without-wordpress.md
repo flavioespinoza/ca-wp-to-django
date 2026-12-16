@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md`
 
-v5 | Tue Dec 15 2026 - 12:35 PM (MST)
+v6 | Tue Dec 15 2026 - 06:47 PM (MST)
 
 **Status:** Draft
 **Type:** Module Spec
@@ -93,8 +93,8 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| `test_count_max` | 11 | 11 tests in `backend/tests/acceptance/test_i125_module_230.py`: 6 criteria, 3 of them with a second test for a case the criterion does not name (a prune that still removes WordPress rows, a slug changed to a native one, the industry and review kinds), plus the schema and migration test and one test for every way a row is loaded, edited, and saved. The earlier 9 was `ceil(6 * 1.5)`. |
-| `runtime_seconds_max` | 30 | 27.2s measured for all 11 tests on PostgreSQL 18 through Docker Compose (`docker compose exec` per step; the six import tests take 2.5s to 3.7s each). The earlier 5 was a SQLite figure. |
+| `test_count_max` | 16 | 16 tests in `backend/tests/acceptance/test_i125_module_230.py`: 7 criteria, with more than one test where a criterion has more than one case, and tests for the columns, the migration, a text without spaces, and every way a row is loaded, edited, and saved. |
+| `runtime_seconds_max` | 45 | `16 passed in 34.43s` on PostgreSQL 18 through Docker Compose (`docker compose exec` for each step), and a quarter more. |
 
 ## Not Proven
 
@@ -115,3 +115,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v3 | Replaced load-time `from_db()` caching with a single shared stored-row comparison in `save()` so deferred loads (`only`/`defer`), `refresh_from_db()`, and partial `update_fields` saves all refresh `body_text` while `only("name")` saves leave deferred fields untouched. |
 | Dec 15 2026 | v4 | Budget now states the measured 11 tests and 27.2s on PostgreSQL through Docker, with its source. |
 | Dec 15 2026 | v5 | Prevented `--prune` from deleting a WordPress brand that holds Django-native reviews (`230.3`, `I125-AC7`); simplified `230.2` so `body_text` is always derived from `body_html` on save without an extra query; capped derived `short_description` at 500 chars; scoped empty-source `--prune` refusal to WordPress rows; fixed `an industry` wording; documented industry-collision cascade and `bulk_update()`. |
+| Dec 15 2026 | v6 | Five more blind tests after the review, and one corrected that read a value after a later step had written over it. The budget is 16 tests and 45 seconds. |

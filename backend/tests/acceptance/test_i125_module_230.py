@@ -1,6 +1,6 @@
 """Acceptance tests for module 230, content without WordPress (issue #125).
 
-Each test checks one criterion, I125-AC1 to I125-AC6, or one MUST of the Design
+Each test checks one criterion, I125-AC1 to I125-AC7, or one MUST of the Design
 section, from outside the app. The rules under test live in `Model.save()`, so
 a test cannot plant its rows with `loaddata` (that skips `save()`): it runs one
 `manage.py shell -c` script inside the `web` container and prints one
@@ -331,21 +331,21 @@ out({
     assert top["snippet"] == first_words(words(50, "long"), 24), top["snippet"]
 
 
-def test_i125_ac2_body_html_edit_refreshes_body_text_and_an_explicit_one_wins():
-    """I125-AC2: after `body_html` is edited and `save()` is called, `body_text` follows; `short_description` does not.
+def test_i125_ac2_body_html_edit_always_derives_body_text_from_html():
+    """I125-AC2: after `body_html` is written on `save()`, `body_text` is always derived from it; `short_description` stays.
 
     Checked on a brand and on a review loaded fresh from the database, read
-    back through a second query. Then the caller edits `body_html` and
-    `body_text` together, and the caller's `body_text` is kept.
+    back through a second query. Setting `body_text` by hand alongside
+    `body_html` (on update or on creation) still derives `body_text` from `body_html`.
 
-    Planted fault: `save()` only fills `body_text` when empty and leaves stale `body_text` after a `body_html` edit.
+    Planted fault: `save()` keeps a hand-set `body_text` or only fills `body_text` when empty.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
     """
     flush()
     got = orm(
         """
-natives(ids=True)
+ind = natives(ids=True).industry
 short_before = Brand.objects.get(slug="native-brand").short_description
 
 b = Brand.objects.get(slug="native-brand")
@@ -368,19 +368,128 @@ r = Review.objects.get(slug="native-long-review")
 r.body_html = "<p>Third review version</p>"
 r.body_text = "Explicit review text"
 r.save()
+created = Brand.objects.create(
+    wp_post_id=nid(), name="Created", slug="created-hand", industry=ind,
+    body_html="<p>Created from html</p>", body_text="Explicit create text", published_at=NOW,
+)
 out({
     "short_before": short_before,
     "after_edit": after_edit,
-    "brand_explicit": Brand.objects.get(slug="native-brand").body_text,
-    "review_explicit": Review.objects.get(slug="native-long-review").body_text,
+    "brand_overwritten": Brand.objects.get(slug="native-brand").body_text,
+    "review_overwritten": Review.objects.get(slug="native-long-review").body_text,
+    "created_text": Brand.objects.get(pk=created.pk).body_text,
 })
 """
     )
     assert got["after_edit"]["brand_text"] == "Fresh bold words", got
     assert got["after_edit"]["review_text"] == "Review fresh words", got
     assert got["after_edit"]["brand_short"] == got["short_before"] == first_words(words(30), 22), got
-    assert got["brand_explicit"] == "Explicit brand text", got
-    assert got["review_explicit"] == "Explicit review text", got
+    assert got["brand_overwritten"] == "Third version", got
+    assert got["review_overwritten"] == "Third review version", got
+    assert got["created_text"] == "Created from html", got
+
+
+def test_i125_ac2_copied_row_partial_refresh_generator_and_query_count():
+    """I125-AC2: `save()` derives `body_text` on copied rows, `refresh_from_db(fields=["body_html"])`, and generator `update_fields` with no extra query.
+
+    Checks `pk=None` copies (clearing or keeping `short_description`),
+    partial `refresh_from_db(fields=["body_html"])`, a one-shot generator in
+    `update_fields`, and `CaptureQueriesContext` showing one query on `save()`.
+
+    Planted fault: `save()` fails on copied rows, ignores `refresh_from_db(fields=["body_html"])`, exhausts generator `update_fields`, or runs an extra query.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
+    """
+    flush()
+    got = orm(
+        """
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+b = natives(ids=True)
+r = Review.objects.get(slug="native-long-review")
+
+copy_clear = Brand.objects.get(pk=b.pk)
+copy_clear.pk = None
+copy_clear._state.adding = True
+copy_clear.wp_post_id = nid()
+copy_clear.slug = "copy-clear"
+copy_clear.body_html = "<p>Copied cleared</p>"
+copy_clear.short_description = ""
+copy_clear.save()
+
+copy_keep = Brand.objects.get(pk=b.pk)
+copy_keep.pk = None
+copy_keep._state.adding = True
+copy_keep.wp_post_id = nid()
+copy_keep.slug = "copy-keep"
+copy_keep.body_html = "<p>Copied kept</p>"
+copy_keep.save()
+
+Brand.objects.filter(pk=b.pk).update(body_html="<p>DB html brand</p>", body_text="Stale brand")
+b.refresh_from_db(fields=["body_html"])
+b.save()
+Review.objects.filter(pk=r.pk).update(body_html="<p>DB html review</p>", body_text="Stale review")
+r.refresh_from_db(fields=["body_html"])
+r.save()
+refreshed = [Brand.objects.get(pk=b.pk).body_text, Review.objects.get(pk=r.pk).body_text]
+
+gb = Brand.objects.get(pk=b.pk)
+gb.body_html = "<p>Generator brand</p>"
+with CaptureQueriesContext(connection) as q_brand:
+    gb.save(update_fields=(f for f in ["body_html"]))
+
+gr = Review.objects.get(pk=r.pk)
+gr.body_html = "<p>Generator review</p>"
+with CaptureQueriesContext(connection) as q_review:
+    gr.save(update_fields=(f for f in ["body_html"]))
+gen = [Brand.objects.get(pk=b.pk).body_text, Review.objects.get(pk=r.pk).body_text]
+
+ob = Brand.objects.only("name").get(pk=b.pk)
+with CaptureQueriesContext(connection) as q_only:
+    ob.save()
+
+out({
+    "copy_clear": [Brand.objects.get(slug="copy-clear").body_text, Brand.objects.get(slug="copy-clear").short_description],
+    "copy_keep": [Brand.objects.get(slug="copy-keep").body_text, Brand.objects.get(slug="copy-keep").short_description],
+    "refreshed": refreshed,
+    "gen": gen,
+    "queries": [len(q_brand), len(q_review), len(q_only)],
+})
+"""
+    )
+    assert got["copy_clear"] == ["Copied cleared", "Copied cleared"], got
+    assert got["copy_keep"] == ["Copied kept", first_words(words(30), 22)], got
+    assert got["refreshed"] == ["DB html brand", "DB html review"], got
+    assert got["gen"] == ["Generator brand", "Generator review"], got
+    assert got["queries"] == [1, 1, 1], got
+
+
+def test_i125_short_description_caps_600_cjk_chars_without_spaces():
+    """I125 Design, Derived Plain Text 4: 600 Chinese characters without a space are capped to at most 500 characters in `short_description`.
+
+    `body_text` keeps all 600 characters while `short_description` fits the
+    500-character column without raising a database length error.
+
+    Planted fault: `short_description` exceeds 500 characters when the first 22 words have no spaces.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#derived-plain-text-and-short-description
+    """
+    flush()
+    got = orm(
+        """
+ind = Industry.objects.create(wp_term_id=nid(), name="CJK", slug="cjk-ind")
+b = Brand.objects.create(
+    wp_post_id=nid(), name="CJK Brand", slug="cjk-brand", industry=ind,
+    body_html="<p>" + ("中" * 600) + "</p>", published_at=NOW,
+)
+saved = Brand.objects.get(pk=b.pk)
+out({"body_len": len(saved.body_text), "short_len": len(saved.short_description), "short": saved.short_description})
+"""
+    )
+    assert got["body_len"] == 600, got
+    assert 0 < got["short_len"] <= 500, got
+    assert got["short"].startswith("中"), got
 
 
 def test_i125_ac3_import_with_prune_leaves_native_rows_and_counts_none_missing():
@@ -438,6 +547,75 @@ def test_i125_ac3_wordpress_rows_gone_from_the_source_are_still_missing_and_prun
     for kind in ("industries", "reviewers", "brands"):
         assert out[kind]["missing"] == 0 and out[kind]["pruned"] == 0, out
     assert orm("out(native_state())") == before
+
+
+def test_i125_ac3_prune_with_only_native_rows_of_a_kind_does_not_refuse():
+    """I125-AC3: `--prune` does not refuse when a source kind is empty and the catalog holds only native rows of that kind.
+
+    Native rows of all four kinds are planted; all WordPress brands and reviews
+    are removed from the scratch source. `--prune` exits `0` with `0` pruned
+    and leaves every native row untouched.
+
+    Planted fault: empty-source `--prune` refusal counts native rows before filtering `wp_*_id IS NOT NULL`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#wordpress-import-interaction
+    """
+    flush()
+    before = orm("natives()\nout(native_state())")
+    with scratch("DELETE FROM wp_posts WHERE post_type IN ('brand', 'review');") as database:
+        out = summary(imported("--prune", database=database))
+    assert out["brands"] == counts(), out["brands"]
+    assert out["reviews"] == counts(), out["reviews"]
+    assert orm("out(native_state())") == before
+
+
+def test_i125_ac7_prune_keeps_missing_wordpress_brand_that_holds_native_reviews():
+    """I125-AC7: a missing WordPress brand holding a native review is kept under `--prune`, counted `missing 1, pruned 0`, and named on stdout.
+
+    The brand's WordPress reviews are also gone from the source (`missing 12,
+    pruned 12`), while the brand itself and the native review on it remain in
+    the database, and stdout prints `kept brand wp_post_id=<id>: holds reviews made in this app`.
+
+    Planted fault: `--prune` deletes the missing WordPress brand and cascades to delete its Django-native review.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
+    """
+    flush()
+    with scratch() as database:
+        imported(database=database)
+        wp_id = int(
+            sql("SELECT MIN(ID) FROM wp_posts WHERE post_type = 'brand' AND post_status = 'publish';", database)[0][0]
+        )
+        orm(
+            f"""
+rev = Reviewer.objects.create(display_name="Native Reviewer")
+b = Brand.objects.get(wp_post_id={wp_id})
+Review.objects.create(
+    brand=b, reviewer=rev, title="Native on WP brand", slug="native-on-wp-brand",
+    body_html="<p>Native review kept</p>", rating=5, reviewer_name="Nora N.", published_at=NOW,
+)
+out(1)
+"""
+        )
+        change(
+            f"DELETE FROM wp_posts WHERE post_type = 'review' AND ID IN (SELECT post_id FROM wp_postmeta WHERE meta_key = 'brand' AND meta_value = '{wp_id}');",
+            f"DELETE FROM wp_posts WHERE ID = {wp_id};",
+        )
+        output = imported("--prune", database=database)
+    out = summary(output)
+    assert out["brands"] == counts(unchanged=4, missing=1, pruned=0), out["brands"]
+    assert out["reviews"] == counts(unchanged=48, missing=12, pruned=12), out["reviews"]
+    expected_line = f"kept brand wp_post_id={wp_id}: holds reviews made in this app"
+    assert expected_line in output.splitlines(), output[-1200:]
+    kept = orm(
+        f"""
+out({{
+    "brand_exists": Brand.objects.filter(wp_post_id={wp_id}).count(),
+    "native_review_exists": Review.objects.filter(slug="native-on-wp-brand", wp_post_id__isnull=True).count(),
+}})
+"""
+    )
+    assert kept == {"brand_exists": 1, "native_review_exists": 1}, kept
 
 
 def test_i125_ac4_second_import_changes_nothing_and_the_list_is_identical():
@@ -596,14 +774,69 @@ def test_i125_ac5_industry_and_review_slug_collisions_get_the_same_plain_message
         )
         code, output = run_import(database=database)
     assert code == 1, f"exit code {code}: {output[-800:]!r}"
-    industry = rf"^rejected industry wp_term_id={term_id}: the slug `native-industry-one` belongs to an? industry made in this app$"
-    assert re.search(industry, output, re.M), output[-1200:]
+    industry = f"rejected industry wp_term_id={term_id}: the slug `native-industry-one` belongs to an industry made in this app"
+    assert industry in output.splitlines(), output[-1200:]
     review_line = (
         f"rejected review wp_post_id={review_id}: the slug `native-long-review` belongs to a review made in this app"
     )
     assert review_line in output.splitlines(), output[-1200:]
     for raw in ("duplicate key", "unique constraint", "IntegrityError", "does not fit the catalog"):
         assert raw not in output, f"a raw database error reached the output: {raw!r}"
+    assert orm("out(native_state())") == before
+
+
+def test_i125_ac5_rejected_wordpress_industry_rejects_its_brands_and_skips_their_reviews():
+    """I125-AC5 and Decision 230.4: a WordPress industry colliding with a native slug rejects its WordPress brands and skips their reviews.
+
+    A WordPress industry that owns published brands and reviews is renamed to
+    `native-industry-one`. The import exits `1`, prints `an industry` on the
+    industry rejection line, rejects every brand in that industry, skips every
+    review of those brands, and leaves all native rows untouched.
+
+    Planted fault: brands belonging to a rejected WordPress industry are imported without it or raise an unhandled error instead of being rejected and skipping their reviews.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#wordpress-import-interaction
+    """
+    flush()
+    before = orm("natives()\nout(native_state())")
+    with scratch() as database:
+        row = sql(
+            "SELECT tt.term_id, tt.term_taxonomy_id FROM wp_term_taxonomy tt "
+            "JOIN wp_term_relationships tr ON tr.term_taxonomy_id = tt.term_taxonomy_id "
+            "JOIN wp_posts p ON p.ID = tr.object_id "
+            "WHERE tt.taxonomy = 'industry' AND p.post_type = 'brand' AND p.post_status = 'publish' "
+            "ORDER BY tt.term_id LIMIT 1;",
+            database,
+        )[0]
+        term_id, tt_id = int(row[0]), int(row[1])
+        brand_count = int(
+            sql(
+                "SELECT COUNT(DISTINCT p.ID) FROM wp_posts p "
+                "JOIN wp_term_relationships tr ON tr.object_id = p.ID "
+                f"WHERE tr.term_taxonomy_id = {tt_id} AND p.post_type = 'brand' AND p.post_status = 'publish';",
+                database,
+            )[0][0]
+        )
+        review_count = int(
+            sql(
+                "SELECT COUNT(*) FROM wp_posts r "
+                "JOIN wp_postmeta pm ON pm.post_id = r.ID AND pm.meta_key = 'brand' "
+                "JOIN wp_term_relationships tr ON tr.object_id = CAST(pm.meta_value AS UNSIGNED) "
+                f"WHERE r.post_type = 'review' AND r.post_status = 'publish' AND tr.term_taxonomy_id = {tt_id};",
+                database,
+            )[0][0]
+        )
+        change(f"UPDATE wp_terms SET slug = 'native-industry-one' WHERE term_id = {term_id};")
+        code, output = run_import(database=database)
+    assert code == 1, f"exit code {code}: {output[-800:]!r}"
+    assert (
+        f"rejected industry wp_term_id={term_id}: the slug `native-industry-one` belongs to an industry made in this app"
+        in output.splitlines()
+    ), output[-1200:]
+    out = summary(output)
+    assert out["industries"]["rejected"] == 1, out["industries"]
+    assert out["brands"]["rejected"] == brand_count >= 1, (out["brands"], brand_count)
+    assert out["reviews"]["skipped"] == review_count >= 1, (out["reviews"], review_count)
     assert orm("out(native_state())") == before
 
 
@@ -713,13 +946,13 @@ out({"cols": cols, "fields": fields})
 def test_i125_derivation_edge_cases_in_how_a_row_is_loaded_edited_and_saved():
     """I125 Design, Derived Plain Text 1 to 3: the ways a row reaches `save()`, each reading `body_text` back from the database.
 
-    a. an explicit `body_text` on creation is kept, and a `short_description` is cut from it;
+    a. an explicit `body_text` on creation is overridden by deriving from `body_html`, and `short_description` is cut from it;
     b. a row edited twice in memory after being created (never loaded) follows both edits;
     c. `save(update_fields=["body_html"])` on a loaded row still refreshes `body_text` and stores it
        (plainest reading: a derived value that is thrown away is not "recomputed");
     d. a row loaded with `only()` and edited in `body_html` is refreshed, and a deferred row saved for an
        unrelated field raises nothing and keeps `body_text` (Option B names this as the trap of `from_db()`);
-    e. a hand-set `body_text` that differs from the HTML survives a load, an unrelated edit, and a save;
+    e. a hand-set `body_text` that differs from the HTML survives a load and a `save(update_fields=[...])` that does not write `body_html`;
     f. a row with no HTML and no text saves, and both stay empty;
     g. a row changed by `QuerySet.update()`, then `refresh_from_db()`, then edited in `body_html`, follows the edit;
     h. `body_html` edited, then `save(update_fields=["name"])` (`title` for a review), then `save()`: the second save
@@ -744,7 +977,7 @@ def fresh(model, slug):
     return model.objects.get(slug=slug)
 
 
-# a. explicit body_text on creation wins; the short description is cut from it
+# a. body_html always wins over explicit body_text on creation; short_description is cut from it
 Brand.objects.create(wp_post_id=nid(), name="A", slug="a", industry=ind, body_html="<p>html side</p>", body_text="Explicit text of the brand", published_at=NOW)
 Review.objects.create(wp_post_id=nid(), brand=fresh(Brand, "a"), reviewer=rev, title="t", slug="ra", body_html="<p>html side</p>", body_text="Explicit review", rating=4, reviewer_name="n", published_at=NOW)
 res["a"] = [fresh(Brand, "a").body_text, fresh(Brand, "a").short_description, fresh(Review, "ra").body_text]
@@ -787,10 +1020,10 @@ Brand.objects.filter(slug="b").update(body_text="Hand set text")
 Review.objects.filter(slug="rb").update(body_text="Hand set review text")
 e = Brand.objects.get(slug="b")
 e.name = "B again"
-e.save()
+e.save(update_fields=["name"])
 er = Review.objects.get(slug="rb")
 er.title = "Another title"
-er.save()
+er.save(update_fields=["title"])
 res["e"] = [fresh(Brand, "b").body_text, fresh(Review, "rb").body_text]
 
 # f. nothing to derive from
@@ -851,7 +1084,7 @@ res["cleared"] = fresh(Brand, "given").short_description
 out(res)
 """
     )
-    assert got["a"] == ["Explicit text of the brand", "Explicit text of the brand", "Explicit review"], got["a"]
+    assert got["a"] == ["html side", "html side", "html side"], got["a"]
     assert got["b"] == [["second", "second"], "third", "third"], got["b"]
     assert got["c"] == ["fourth", "fourth"], got["c"]
     assert got["d_edit"] == "fifth", got["d_edit"]
