@@ -60,7 +60,7 @@ def plain_text(html):
     """Return the plain text of `html`: tags become spaces, references are decoded, white space is one space.
 
     The ends are trimmed. The stored HTML itself is never changed; this text is
-    made once, at import (decision 220.9).
+    made from `body_html` on save and at import (decision 220.9, decision 230.2).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-i
     """

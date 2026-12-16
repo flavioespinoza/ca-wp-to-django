@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Tue Dec 15 2026 - 08:02 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -42,7 +42,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.6` The public key | Read from the file the auth service writes to the shared key volume, which `web` mounts read-only. It is read when first needed and again whenever the file changes, so a key rotation needs no restart. The adapter is given a function that returns the key, which it calls for each token it checks. The main app never holds a private key. Reason: [spec 000, row `7.2`][s000-7], [module spec 300, decision `300.10`][s300], [module spec 310, decisions `310.8` and `310.9`][s310], [finding `BD`][f-bd]. |
 | `330.7` `web` does not wait for `auth` | The `web` service does not depend on the `auth` service in compose and starts without it. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.8` What a body may hold | Exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. A blank value, a longer one, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad]. |
-| `330.9` What is written | One column, and the row's update time. The update names its fields, so it cannot carry a stale copy of any other field. Two editors changing the same brand at once: the last one wins. Reason: [finding `AD`][f-ad], [finding `AE`][f-ae]. |
+| `330.9` What is written | One column, and the row's update time. The update names its fields, so it cannot carry a stale copy of any other field. Two editors changing the same brand at once: the last one wins. Both are told `200`, the brand holds one editor's whole text and never a blend of the two, and the text of the editor who lost is gone with no notice. Since [decision `100.11`][s100] the main app serves requests at the same moment, so this can happen and is tested ([issue #115][i115]). Reason: [finding `AD`][f-ad], [finding `AE`][f-ae], [D42][d42]. |
 | `330.10` Finding the brand | The slug from the address is lowercased, then matched. The address works with or without its final slash, and a write is never answered with a redirect. An unknown slug answers `404`. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av], [finding `Q`][f-q]. |
 | `330.11` Methods | `PATCH` and `OPTIONS`. Every other method answers `405`. Reason: [spec 000, row `4.7`][s000-4]. |
 | `330.12` The shared library | `backend/requirements.txt` pins `service-auth` with its `drf` extra to one exact version, installed from the wheel while the image is built. A pin the wheel does not match fails the build. Every package the library brings in is pinned in the same file, as the main app's other packages are. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [module spec 300, decision `300.14`][s300], [finding `AO`][f-ao]. |
@@ -144,7 +144,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 ## Not Proven
 
 - **`A`**: `One Column` -- decision `330.9` cannot be seen from outside when one request runs alone. The build shows the `UPDATE` statement of one request in the evidence file.
-- **`B`**: `Two Editors At Once` -- no test races two writes. With one column written, the only loss is the one the decision names: the earlier text.
+- **`B`**: `Two Editors At Once` -- no criterion of this module races two writes. [Issue #115][i115] does, in `backend/tests/acceptance/test_i115_idle_connections.py`: two editors save the same brand at the same moment forty times and each is told `200`, one whole text stays, and the name is unchanged (`I115-AC5`); a second test changes another column while editors save and shows no save puts an old copy of it back (`I115-AC6`). The only loss is the one the decision names: the earlier text.
 - **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criteria prove an expired token is refused and that the adapter answers `401` for it (`I35-AC3` and `I35-AC19` of [module spec 300][s300-ac]), and `I32-AC2` proves a refused token is `401` here.
 - **`D`**: `The Five-Minute Window After A Demotion` -- decision `330.14` is a stated cost. It is what the design does, so no criterion calls it a fault; the auth service's criteria prove the next token says `reader`.
 - **`E`**: `No Call Out` -- `I32-AC15` shows the endpoint works with `auth` stopped. That it opens no connection when `auth` is up is shown by reading the view.
@@ -166,6 +166,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v1 | Initial draft: the endpoint, fifteen decisions, an Option B table, nineteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
@@ -186,3 +187,6 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [s300-ac]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#acceptance-criteria
 [s310]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
+[s100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+[i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
+[d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down

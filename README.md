@@ -149,9 +149,9 @@ You need Docker. Run the commands below this point from the root folder of a clo
 ```bash
 cp .env.example .env
 docker compose up -d --build --wait
-curl -s http://localhost:8000/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz/
 echo
-curl -s http://localhost:8001/healthz/
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8001/healthz/
 echo
 curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
 ```
@@ -178,6 +178,7 @@ The defaults work on a laptop with no change.
 
 | Variable | Local default | Meaning |
 |----------|---------------|---------|
+| `ENVIRONMENT` | `development` (in `docker-compose.yml`) | Required on `web`: `development`, `preview`, or `production` (shows watermark everywhere except `production`) |
 | `DJANGO_SECRET_KEY`, `AUTH_SECRET_KEY` | placeholders in `docker-compose.yml` | Required: each service refuses to start without its key |
 | `WEB_DB_PASSWORD`, `AUTH_DB_PASSWORD` | in `docker-compose.yml` | The passwords of the two databases |
 | `DJANGO_DEBUG`, `AUTH_DEBUG` | unset (off) | Debug is on only when set to `1` |
@@ -187,8 +188,50 @@ The defaults work on a laptop with no change.
 | `AUTH_DB_NAME`, `AUTH_DB_USER` | `auth`, `auth` | The auth service's database, `auth-db` |
 | `AUTH_TOKEN_ISSUER`, `AUTH_TOKEN_AUDIENCE` | `auth-service`, `brands-api` | The issuer and audience named in every token |
 | `WP_IMPORT_ENABLED` | unset (off) | The two imports run only when it is `1` |
+| `DJANGO_SECURE_SSL_REDIRECT`, `AUTH_SECURE_SSL_REDIRECT` | unset (off) | Redirect HTTP to HTTPS when `1`; `/healthz/` is always exempt. Behind a TLS-terminating proxy, also set `*_SECURE_PROXY_SSL_HEADER` or every non-health page will loop `301` to itself while `/healthz/` still answers `200` (`check --deploy` does not warn about this) |
+| `DJANGO_SECURE_HSTS_SECONDS`, `AUTH_SECURE_HSTS_SECONDS` | unset (`0`) | HSTS `max-age` in seconds; set in production behind TLS |
+| `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS`, `AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS` | unset (off) | Add `includeSubDomains` to HSTS when `1` |
+| `DJANGO_SECURE_HSTS_PRELOAD`, `AUTH_SECURE_HSTS_PRELOAD` | unset (off) | Add `preload` to HSTS when `1` (hard to undo; enable only after full HTTPS verification) |
+| `DJANGO_SECURE_PROXY_SSL_HEADER`, `AUTH_SECURE_PROXY_SSL_HEADER` | unset | Proxy HTTPS header pair `HEADER,value` (for example `HTTP_X_FORWARDED_PROTO,https`). Set it only behind a proxy that always sets or removes that header itself; otherwise a visitor can send it and pass for HTTPS |
+| `DJANGO_CSRF_COOKIE_SECURE` | unset (off) | Mark the main app's CSRF cookie `Secure` when `1` (not used by the cookie-less auth service) |
 
 Anywhere but a laptop, set the secret keys and the database passwords to real values in `.env` or the environment. The versions are Django 6.1.4, Django REST Framework 3.18.3, Python 3.13, and PostgreSQL 18, and every Python package is pinned to one exact version ([D10](docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved)).
+
+For production behind a TLS-terminating reverse proxy that sets `X-Forwarded-Proto: https` (and strips any client-supplied value), set values like these in `.env` (each secret key must be at least 50 random characters so `security.W009` does not fire; ramp HSTS up gradually before setting `PRELOAD=1`):
+
+```env
+# The name of the place the app runs in. production shows no watermark.
+ENVIRONMENT=production
+DJANGO_DEBUG=0
+# Fill in: at least 50 random characters. Left empty, the app refuses to start.
+DJANGO_SECRET_KEY=
+DJANGO_ALLOWED_HOSTS=example.com
+DJANGO_SECURE_SSL_REDIRECT=1
+DJANGO_SECURE_HSTS_SECONDS=31536000
+DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+DJANGO_SECURE_HSTS_PRELOAD=1
+DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+DJANGO_CSRF_COOKIE_SECURE=1
+
+AUTH_DEBUG=0
+# Fill in: at least 50 random characters. Left empty, the service refuses to start.
+AUTH_SECRET_KEY=
+AUTH_ALLOWED_HOSTS=auth.example.com
+AUTH_SECURE_SSL_REDIRECT=1
+AUTH_SECURE_HSTS_SECONDS=31536000
+AUTH_SECURE_HSTS_INCLUDE_SUBDOMAINS=1
+AUTH_SECURE_HSTS_PRELOAD=1
+AUTH_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
+```
+
+Verify both services against Django's deployment checks (with those variables set, both exit `0` with no warnings):
+
+```bash
+docker compose exec -T web python manage.py check --deploy
+docker compose exec -T auth python manage.py check --deploy
+```
+
+In production, put a proxy such as nginx in front of gunicorn: it reads a whole request before passing it on and drops a connection that stays silent, which is the usual protection against slow or silent connections. The time limit belongs to the proxy: gunicorn's threaded worker waits at most 5 seconds for the first byte, but sets no limit after it, so a connection that sends one byte and stops holds its thread until the client closes it. Both services run two workers of 16 threads, which hold 15 silent connections without a delay and promise no more ([D42](docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down)).
 
 ## Run The Migration
 
@@ -244,6 +287,27 @@ reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, p
 - **At 100 Times The Data** -- the plan is written, not built: see [module spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#the-plan-for-100-times-the-data).
 
 The specs are [the content import](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) and [the account import](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md).
+
+### Add A Brand Without WordPress
+
+After cut-over (or alongside WordPress), you can create industries, reviewers, brands, and reviews directly in Django with `wp_*_id` omitted (`None`). Saving a `Brand` or `Review` derives `body_text` from `body_html` automatically, and saving a `Brand` with an empty `short_description` fills it from the first 22 words (capped at 500 characters). Every `slug` must be lower case, because `/brand/<slug>/` and `/review/<slug>/` match lower-case slugs and redirect upper-case paths to lower case:
+
+```bash
+docker compose exec -T web python manage.py shell -c "
+from django.utils import timezone
+from catalog.models import Brand, Industry
+ind, _ = Industry.objects.get_or_create(slug='insurance', defaults={'name': 'Insurance'})
+Brand.objects.create(
+    name='Northstar Mutual',
+    slug='northstar-mutual',
+    industry=ind,
+    body_html='<p>Independent mutual insurer with nationwide coverage.</p>',
+    published_at=timezone.now(),
+)
+"
+```
+
+See [module spec 230](docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md) for the full native-content and `--prune` rules.
 
 ## Get A Token And Call The Protected Endpoint
 
@@ -305,14 +369,14 @@ The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-pr
 
 - **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
 - **What A Body May Hold** -- exactly one key, `short_description`: text, not blank, at most 500 characters. Anything else is `400`, and nothing is written.
-- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected.
+- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
 - **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
 - **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
 
 The auth service ([module spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md)):
 
 - **The Keys** -- on its first start it makes an RSA key pair. The private key stays in a volume only `auth` mounts. The public key goes to a second volume that the main app mounts read-only. No key is in the repository or in an image.
-- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once.
+- **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once: of requests that send the same token at the same instant, one gets a new pair and the others get `401` ([issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131)).
 - **A Change Takes Effect At The Next Refresh** -- a new role is in the next access token, and an inactive account gets `401`. A token already issued keeps its old role for at most five minutes. That is the price of checking tokens locally.
 - **Operator Commands** -- `create_account USERNAME --role reader|editor`, `set_password USERNAME`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`. A password is read from standard input, never from the command line.
 - **The Emergency Lever** -- `rotate_keys` makes a new key pair. Every token issued before it stops working at once, with no restart.
@@ -465,7 +529,7 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-117 passed
+123 passed
 33 passed
 18 passed, 1 deselected
 6 passed
@@ -527,9 +591,9 @@ gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
   --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111)"
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
-  --allow-seal-break "the theme's class names (issue #111)"
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -545,7 +609,7 @@ evidence ok: 26/26 criteria verified
 docstrings ok
 ```
 
-The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. Modules 410 and 420 gained assertions after that for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129). [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Test This Page
 

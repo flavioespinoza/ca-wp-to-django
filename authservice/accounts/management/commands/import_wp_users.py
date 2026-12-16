@@ -20,7 +20,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import DatabaseError, IntegrityError, transaction
 from service_auth.contract import ROLE_EDITOR, ROLE_READER
 
-from accounts.models import Account
+from accounts.models import Account, format_validation_error
 from accounts.wp_source import SourceError, open_source
 
 COUNTS = ("created", "existing", "rejected", "missing")
@@ -139,7 +139,7 @@ class Command(BaseCommand):
                 account.full_clean(exclude=["password", "last_login"])
                 account.save()
         except ValidationError as error:
-            return "; ".join(f"{name}: {' '.join(messages)}" for name, messages in error.message_dict.items())
+            return format_validation_error(error)
         except IntegrityError:
             return "the auth database refused the row"
         return ""

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v6 | Wed Dec 16 2026 - 09:18 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -36,19 +36,20 @@ The second Django project: the auth service, in its own container with its own d
 | Decision | Value |
 |----------|-------|
 | `310.1` Where it lives | `authservice/`, a Django project with the settings package `authservice/config/` and one app, `authservice/accounts/`. Reason: [spec 000, row `0.3`][s000-0]. |
-| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
+| `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. It runs two workers of 16 threads, the same as the main app ([decision `100.11`][s100-d]), so a connection that sends nothing does not stop a login. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
 | `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag]. |
 | `310.4` Login | `POST /api/token/` with `username` and `password` answers `200` with `access` and `refresh`. A wrong password, an unknown name, and an inactive account all answer `401` with the same body, so the answer never says which was wrong. Reason: [spec 000, row `7.8`][s000-7], [finding `AK`][f-ak]. |
 | `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [module spec 300, decision `300.5`][s300], [finding `AJ`][f-aj]. |
 | `310.6` Refresh | `POST /api/token/refresh/` with `refresh` answers `200` with a new `access` and a new `refresh`. The refresh token just used is dead from that moment. A refresh token lives one day. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
-| `310.7` A refresh reads the account again | The new access token's role is the account's role in the database at that moment, not the role the old token carried. An account that is no longer active gets `401`. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
+| `310.7` A refresh reads the account again | Both the new access token and the rotated refresh token carry the account's role in the database at that moment, not the role the old token carried. An account that is no longer active gets `401`. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `310.8` The keys | One RSA key pair, 2048 bits, made by the service the first time it starts and found no key. The private key sits in a volume only `auth` mounts. The public key is also written to a second volume that other services may mount read-only. No key is in the repository or in the image. Reason: [spec 000, row `7.2`][s000-7], [finding `BD`][f-bd]. |
 | `310.9` The emergency lever | `manage.py rotate_keys` makes a new pair. Every token issued before it stops verifying at once. Reason: [spec 000, row `7.7`][s000-7]. |
-| `310.10` Operator commands | `create_account`, `set_password`, `set_role`, and `set_active`. A password is read from standard input, never from the command line, so it is not left in a shell history or a process list. Reason: [spec 000, row `3.10`][s000-3], [finding `AF`][f-af]. |
+| `310.10` Operator commands | `create_account`, `set_password`, `set_role`, and `set_active`. A password is read from standard input, never from the command line, so it is not left in a shell history or a process list. `create_account` normalizes and validates the username, email, and uniqueness through the same `Account` rule `import_wp_users` uses, before reading the password, and prints one plain error line on refusal. Reason: [spec 000, row `3.10`][s000-3], [finding `AF`][f-af]. |
 | `310.11` The shared library | `authservice/requirements.txt` pins `service-auth` to one exact version, and the image build installs that version from the wheel built out of `shared/`. A pin the wheel does not match fails the build. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [module spec 300, decision `300.14`][s300], [finding `AO`][f-ao], [finding `AR`][f-ar]. |
 | `310.12` Settings from the environment | `AUTH_SECRET_KEY`, `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), the database settings, `AUTH_TOKEN_ISSUER`, and `AUTH_TOKEN_AUDIENCE`, each with a local default in compose. Reason: [finding `BB`][f-bb]. |
 | `310.13` Health | `GET /healthz/` answers as the main app's does: `200` with `ok` and `ok`, or `503` when its database cannot be reached. Reason: [finding `BB`][f-bb]. |
-| `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
+| `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted inside a locked transaction so concurrent refreshes allow at most one winner, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
+| `310.15` Unusable signing keys | When the private or public key file is missing, unreadable, empty, or not a valid key on login or refresh, the service answers `503` with a plain JSON error body and logs the unusable path (never the key content) rather than crashing `500`. Reason: [spec 000, row `7.2`][s000-7]. |
 
 ## Design
 
@@ -134,25 +135,30 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I34-AC16`**: Given the built `auth` image and the repository, When the image is started with no volume and its key folders are listed, and the repository's tracked files are searched, Then no key file is in either. Planted fault: the key pair is made while the image is built. Prior proof: finding `BD` (run 4 F63; run 6 F32; run 7 D31).
 - **`I34-AC17`**: Given an editor's access token, When `rotate_keys` is run and the editor logs in again, Then the old token is refused by the verifier with the new public key, reason `bad_signature`, and the new token passes. Planted fault: the service goes on signing with the key it loaded at start. Prior proof: none.
 - **`I34-AC18`**: Given the built `auth` image, When its installed packages are listed, Then `service-auth` is there at the version `authservice/requirements.txt` pins; and Given that pin changed to a version the wheel is not, When the image is built, Then the build fails. Planted fault: the requirements file names the library with no version. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
+- **`I131-AC1`**: Given an empty account table, When `create_account` is run with an invalid username or an invalid email and no password on standard input, Then the command exits non-zero with one plain error line, writes no account, and does not read a password. Planted fault: `create_account` skips `Account.full_clean`, so invalid usernames and emails are saved. Prior proof: none.
+- **`I131-AC2`**: Given an existing account named `alice`, When `create_account` is run with the fullwidth name `ａｌｉｃｅ` and no password on standard input, Then the command exits non-zero with one plain error line, no traceback, writes no second account, and does not read a password. Planted fault: `create_account` checks duplicates before Unicode NFKC normalization, so `create_user` crashes with a database integrity traceback. Prior proof: none.
+- **`I131-AC3`**: Given the private or public key file is missing or unreadable, When `POST /api/token/` or `POST /api/token/refresh/` is called, Then the status is `503` with a plain JSON error body that does not leak the key path or a traceback, and the server log records the unreadable key path. Planted fault: `load_private_key` or `load_public_key` raises an unhandled `OSError` and the endpoint answers `500`. Prior proof: none.
+- **`I131-AC4`**: Given an editor who logged in and was then given the role `reader`, When `POST /api/token/refresh/` is called with the refresh token, Then both the new access token and the new refresh token carry the role `reader`, and the new refresh token is still refused by `verify_access_token` with the reason `wrong_type`. Planted fault: rotation copies the old `role` claim onto the new refresh token. Prior proof: none.
+- **`I131-AC5`**: Given an editor's refresh token, When eight concurrent `POST /api/token/refresh/` requests send that same token at once against PostgreSQL, Then exactly one answers `200` and the other seven answer `401`. Planted fault: refresh blacklisting runs without a transaction lock and ignores whether the blacklist row was newly created, allowing multiple concurrent refreshes to succeed. Prior proof: none.
+- **`I131-AC6`**: Given an existing private or public key file that is empty or contains non-key text such as `garbage`, When `POST /api/token/` or `POST /api/token/refresh/` is called, Then the status is `503` with a plain JSON error body that does not leak the key path, key content, or a traceback, and the server log records the unusable key path without logging its contents. Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text, so PyJWT raises `InvalidKeyError` and the endpoint answers `500`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 27 |
-| `runtime_seconds_max` | 270 |
+| `test_count_max` | 36 |
+| `runtime_seconds_max` | 360 |
 
-- **`A`**: `Where The Numbers Come From` -- 18 criteria, with half again as headroom, rounded up, gives 27 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that run operator commands in the `auth` container, and one that builds an image, is 270 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 24 criteria (18 original plus `I131-AC1` to `I131-AC6`), with half again as headroom, rounded up (`ceil(24 * 1.5)`), gives 36 tests. The run time is an estimate, not a measurement on PostgreSQL: 10 seconds a test for 36 tests gives 360 seconds (already a multiple of 30). Both numbers are tuned once the new criteria are timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
 - **`A`**: `Guessing Passwords` -- nothing limits login attempts. It is out of this module's scope and would be the first thing to add before real use.
 - **`B`**: `The Five Minutes` -- that an access token dies after 300 seconds is shown by its `exp`, and by the library's own criterion for an expired token. No test waits five minutes.
-- **`C`**: `Two Requests At Once` -- two refreshes with the same token at the same instant are not raced against each other.
-- **`D`**: `Other Services After A Key Rotation` -- that the main app picks up a new public key is module `330`'s to show.
-- **`E`**: `The Key's Strength And Storage` -- a 2048-bit key in a volume is right for a laptop. A real deployment keeps the private key in a secrets store; nothing here shows that.
-- **`F`**: `Secrets In Logs` -- Rule `A` and Rule `E` are shown by reading the code and one sample of the logs in the evidence file, not by a criterion.
-- **`G`**: `The Package On This Django` -- `djangorestframework-simplejwt` 5.5.1 is dated before Django 6.1. The audit ran the two together; this repository has not yet.
+- **`C`**: `Other Services After A Key Rotation` -- that the main app picks up a new public key is module `330`'s to show.
+- **`D`**: `The Key's Strength And Storage` -- a 2048-bit key in a volume is right for a laptop. A real deployment keeps the private key in a secrets store; nothing here shows that.
+- **`E`**: `Secrets In Logs` -- Rule `A` and Rule `E` are shown by reading the code and one sample of the logs in the evidence file, not by a criterion.
+- **`F`**: `The Package On This Django` -- `djangorestframework-simplejwt` 5.5.1 is dated before Django 6.1. The audit ran the two together; this repository has not yet.
 
 ## Alternatives Considered
 
@@ -170,6 +176,9 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v1 | Initial draft: the account, login and refresh, the keys, fourteen decisions, an Option B table, eighteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved issuing tokens with the ready-made package first, with our own two views as Option B (D30, decision `310.14`). Module spec 300 is merged, so decisions `310.5` and `310.11` and rule `D` now link it. The Option B section stands with its five rows. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 27 tests, and at most 270 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 15 2026 | v4 | Decision `310.2` says the service runs two workers of 16 threads, as the main app does, after [issue #115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115) showed that a plain worker stops for one silent connection, and two plain workers for two. No criterion and no sealed test changed. |
+| Dec 15 2026 | v5 | Added `I131-AC1` to `I131-AC5` for issue #131: shared `Account` validation and NFKC normalization in `create_account` before reading the password, `503` with logging when signing keys are unreadable, fresh `role` on rotated refresh tokens, and serialized single-winner refresh rotation under concurrency (removing `Two Requests At Once` from Not Proven). Added decision `310.15`, updated decisions `310.7`, `310.10`, and `310.14`, and raised the test budget estimate to 35 tests and 330 seconds. |
+| Dec 15 2026 | v6 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
@@ -195,3 +204,4 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [d9]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d9-the-auth-service-has-its-own-container-and-its-own-database
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
+[s100-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections
