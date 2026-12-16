@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v5 | Tue Dec 15 2026 - 08:06 AM (MST)
+v6 | Wed Dec 16 2026 - 09:14 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -45,6 +45,7 @@ The main Django project, running in its own container with its own PostgreSQL da
 | `100.9` Migrations | The container runs `manage.py migrate` before it starts gunicorn. Reason: [finding `BB`][f-bb]. |
 | `100.10` The health endpoint | `GET /healthz/` answers with JSON and no login. It shows no version number and no setting. Reason: [finding `BB`][f-bb]. |
 | `100.11` Workers and threads | gunicorn is started with `--workers 2 --threads 16`: two worker processes, each with 16 threads, so 32 requests can be served at the same moment and a connection that sends nothing does not stop the others. Chosen by measurement, with the written limit of [Silent Connections](#silent-connections). Reason: [issue #115][i115], [D42][d42], [finding `AE`][f-ae]. |
+| `100.12` The environment name | `ENVIRONMENT` MUST be set to one of `development`, `preview`, or `production` (case-sensitive). Missing, empty, or any other value raises `ImproperlyConfigured` at startup naming all three allowed values. It turns nothing else on or off (`DJANGO_DEBUG`, `ALLOWED_HOSTS`, and secrets keep their own variables). `docker-compose.yml` defaults `ENVIRONMENT` to `development`; `.env.example` is unchanged. Reason: [issue #116][i116]. |
 
 ## Design
 
@@ -92,7 +93,7 @@ docs/evidence/             the evidence file for this module's build
 - **`E`**: `Why Not More Threads` -- every thread may hold a database connection while it serves a request. 2 workers of 16 threads is at most 32 connections to PostgreSQL, which allows 100 by default. A larger number lifts the limit and moves toward that ceiling, and a client that opens connections without end still gets past any number. So does a connection that sends its first byte and then stops: it keeps its thread until the client closes it, so 32 of them keep both workers busy for as long as the client likes (measured: 4 of 5 page requests got no answer in 20 seconds on each service, while 15 such connections did no harm).
 - **`F`**: `The Real Protection` -- a proxy in front of gunicorn, such as nginx, reads a whole request before it passes it on and drops a connection that stays silent, whether it never sends a byte or stops after the first. That time limit is the proxy's work: gunicorn's threaded worker sets none after the first byte. The README says so in one line. Nothing here installs one.
 - **`G`**: `The Auth Service` -- it starts the same way ([module spec 310][s310], decision `310.2`), and `I115-AC3` and `I115-AC4` hold it to the same limit.
-- **`H`**: `How It Is Checked` -- `backend/tests/acceptance/test_i115_idle_connections.py` holds `I115-AC1` to `I115-AC6`, listed with their planted faults in [the evidence file][evidence-115]. They are written for [issue #115][i115] and are not criteria of this module's table, so the eight of this module stay eight.
+- **`H`**: `How It Is Checked` -- `backend/tests/acceptance/test_i115_idle_connections.py` holds `I115-AC1` to `I115-AC6`, listed with their planted faults in [the evidence file][evidence-115]. They are written for [issue #115][i115] and are not criteria of this module's table.
 
 ### Rules For The Build
 
@@ -117,15 +118,17 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 - **`I19-AC6`**: Given the stack is up, When `POST /healthz/` is called, Then the status is `405`. Planted fault: the view answers every method. Prior proof: none.
 - **`I19-AC7`**: Given the stack was brought up, then taken down with `docker compose down` (volumes kept), then brought up again, When `GET /healthz/` is called within 60 seconds, Then the status is `200`. Planted fault: the `web-db` volume is mounted at `/var/lib/postgresql/data`, where PostgreSQL 18 cannot start. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
 - **`I19-AC8`**: Given the stack is up, When `GET http://localhost:8080/` is called, Then the status is `200`: the WordPress site still answers. Planted fault: the `web` service is published on host port `8080`. Prior proof: Not Required item `M` (run 4 F04; run 5 F01, F05; run 6 F01; run 7 S13 to S15).
+- **`I116-AC1`**: Given `ENVIRONMENT` unset, empty, `Production`, or `prod`, When Django loads `config.settings`, Then startup fails with `ImproperlyConfigured` naming `development`, `preview`, and `production`. Planted fault: `ENVIRONMENT` defaults silently to `production`. Prior proof: none.
+- **`I116-AC2`**: Given `ENVIRONMENT=production` with `DJANGO_DEBUG=1` (and `ENVIRONMENT=development` with `DJANGO_DEBUG` unset), When `config.settings` loads, Then `DEBUG` follows `DJANGO_DEBUG` only and `ENVIRONMENT` changes no other setting. Planted fault: `ENVIRONMENT=production` forces `DEBUG = False`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 12 |
+| `test_count_max` | 15 |
 | `runtime_seconds_max` | 60 |
 
-- **`A`**: `Where The Numbers Come From` -- 8 criteria, with half again as headroom, rounded up, gives 12 tests. The run time is measured: [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records green runs of the 8 tests in 14.43, 14.65, and 14.50 seconds. 60 seconds is about four times the slowest, to leave room for a slower machine. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 10 criteria (8 from `I19`, plus `I116-AC1` and `I116-AC2`), with half again as headroom, gives 15 tests. The run time is measured: [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md#commands) records green runs of the 8 tests in 14.43, 14.65, and 14.50 seconds. 60 seconds is about four times the slowest, to leave room for a slower machine. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -147,6 +150,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 12 tests, and at most 60 seconds for one green run. The run time rests on three measured green runs. No decision and no criterion changed. |
 | Dec 13 2026 | v4 | Each of the eight criteria gains its `Prior proof` field, which the spec method page has required since its second version: five name an audit finding with its run and claim ids, three say none. Nothing else in a criterion changed, word for word, so the sealed tests of this module are untouched. This module was built before the field existed, so its eight tests were written new and none was ported from the audit. |
 | Dec 15 2026 | v5 | One silent connection froze the app for 30 seconds ([issue #115][i115]). New decision `100.11`: two workers of 16 threads. New design section Silent Connections, with the written limit of 15. Non-Goal `E` and Not Proven item `D`, which left the worker count open, now point to it. No criterion and no sealed test of this module changed. |
+| Dec 15 2026 | v6 | Added `100.12` (version 5 and `100.11` on its own branch; [issue #115][i115] holds that number), `I116-AC1`, and `I116-AC2` for [issue #116][i116]: `ENVIRONMENT` validation (`development`, `preview`, `production`) and isolation from behavior flags; updated `test_count_max` to 15. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts
@@ -168,3 +172,4 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 [s310]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
 [s330]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
 [evidence-115]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md
+[i116]: https://github.com/flavioespinoza/ca-wp-to-django/issues/116

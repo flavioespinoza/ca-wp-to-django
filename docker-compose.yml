@@ -102,6 +102,8 @@ services:
     environment:
       # Local-only placeholder: replace it anywhere but a laptop.
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-local-only-insecure-placeholder-replace-me}
+      # Required environment name: development, preview, or production (issue #116).
+      ENVIRONMENT: ${ENVIRONMENT:-development}
       # No default: left unset, debug is off. Set DJANGO_DEBUG=1 to turn it on.
       DJANGO_DEBUG:
       DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1}

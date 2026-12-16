@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v26 | Updated: Tue Dec 15 2026 - 08:11 AM (MST)
+v27 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -373,3 +373,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
   - After, on the running stack from the host, three tries each, slowest answer: `/brand/` on the main app, 1 silent 0.13 seconds, 6 silent 0.01, 15 silent 0.14, 20 silent 4.00 (2 of 3 under 1 second); `/healthz/` on the auth service, 0.21, 0.02, 0.01, and 4.01 (2 of 3). Before, on the same stack: the main app took 31.66 seconds with 1 silent connection and gave no answer in 45 seconds with 20; the auth service took 0.20 seconds with 1 and gave no answer in 45 seconds with 20.
 - **Proof:** the tests `I115-AC1` to `I115-AC6` in `backend/tests/acceptance/test_i115_idle_connections.py`, red on the plain workers and green on these, with every planted fault caught, in [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md). Specs: [100](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections) v5, [310](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions) v4, [330](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions) v4. Approved by the merge of the pull request that adds this entry.
 - **Session point:** issue #115.
+
+## D44. ENVIRONMENT Is Only A Label
+
+- **Time:** Tue Dec 15 2026 - 01:20 PM (MST)
+- **What:** `ENVIRONMENT` accepts only `development`, `preview`, or `production` (checked at startup in `backend/config/settings.py` with `ImproperlyConfigured` when missing or misspelled), and turns no other setting on or off. `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, and every secret keep their own variables.
+- **Why:** separating where the app runs from how it behaves avoids silent defaults (which could hide a preview watermark or leak a development watermark in production) and keeps debugging, host allow-lists, and credentials independent per Twelve-Factor App configuration ([issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116)).
+- **Proof:** `backend/config/settings.py` (`ENVIRONMENT = _environment()`) and criteria `I116-AC1`, `I116-AC2` of module spec 100.
+- **Session point:** issue #116.

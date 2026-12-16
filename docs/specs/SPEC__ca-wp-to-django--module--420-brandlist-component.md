@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md`
 
-v4 | Tue Dec 15 2026 - 06:09 AM (MST)
+v9 | Tue Dec 15 2026 - 09:50 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -38,15 +38,15 @@ The React `<BrandList />` component and the page it lives on, `/brand/`. `CHALLE
 | `420.2` Where the code lives | `frontend/src/`: components in `components/`, hooks in `hooks/`, types in `types/`, and one entry file. Every file name is lowercase with dashes. Reason: [D13][d13]. |
 | `420.3` Language and build | TypeScript, with strict null checks. The source is built to one script with a hash in its file name, in a build stage of the `web` image, and served by the app as the stylesheet is. The type check is the code gate; no linter is added. Reason: [D21][d21], [D24][d24]. |
 | `420.4` Dependencies | `react` and `react-dom` at run time, and nothing else. Build and check tools are development dependencies. Every version is pinned. Reason: [D20][d20], [spec 000, row `0.2`][s000-0]. |
-| `420.5` State | `industry` (repeatable), `ordering`, and `page` live in the URL. A value at its default is left out of the URL. A change by the visitor adds a history entry, so Back undoes it. A filter or sort change removes `page`. The component holds in memory only the request's status and its rows. Reason: [D19][d19]. |
+| `420.5` State | `industry` (repeatable), `ordering`, and `page` live in the URL. A value at its default is left out of the URL. A change by the visitor adds a history entry, so Back undoes it. A filter or sort change removes `page`. Scroll position on `/brand/` is saved on `pagehide` in `sessionStorage` per URL and restored after the initial cards render on `back_forward` navigation. Reason: [D19][d19], [issue #118][i118]. |
 | `420.6` A hand-edited address | A value the API would refuse (an unknown sort, an industry that does not exist, a page that is not a whole number above zero) is removed from the URL before any request, without adding a history entry. A page past the end is replaced by page 1 the same way. The visitor sees the list, not an error. Reason: [spec 000, row `5.3`][s000-5], [finding `U`][f-u]. |
 | `420.7` Fetching | One hook, `hooks/use-brand-list.ts`, makes the request, cancels the one before it when the URL changes, and never shows a late answer to an old question. It reports `loading`, `empty`, `error`, or `ready`. Reason: [D20][d20]. |
-| `420.8` The four states | Loading: the results region is marked busy and says "Loading brands". Empty: "No brands match these filters." and a Clear filters button. Error: "Could not load brands." and a Retry button. Ready: the list. Reason: [D20][d20], [D23][d23]. |
+| `420.8` The four states | Loading: on initial load with no rows yet, the results region is marked busy and says "Loading brands"; on subsequent filter, sort, or page loads while previous cards exist, the old cards stay visible, dimmed (`.brand-list__grid--loading`), and `inert` until the new rows settle; if that request fails, the stale cards unmount, the error panel with Retry appears, `[role="status"]` announces the error, and focus remains on the triggering control (checkbox, sort select, or `#brand-list-heading` after a page change). Empty: "No brands match these filters." and a Clear filters button. Error: "Could not load brands." and a Retry button. Ready: the list. Pressing Clear filters or Retry moves focus to the results heading, as a page change does; the first load never moves focus. Reason: [D20][d20], [D23][d23], [issue #117][i117], [issue #118][i118]. |
 | `420.9` The filter | A group of checkboxes, one for each industry, under the legend "Industry". More than one may be checked; a brand shows when its industry is any of them. The industries are written into the page by Django, so the component needs no second endpoint. Reason: [module spec 200, decisions][s200-decisions], [finding `AA`][f-aa]. |
 | `420.10` The sort | One labelled select, "Sort by", with four choices: Best rated, Lowest rated, Most reviews, Fewest reviews. Choosing one asks the API again; rows are never re-sorted in the browser. Reason: [finding `AB`][f-ab]. |
-| `420.11` A card | An `article` in a list item: the industry, the name linked to the brand's page, the stars and rating or "Not yet rated", the review count, the short description, and, when the brand has a top review, its snippet with the reviewer's name, linked to the review. Reason: [spec 000, row `5.3`][s000-5], [module spec 210, decision `210.4`][s210], [finding `X`][f-x]. |
-| `420.12` Paging | Previous and Next buttons and the text "Page 2 of 5". A button that leads nowhere is disabled. After a page change, focus moves to the results heading. Reason: [D23][d23]. |
-| `420.13` Announcing | One polite live region says how many brands were found after each load. Reason: [D23][d23]. |
+| `420.11` A card | An `article` in a list item: the industry, the name linked to the brand's page, the stars and rating or "Not yet rated", the review count, the headquarters in a `.meta` paragraph (`<p class="meta">`) directly under the stars matching the homepage card (omitted with no empty line when the brand has none), the short description, and, when the brand has a top review, its snippet in quotation marks with a "Review by" label and the reviewer's name linked to the review (with any trailing full stop stripped before `…`). Reason: [spec 000, row `5.3`][s000-5], [module spec 210, decision `210.4`][s210], [finding `X`][f-x], [issue #118][i118], [issue #139][i139]. |
+| `420.12` Paging | Previous and Next buttons and the text "Page 2 of 5" when `totalPages > 1`, hidden when everything fits on one page. A button that leads nowhere is disabled. After a page change, focus moves to the results heading. Reason: [D23][d23], [issue #118][i118]. |
+| `420.13` Announcing | One polite live region announces the brand count once after each ready or empty load ("1 brand" when total is 1, "N of M brands" otherwise, and "0 brands" on empty), and announces the error message once inside `.visually-hidden` after each failed load so the visible error panel is not duplicated, clearing while loading so a second failure announces again. Reason: [D23][d23], [issue #117][i117], [issue #118][i118]. |
 | `420.14` Class names | The theme's own class names and structure for what the theme had, from module spec 400's Class Map, and the app layer's classes listed in this spec for the rest. No inline style. Reason: [D41][d41], [D22][d22]. |
 | `420.15` The checks | The criteria are run in a real headless browser against the running stack, from a container. Pure functions, such as reading and writing the URL's values, also have tests on Node's built-in runner. Reason: [D31][d31], [D24][d24]. |
 | `420.16` Two earlier specs are amended | Spec 000 row `0.9` gains `/brand/`. Module spec 400's `I31-AC8` is reworded so that it holds when this module adds classes to the stylesheet. Reason: [D26][d26]. |
@@ -68,7 +68,7 @@ main
         label + select.sort-control       "Sort by"
       div.section-header
         h2.brand-list__heading            "Results", focusable by script
-        p.brand-list__status              role="status", polite: "12 of 30 brands"
+        p.brand-list__status              role="status", polite: "12 of 30 brands", or .visually-hidden error text
       section.brand-list__results         named by the heading; aria-busy while loading
         ul.grid.grid--list > li.grid__item > article.card
                                           or one .status-message (loading, empty, error)
@@ -76,7 +76,7 @@ main
     noscript                              the list needs JavaScript; a link to the homepage
 ```
 
-A card is the theme's: the badge in its wrapper, the name in an `h3`, the stars with the count beside them, and the `.excerpt`. The top review follows it.
+A card is the theme's: the badge in its wrapper, the name in an `h3`, the stars with the count beside them, a `.meta` paragraph (`<p class="meta">`) with the headquarters when the brand has one (omitted when empty, matching the homepage card), and the `.excerpt`. The top review follows it.
 
 ### Classes This Module Adds
 
@@ -84,7 +84,7 @@ All are in the app layer of [module spec 400][s400-app].
 
 | Class | Partial |
 |-------|---------|
-| `.brand-list__controls`, `.brand-list__status`, `.brand-list__results`, `.brand-list__heading` | `app/_brand-list` (the heading looks as the theme draws it, so it needs no rule) |
+| `.brand-list__controls`, `.brand-list__status`, `.brand-list__results`, `.brand-list__heading`, `.brand-list__grid--loading` | `app/_brand-list` (the heading looks as the theme draws it, so it needs no rule) |
 | `.filter-group`, `.filter-group__legend`, `.filter-group__option` | `app/_filter-group` |
 | `.sort-control`, `.sort-control__label` | `app/_sort-control` |
 | `.status-message`, `.status-message--loading`, `.status-message--empty`, `.status-message--error`, `.status-message__action` | `app/_status-message` |
@@ -101,7 +101,7 @@ All are in the app layer of [module spec 400][s400-app].
 - **`C`**: `Ask, Do Not Rearrange` -- a filter, sort, or page change MUST make a new request. Rows MUST NOT be filtered or sorted in the browser.
 - **`D`**: `Nulls Are Typed` -- the row's type MUST mark `average_rating` and `top_review` as possibly null, and the type check MUST pass with strict null checks on.
 - **`E`**: `Every Control Has A Name` -- each control MUST have a visible label a screen reader also reads.
-- **`F`**: `Focus Is Never Lost` -- after any update the focused element MUST still exist, or focus MUST be moved to the results heading.
+- **`F`**: `Focus Is Never Lost` -- after any user-triggered update (including paging, Clear filters, and Retry) the focused element MUST still exist, or focus MUST be moved to the results heading; the initial page load MUST NOT move focus, whether it succeeds or fails.
 - **`G`**: `Real Controls` -- checkboxes, a select, and buttons MUST be the native elements, not styled generic ones.
 - **`H`**: `The Script Stays On Its Page` -- the script element, and the data Django writes into the page for it, MUST be on `/brand/` only. The homepage, a brand page, and a review page MUST hold no `script` element: criteria `I30-AC14` to `I30-AC16` of [module spec 410][s410-ac] read those pages for one.
 - **`J`**: `The Brands Link Brings No New Class` -- the Brands link MUST carry no class, as the Home link carries none: `.site-nav a` styles both. So the three pages of module `410` still hold no class outside the Class Map (`I30-AC25`).
@@ -184,15 +184,29 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 - **`I29-AC24`**: Given `frontend/package.json`, When its run-time dependencies are read, Then they are `react` and `react-dom` and nothing else. Planted fault: a data-fetching library is added. Prior proof: none.
 - **`I29-AC25`**: Given the files under `frontend/src/`, When their names are listed, Then each is lowercase with dashes, every file whose name starts with `use-` is in `hooks/`, and `hooks/` holds no other file. Planted fault: the component file is named `BrandList.tsx`. Prior proof: none.
 - **`I29-AC26`**: Given one brand with one review, When `/`, the brand's page, the review's page, and `/brand/` are read, Then the first three hold no `script` element and `/brand/` holds one with a `src`. Planted fault: the script is loaded from the base template, so every page carries it. Prior proof: none.
+- **`I117-AC1`**: Given brands in `insurance` only and an industry `telecom` with no brand, When Telecom is checked to reach the empty state and the visitor uses only the keyboard to Tab to Clear filters and press Enter at 320, 390, 768, and 1280 pixels wide, Then focus moves to `#brand-list-heading` (never `document.body`), the brand list returns, and the single `[role="status"]` live region announces the count once with no second live region and no `aria-describedby` linking the heading to the status line. Planted fault: the focus call is removed from Clear filters. Prior proof: none.
+- **`I117-AC2`**: Given the API answering `500` on the first request and `200` with three brands on the next request, When `/brand/` loads into the error state and the visitor uses only the keyboard to Tab to Retry and press Enter at 320, 390, 768, and 1280 pixels wide, Then focus moves to `#brand-list-heading` (never `document.body`), the three brands load, and the single `[role="status"]` live region announces `"3 of 3 brands"` once. Planted fault: the focus call is removed from Retry. Prior proof: none.
+- **`I117-AC3`**: Given the API answering `500`, When `/brand/` loads into the error state, Then the single `[role="status"]` element holds `"Could not load brands."` inside a `.visually-hidden` span so a screen reader hears it once while sighted visitors see `"Could not load brands."` only once inside `.status-message--error` and no `role="alert"` or second live region exists. Planted fault: the status line is left empty on error. Prior proof: none.
+- **`I117-AC4`**: Given the API answering `500` on both the first request and the retry request, When `/brand/` loads into the error state and the visitor presses Retry with the keyboard, Then focus moves to `#brand-list-heading` and stays off `document.body`, and the `[role="status"]` live region clears to empty while loading and then re-populates with `"Could not load brands."` on the second failure. Planted fault: the status line is not cleared while loading before the second error settles. Prior proof: none.
+- **`I117-AC5`**: Given `/brand/` opened fresh with the API answering `200` and again with the API answering `500`, When the initial load finishes without any user interaction, Then `document.activeElement` is not `#brand-list-heading` (focus does not move on initial load in either case). Planted fault: a `useEffect` focuses `#brand-list-heading` on initial load or on every status change. Prior proof: none.
+
+- **`I118-AC1`**: Given thirteen brands in the catalog at 390 pixels wide, When the visitor scrolls to the last card, opens that brand's page, and presses the browser's Back button (including when bfcache does not restore the page), Then `/brand/` restores the scroll position near that card after the list loads rather than staying near the top. Planted fault: `/brand/` does not save or restore scroll position after the async brand fetch renders. Prior proof: none.
+- **`I118-AC2`**: Given brands loaded on `/brand/` and a delayed filter or sort API response, When the visitor checks a filter or changes sort while the request is in flight, Then the previous cards remain visible and dimmed (`aria-busy="true"` and `.brand-list__grid--loading`), the stale card list carries `inert` so keyboard Tab and assistive technology cannot activate old cards, and the filter controls do not shift vertically; if that delayed request then fails, the stale cards unmount, `"Could not load brands."` with Retry appears, `[role="status"]` announces the error, and focus stays on the triggering control (never `document.body`). Planted fault: the loading state unmounts the previous card list and replaces it with `"Loading brands"`, or the dimming rule uses a non-BEM descendant selector. Prior proof: none.
+- **`I118-AC3`**: Given a brand with a top review by "Jane Doe", When its card renders on `/brand/`, Then `.card__snippet` wraps the snippet text in quotation marks and includes `"Review by"` before the link to `/review/<slug>/`. Planted fault: `.card__snippet` prints the snippet and reviewer name without quotation marks or `"Review by"`. Prior proof: none.
+- **`I118-AC4`**: Given one matching brand in a filtered industry and five total brands across two pages, When the filtered result is ready, Then `[role="status"]` announces `"1 brand"` once (never `"1 of 1 brands"`), and when showing a partial page it announces `"<shown> of <total> brands"`. Planted fault: `[role="status"]` always formats `"1 of 1 brands"` when one brand matches. Prior proof: none.
+- **`I118-AC5`**: Given three brands that fit on a single page, When `/brand/` finishes loading, Then `nav.pagination`, Previous, `"Page 1 of 1"`, and Next are not rendered; and when thirteen brands span two pages, pagination renders as before. Planted fault: `ListPagination` renders `"Page 1 of 1"` and disabled buttons when `totalPages === 1`. Prior proof: none.
+  WordPress prints an empty `<div class="pagination">` box (24 pixels of margin and no link) where the page links would be when there is only one page (`archive-brand.php`, lines 31 to 33); ours prints none (`I118-AC5`).
+- **`I118-AC6`**: Given a review whose 24th word ends with a full stop (e.g., `"Great service."`) followed by a 25th word, When `cut_words` or `GET /api/brands/` returns its snippet, Then the snippet ends with `"Great service…"` (three dots, not `"Great service.…"`); likewise any trailing run of ASCII periods (e.g., `"wait..."` or `"e.g."`) is stripped so the truncated snippet ends in `"wait…"` or `"e.g…"` rather than four or more dots, while texts of 24 words or fewer keep their trailing punctuation unchanged. Planted fault: `cut_words` appends `…` without stripping a trailing full stop. Prior proof: none.
+- **`I139-AC3`**: Given one brand with `headquarters` set to `"Hartford, CT"` and a second brand with `headquarters` empty, When `/brand/` renders both cards, Then the first card shows `<p class="meta">Hartford, CT</p>` directly under the stars matching the homepage card, and the second card renders no `.meta` element and no empty line where the city would sit. Planted fault: the card renders an empty `<p class="meta"></p>` paragraph when `headquarters` is empty. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 39 |
-| `runtime_seconds_max` | 390 |
+| `test_count_max` | 57 |
+| `runtime_seconds_max` | 150 |
 
-- **`A`**: `Where The Numbers Come From` -- 26 criteria, with half again as headroom, rounded up, gives 39 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that drive a headless browser, is 390 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 38 criteria (26 from `I29`, 5 from `I117`, 6 from `I118`, plus `I139-AC3`), with half again as headroom, rounded up (`ceil(38 * 1.5)`), gives 57 tests (estimate 150s until measured; 1 card assertion adds less than 5 seconds to the 104-second measured baseline). The prior measured baseline (`frontend/tests/acceptance/run-i29-e2e.sh`) ran 34 tests (26 in `test-i29-module-420.mjs`, 8 in `test-i117-focus-and-error.mjs`) in 104 seconds on the Docker stack (71.3 seconds in the five test files plus row planting and container startup), padded to the next 30 as 120 seconds. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -221,6 +235,11 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 | Dec 13 2026 | v2 | The lead approved a headless browser for the checks, with a simulated page as Option B (D31, decision `420.15`), and running the component as part of the stack with no development server of its own (D32, new decision `420.17`). Module spec 210 is merged, so decision `420.11` links it. Checked against module 410's criteria: two rules are added, `H` (the script stays on `/brand/`) and `J` (the Brands link brings no new class), with one new criterion, `I29-AC26`, so `I30-AC14` to `I30-AC16` and `I30-AC25` still pass once this module is built. The three unresolved questions are closed and the section is removed. Status is Active. Twenty-six criteria. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 390 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | The component prints the old theme's class names and structure ([issue #111][i111], D41), under the theme's own banner. Decision `420.14`, rule `J`, the markup, and the table of added classes follow. What the component does is unchanged: the request, the filter, the sort, the paging, the address, and the top review. The sealed test reads the new names. |
+| Dec 15 2026 | v5 | Closed [issue #117][i117]: decisions `420.8` and `420.13`, rule `F`, and the markup now require Clear filters and Retry to move focus to `#brand-list-heading` (while initial load never moves focus) and require the single `[role="status"]` live region to announce failed loads once inside `.visually-hidden` (clearing while loading so a second failure re-announces) without duplicating visible error text. Added `I117-AC1` to `I117-AC5` (31 criteria total) and updated the Budget to 47 tests and 480 seconds (estimate). |
+| Dec 15 2026 | v6 | The Budget is measured: 34 tests in 104 seconds for the whole module, set to 120 seconds. The tests of `I117` run with the rest, as fixture group `g5` of `run-i29-e2e.sh`. No decision or criterion changed. |
+| Dec 15 2026 | v7 | Closed [issue #118][i118] items `A`–`F`: added `back_forward` scroll restoration (`420.5`, `I118-AC1`), stale-list dimming with `inert` during reloads (`420.8`, `I118-AC2`), quoted review attribution (`420.11`, `I118-AC3`), singular `"1 brand"` status count (`420.13`, `I118-AC4`), hiding single-page pagination (`420.12`, `I118-AC5`), and stripping trailing full stop before `…` in `cut_words` (`420.11`, `I118-AC6`). Updated Budget to 56 tests / 150s estimate. |
+| Dec 15 2026 | v8 | Updated for [issue #139][i139]: decision `420.11` and the Design card description now show `headquarters` in `<p class="meta">` directly under the stars matching the homepage card (omitted with no empty line when empty); added `I139-AC3` (38 criteria total) and updated Budget to 57 tests / 150s estimate. |
+| Dec 15 2026 | v9 | Added a note beside `I118-AC5` recording why WordPress prints an empty pagination box on a one-page Brands archive while ours prints none. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-5]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#5-component-and-state
@@ -246,4 +265,7 @@ Each Given starts from an empty catalog with rows planted as module spec 200 des
 [d26]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d26-the-brand-list-lives-at-brand
 [d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
 [i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111
+[i117]: https://github.com/flavioespinoza/ca-wp-to-django/issues/117
+[i118]: https://github.com/flavioespinoza/ca-wp-to-django/issues/118
+[i139]: https://github.com/flavioespinoza/ca-wp-to-django/issues/139
 [s400-app]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
