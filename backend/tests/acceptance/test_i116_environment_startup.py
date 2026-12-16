@@ -22,19 +22,21 @@ def run_settings_probe(*, env_overrides=None, unset_vars=()):
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
     """
-    cmd = ["docker", "compose", "run", "--rm", "-T", "--no-deps"]
+    # The entrypoint of the image is bypassed (it starts gunicorn whatever the command is), so the settings module that manage.py sets is named here.
+    cmd = ["docker", "compose", "run", "--rm", "-T", "--no-deps", "-e", "DJANGO_SETTINGS_MODULE=config.settings"]
     for key, value in (env_overrides or {}).items():
         cmd.extend(["-e", f"{key}={value}"])
-    cmd.append("web")
-    if unset_vars:
-        cmd.append("env")
-        for key in unset_vars:
-            cmd.extend(["-u", key])
     probe = (
         "import json, django; django.setup(); from django.conf import settings; "
         'print(json.dumps({"environment": getattr(settings, "ENVIRONMENT", None), "debug": settings.DEBUG}))'
     )
-    cmd.extend(["python", "-c", probe])
+    if unset_vars:
+        cmd.extend(["--entrypoint", "env", "web"])
+        for key in unset_vars:
+            cmd.extend(["-u", key])
+        cmd.extend(["python", "-c", probe])
+    else:
+        cmd.extend(["--entrypoint", "python", "web", "-c", probe])
     return subprocess.run(cmd, cwd=REPO_ROOT, capture_output=True, text=True, timeout=120)
 
 
