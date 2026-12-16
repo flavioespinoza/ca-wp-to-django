@@ -52,19 +52,45 @@ test("I111-AC4: the README's command is Django's, and writes the theme layer and
   assert.match(main, /\.filter-group/);
 });
 
+/** Run the README's compile with a planted source folder, and return the two files as they stand afterwards. */
+function failedCompile(folder) {
+  const done = run("docker", [
+    "compose", "--profile", "frontend", "run", "--rm", "-T", "--build", "-v", `${folder}:/frontend/scss:ro`,
+    "frontend", "python", "manage.py", "compile_scss",
+  ]);
+  const files = Object.fromEntries(
+    ["theme.css", "main.css"].map((name) => [name, fs.readFileSync(path.join(DIST_DIR, name), "utf8")]),
+  );
+  return { done, files };
+}
+
 test("I111-AC5: an undefined variable in one partial makes the command fail, and no file is written", () => {
+  const before = Object.fromEntries(
+    ["theme.css", "main.css"].map((name) => [name, fs.readFileSync(path.join(DIST_DIR, name), "utf8")]),
+  );
+  // The error is in the theme layer, where the first file to compile fails: neither file may change.
   inTemporaryFolder((folder) => {
     fs.cpSync(SCSS_DIR, folder, { recursive: true });
     fs.appendFileSync(path.join(folder, "components", "_card.scss"), FAULT);
-    const before = fs.readFileSync(path.join(DIST_DIR, "main.css"), "utf8");
-    const done = run("docker", [
-      "compose", "--profile", "frontend", "run", "--rm", "-T", "--build", "-v", `${folder}:/frontend/scss:ro`,
-      "frontend", "python", "manage.py", "compile_scss",
-    ]);
+    const { done, files } = failedCompile(folder);
     assert.notEqual(done.status, 0, "The command exited 0 on an undefined variable");
     assert.match(done.output, /Undefined variable/);
     assert.match(done.output, /_card\.scss/);
-    assert.equal(fs.readFileSync(path.join(DIST_DIR, "main.css"), "utf8"), before, "A failed compile changed main.css");
+    assert.equal(files["main.css"], before["main.css"], "A failed compile changed main.css");
+    assert.equal(files["theme.css"], before["theme.css"], "A failed compile changed theme.css");
+  });
+  // The error is in the app layer: theme.css compiles first and sound, with a new rule in it, and must still be left alone.
+  inTemporaryFolder((folder) => {
+    fs.cpSync(SCSS_DIR, folder, { recursive: true });
+    fs.appendFileSync(path.join(folder, "components", "_card.scss"), "\n.planted-theme-rule {\n  order: 1;\n}\n");
+    fs.appendFileSync(path.join(folder, "app", "_card.scss"), FAULT);
+    const { done, files } = failedCompile(folder);
+    assert.notEqual(done.status, 0, "The command exited 0 on an undefined variable in the app layer");
+    assert.match(done.output, /Undefined variable/);
+    assert.match(done.output, /app[\\/]_card\.scss/);
+    assert.doesNotMatch(files["theme.css"], /planted-theme-rule/, "A failed compile wrote theme.css before main.css failed");
+    assert.equal(files["theme.css"], before["theme.css"], "A failed compile changed theme.css");
+    assert.equal(files["main.css"], before["main.css"], "A failed compile changed main.css");
   });
 });
 
