@@ -62,6 +62,7 @@ FRONTEND_DIR = BASE_DIR.parent / "frontend"
 
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
 
+# ENVIRONMENT is strictly a deployment label and turns no behavior on or off (D44, issue #116).
 ENVIRONMENT = _environment()
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
