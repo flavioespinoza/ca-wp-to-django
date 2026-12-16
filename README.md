@@ -199,7 +199,8 @@ For production behind a TLS-terminating reverse proxy that sets `X-Forwarded-Pro
 
 ```env
 DJANGO_DEBUG=0
-DJANGO_SECRET_KEY=<50+ random characters>
+# Fill in: at least 50 random characters. Left empty, the app refuses to start.
+DJANGO_SECRET_KEY=
 DJANGO_ALLOWED_HOSTS=example.com
 DJANGO_SECURE_SSL_REDIRECT=1
 DJANGO_SECURE_HSTS_SECONDS=31536000
@@ -209,7 +210,8 @@ DJANGO_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
 DJANGO_CSRF_COOKIE_SECURE=1
 
 AUTH_DEBUG=0
-AUTH_SECRET_KEY=<50+ random characters>
+# Fill in: at least 50 random characters. Left empty, the service refuses to start.
+AUTH_SECRET_KEY=
 AUTH_ALLOWED_HOSTS=auth.example.com
 AUTH_SECURE_SSL_REDIRECT=1
 AUTH_SECURE_HSTS_SECONDS=31536000
