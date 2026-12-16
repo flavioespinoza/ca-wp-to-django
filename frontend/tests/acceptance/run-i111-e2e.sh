@@ -7,7 +7,13 @@ set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/../../.."
 export DJANGO_ALLOWED_HOSTS="${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,web}"
-docker compose --progress=plain up -d --wait web wordpress </dev/null >/dev/null
+# Comparison tests against WordPress run with ENVIRONMENT=production so the watermark is absent (decision 410.18).
+restore_env() {
+  ENVIRONMENT="${ORIG_ENVIRONMENT:-development}" docker compose --progress=plain up -d --wait web </dev/null >/dev/null 2>&1 || true
+}
+ORIG_ENVIRONMENT="${ENVIRONMENT:-development}"
+trap restore_env EXIT
+ENVIRONMENT=production docker compose --progress=plain up -d --wait web wordpress </dev/null >/dev/null
 RC=0
 
 browser_test() {

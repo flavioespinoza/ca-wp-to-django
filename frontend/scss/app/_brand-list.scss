@@ -25,3 +25,8 @@
 .brand-list__results {
   min-height: space(64);
 }
+
+.brand-list__grid--loading {
+  opacity: 0.45;
+  transition: opacity duration(fast) ease;
+}
