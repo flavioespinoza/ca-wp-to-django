@@ -605,3 +605,83 @@ def test_i126_ac7_compose_config_forwards_each_security_variable_from_env_and_en
             actual = parse_env(cfg["services"][service]["environment"])
             for name, val in expected.items():
                 assert actual.get(name) == val, f"{mode} {service} {name}: got {actual.get(name)!r}, expected {val!r}"
+
+
+# Each service's secret key variable.
+SECRET_KEYS = {"web": "DJANGO_SECRET_KEY", "auth": "AUTH_SECRET_KEY"}
+
+
+def compose_with_keys(tmp_path, env_file_text, *args, process_env=None, timeout=240):
+    """Run `docker compose` with a temporary `--env-file` and none of the two secret keys taken from the caller's environment.
+
+    `--env-file` takes the place of a `.env` in the repository, so none is read.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+    """
+    env_file = tmp_path / "keys.env"
+    env_file.write_text(env_file_text, encoding="utf-8")
+    env = {k: v for k, v in os.environ.items() if k not in SECRET_KEYS.values()}
+    return subprocess.run(
+        ["docker", "compose", "--env-file", str(env_file), *args],
+        cwd=REPO_ROOT,
+        env=env | (process_env or {}),
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def test_i126_compose_passes_an_empty_secret_key_on_and_keeps_the_placeholder_only_when_unset(tmp_path):
+    """`docker compose config` gives each service an empty secret key when the variable is set but empty, and the local placeholder when it is not set.
+
+    The README's production block leaves both keys empty for the operator to
+    fill in. A key that was forgotten must reach the service as empty, never
+    as the public placeholder. With nothing set, the first start on a laptop
+    needs no `.env`.
+
+    Planted fault: `docker-compose.yml` interpolates `${DJANGO_SECRET_KEY:-...}`, which also replaces an empty value.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#rules-for-the-build
+    """
+    empty = {name: "" for name in SECRET_KEYS.values()}
+    empty_file = "".join(f"{name}=\n" for name in SECRET_KEYS.values())
+    runs = (
+        ("not set", "", {}, False),
+        ("empty in the env file", empty_file, {}, True),
+        ("empty in the process environment", "", empty, True),
+    )
+    for mode, text, process_env, is_empty in runs:
+        done = compose_with_keys(tmp_path, text, "config", "--format", "json", process_env=process_env, timeout=60)
+        assert done.returncode == 0, f"{mode}: {explain(done)}"
+        services = json.loads(done.stdout)["services"]
+        for service, name in SECRET_KEYS.items():
+            value = services[service]["environment"].get(name)
+            if is_empty:
+                assert value == "", f"{mode}: {service} gets {name}={value!r}, not an empty value"
+            else:
+                assert value and value.startswith("local-only-"), f"{mode}: {service} gets {name}={value!r}"
+
+
+def test_i126_a_service_with_an_empty_secret_key_refuses_to_start(tmp_path):
+    """Started by compose with its secret key set but empty, each service exits by itself and names the variable.
+
+    The image's own entrypoint runs, as it does under `docker compose up`.
+
+    Planted fault: `docker-compose.yml` gives the service the public placeholder in place of the empty key.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+    """
+    empty_file = "".join(f"{name}=\n" for name in SECRET_KEYS.values())
+    for service, name in SECRET_KEYS.items():
+        container = f"ca126-k-{service}-{uuid.uuid4().hex[:8]}"
+        try:
+            done = compose_with_keys(
+                tmp_path, empty_file, "run", "--rm", "--no-deps", "-T", "--name", container, service, timeout=90
+            )
+        except subprocess.TimeoutExpired:
+            pytest.fail(f"{service} still runs after 90 seconds with an empty {name}")
+        finally:
+            run(["docker", "rm", "-f", container])
+        assert done.returncode != 0, f"{service} with an empty {name}: {explain(done)}"
+        assert f"{name} must be set" in done.stdout + done.stderr, f"{service}: {explain(done)}"
