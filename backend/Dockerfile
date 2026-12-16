@@ -67,7 +67,8 @@ COPY backend/catalog /app/catalog
 FROM app AS css-build
 
 # The settings refuse to load without these; nothing in this stage uses a key or a database.
-ENV DJANGO_SECRET_KEY=build-only-compile-scss \
+ENV ENVIRONMENT=production \
+    DJANGO_SECRET_KEY=build-only-compile-scss \
     DJANGO_ALLOWED_HOSTS=localhost \
     WEB_DB_HOST=localhost \
     WEB_DB_NAME=web \
@@ -99,7 +100,8 @@ FROM app
 COPY --from=css-build /frontend/dist/main.css /app/static/catalog/main.css
 COPY --from=js-build /frontend/dist/brand-list.js /app/static/catalog/brand-list.js
 
-RUN DJANGO_SECRET_KEY=build-only-collectstatic \
+RUN ENVIRONMENT=production \
+    DJANGO_SECRET_KEY=build-only-collectstatic \
     DJANGO_ALLOWED_HOSTS=localhost \
     WEB_DB_HOST=localhost \
     WEB_DB_NAME=web \
