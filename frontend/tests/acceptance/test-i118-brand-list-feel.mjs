@@ -40,7 +40,7 @@ const isCheckbox = (label) => {
   return a?.tagName === "INPUT" && a.type === "checkbox" && a.labels?.[0]?.textContent.trim() === label;
 };
 
-/** Open a fresh browser context and page in `engineType` with optional `/api/brands/` route handler. */
+/** Open a fresh browser context and page in `engineType` and unroute cleanly before closing. */
 async function withEnginePage(engineType, viewport, fn) {
   const browser = await engineType.launch();
   try {
@@ -50,6 +50,7 @@ async function withEnginePage(engineType, viewport, fn) {
     try {
       return await fn(page, context);
     } finally {
+      await page.unrouteAll({ behavior: "ignoreErrors" }).catch(() => {});
       await context.close();
     }
   } finally {
@@ -61,15 +62,18 @@ async function withEnginePage(engineType, viewport, fn) {
 test("I118-AC1: Back from a brand page restores scroll near the clicked card at 390px in Chromium, WebKit, and Firefox", async () => {
   for (const [engine, engineType] of Object.entries(ENGINES)) {
     await withEnginePage(engineType, { width: 390, height: 844 }, async (page) => {
-      // Force Cache-Control: no-store on /brand/ so bfcache does not mask missing sessionStorage restoration.
-      await page.route("**/brand/", async (route) => {
-        const response = await route.fetch();
-        const headers = { ...response.headers(), "cache-control": "no-store" };
-        await route.fulfill({ response, headers });
-      });
-
-      await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+      await page.goto(`${BASE_URL}/brand/`, { waitUntil: "load" });
       await page.locator("article.card").nth(11).waitFor();
+
+      // Disable bfcache across Chromium, Firefox, and WebKit without intercepting /brand/ via route.fetch(),
+      // and tag the initial JS window so we can prove Back performs a fresh document load.
+      await page.evaluate(() => {
+        window.__firstVisit = true;
+        window.addEventListener("unload", () => {});
+        if (navigator.locks) {
+          navigator.locks.request("disable-bfcache", () => new Promise(() => {}));
+        }
+      });
 
       const lastCard = page.locator("article.card").last();
       await lastCard.scrollIntoViewIfNeeded();
@@ -83,10 +87,58 @@ test("I118-AC1: Back from a brand page restores scroll near the clicked card at 
       ]);
       await page.locator("h1").waitFor();
 
-      await Promise.all([
-        page.waitForURL(/\/brand\/$/),
-        page.goBack(),
-      ]);
+      // Gate the /api/brands/ fetch triggered by Back so we can prove:
+      // 1) Back did NOT restore a frozen bfcache page (window.__firstVisit is gone and /api/brands/ fired), and
+      // 2) Native browser scroll restoration could not reach beforeY while the async cards were not yet rendered.
+      let releaseBackGate;
+      let markBackFetchArrived;
+      const backGate = new Promise((resolve) => {
+        releaseBackGate = resolve;
+      });
+      const backFetchArrived = new Promise((resolve) => {
+        markBackFetchArrived = resolve;
+      });
+      let backFetchCount = 0;
+
+      await page.route("**/api/brands/**", async (route) => {
+        backFetchCount += 1;
+        if (backFetchCount === 1) {
+          markBackFetchArrived();
+          await backGate;
+        }
+        await route.continue();
+      });
+
+      try {
+        await Promise.all([
+          page.waitForURL(/\/brand\/$/),
+          page.goBack({ waitUntil: "domcontentloaded" }),
+        ]);
+        await backFetchArrived;
+
+        const beforeCards = await page.evaluate(() => ({
+          firstVisitStillSet: Boolean(window.__firstVisit),
+          cardCount: document.querySelectorAll("article.card").length,
+          scrollY: window.scrollY,
+        }));
+        assert.equal(
+          beforeCards.firstVisitStillSet,
+          false,
+          `${engine}: Back reused bfcache instead of reloading /brand/`,
+        );
+        assert.equal(
+          beforeCards.cardCount,
+          0,
+          `${engine}: expected 0 cards before /api/brands/ resolved on Back`,
+        );
+        assert.ok(
+          beforeCards.scrollY < beforeY - 250,
+          `${engine}: scrollY was already ${beforeCards.scrollY} before cards rendered (expected < ${beforeY - 250})`,
+        );
+      } finally {
+        releaseBackGate();
+      }
+
       await page.locator("article.card").nth(11).waitFor();
       await page.waitForFunction((target) => Math.abs(window.scrollY - target) < 250, beforeY);
 
@@ -124,68 +176,76 @@ test("I118-AC2: delayed filter reload dims stale cards with inert, keeps control
         return route.continue();
       });
 
-      await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
-      await page.locator("article.card").first().waitFor();
-      const initialCount = await page.locator("article.card").count();
-      assert.ok(initialCount > 0, `${engine}: expected initial cards`);
+      try {
+        await page.goto(`${BASE_URL}/brand/`, { waitUntil: "load" });
+        await page.locator("article.card").first().waitFor();
+        const initialCount = await page.locator("article.card").count();
+        assert.ok(initialCount > 0, `${engine}: expected initial cards`);
 
-      const controlsTopBefore = await page
-        .locator(".brand-list__controls")
-        .evaluate((el) => Math.round(el.getBoundingClientRect().top));
+        const controlsTopBefore = await page
+          .locator(".brand-list__controls")
+          .evaluate((el) => Math.round(el.getBoundingClientRect().top));
 
-      await tabUntil(page, isCheckbox, "Finance");
-      await page.keyboard.press("Space");
-      await arrived;
+        await tabUntil(page, isCheckbox, "Finance");
+        await page.keyboard.press("Space");
+        await arrived;
 
-      await page.waitForFunction(
-        () => document.querySelector(".brand-list__results")?.getAttribute("aria-busy") === "true",
-      );
+        await page.waitForFunction(
+          () => document.querySelector(".brand-list__results")?.getAttribute("aria-busy") === "true",
+        );
+        // Wait for the opacity transition on .brand-list__grid--loading to drop below 1 (state-based, no fixed pause).
+        await page.waitForFunction(() => {
+          const grid = document.querySelector(".brand-list__grid--loading");
+          return Boolean(grid) && parseFloat(getComputedStyle(grid).opacity) < 1;
+        });
 
-      const during = await page.evaluate(() => {
-        const results = document.querySelector(".brand-list__results");
-        const loadingGrid = document.querySelector(".brand-list__grid--loading");
-        const cards = document.querySelectorAll("article.card");
-        const inertHolder = loadingGrid?.hasAttribute("inert")
-          ? loadingGrid
-          : document.querySelector(".brand-list__results [inert]");
-        const controlsTop = Math.round(document.querySelector(".brand-list__controls").getBoundingClientRect().top);
-        return {
-          cardCount: cards.length,
-          hasLoadingClass: Boolean(loadingGrid),
-          opacity: loadingGrid ? parseFloat(getComputedStyle(loadingGrid).opacity) : 1,
-          hasInert: Boolean(inertHolder && inertHolder.querySelector("article.card")),
-          hasInitialLoadingMsg: Boolean(document.querySelector(".status-message--loading")),
-          controlsTop,
-          ariaBusy: results?.getAttribute("aria-busy"),
-        };
-      });
+        const during = await page.evaluate(() => {
+          const results = document.querySelector(".brand-list__results");
+          const loadingGrid = document.querySelector(".brand-list__grid--loading");
+          const cards = document.querySelectorAll("article.card");
+          const inertHolder = loadingGrid?.hasAttribute("inert")
+            ? loadingGrid
+            : document.querySelector(".brand-list__results [inert]");
+          const controlsTop = Math.round(document.querySelector(".brand-list__controls").getBoundingClientRect().top);
+          return {
+            cardCount: cards.length,
+            hasLoadingClass: Boolean(loadingGrid),
+            opacity: loadingGrid ? parseFloat(getComputedStyle(loadingGrid).opacity) : 1,
+            hasInert: Boolean(inertHolder && inertHolder.querySelector("article.card")),
+            hasInitialLoadingMsg: Boolean(document.querySelector(".status-message--loading")),
+            controlsTop,
+            ariaBusy: results?.getAttribute("aria-busy"),
+          };
+        });
 
-      assert.equal(during.ariaBusy, "true", `${engine}: results region must have aria-busy="true"`);
-      assert.equal(during.cardCount, initialCount, `${engine}: stale cards unmounted during reload`);
-      assert.equal(during.hasInitialLoadingMsg, false, `${engine}: initial Loading brands panel replaced stale cards`);
-      assert.equal(during.hasLoadingClass, true, `${engine}: missing .brand-list__grid--loading class`);
-      assert.ok(during.opacity < 1, `${engine}: dimmed grid opacity should be < 1, got ${during.opacity}`);
-      assert.equal(during.hasInert, true, `${engine}: stale card list must carry inert`);
-      assert.equal(during.controlsTop, controlsTopBefore, `${engine}: filter controls shifted vertically while loading`);
+        assert.equal(during.ariaBusy, "true", `${engine}: results region must have aria-busy="true"`);
+        assert.equal(during.cardCount, initialCount, `${engine}: stale cards unmounted during reload`);
+        assert.equal(during.hasInitialLoadingMsg, false, `${engine}: initial Loading brands panel replaced stale cards`);
+        assert.equal(during.hasLoadingClass, true, `${engine}: missing .brand-list__grid--loading class`);
+        assert.ok(during.opacity < 1, `${engine}: dimmed grid opacity should be < 1, got ${during.opacity}`);
+        assert.equal(during.hasInert, true, `${engine}: stale card list must carry inert`);
+        assert.equal(during.controlsTop, controlsTopBefore, `${engine}: filter controls shifted vertically while loading`);
 
-      // Verify keyboard Tab cannot enter any stale card link while inert is active.
-      let enteredStaleCard = false;
-      for (let i = 0; i < 6; i++) {
-        await page.keyboard.press("Tab");
-        const inCard = await page.evaluate(() => Boolean(document.activeElement?.closest("article.card")));
-        if (inCard) {
-          enteredStaleCard = true;
-          break;
+        // Verify keyboard Tab cannot enter any stale card link while inert is active.
+        let enteredStaleCard = false;
+        for (let i = 0; i < 6; i++) {
+          await page.keyboard.press("Tab");
+          const inCard = await page.evaluate(() => Boolean(document.activeElement?.closest("article.card")));
+          if (inCard) {
+            enteredStaleCard = true;
+            break;
+          }
         }
+        assert.equal(enteredStaleCard, false, `${engine}: Tab moved focus into an inert stale card`);
+
+        // Move focus to the Sort by control to verify focus stays on a control when the reload fails.
+        const sortSelect = page.getByLabel("Sort by");
+        await tabUntil(page, () => document.activeElement === document.querySelector("select.sort-control"));
+        assert.equal(await sortSelect.evaluate((el) => document.activeElement === el), true);
+      } finally {
+        releaseGate();
       }
-      assert.equal(enteredStaleCard, false, `${engine}: Tab moved focus into an inert stale card`);
 
-      // Return focus to the Finance checkbox via Shift+Tab or re-trigger on sort select to verify focus stays on control on failure.
-      const sortSelect = page.getByLabel("Sort by");
-      await tabUntil(page, () => document.activeElement === document.querySelector("select.sort-control"));
-      assert.equal(await sortSelect.evaluate((el) => document.activeElement === el), true);
-
-      releaseGate();
       await page.locator(".status-message--error").waitFor();
 
       const afterError = await page.evaluate(() => ({
@@ -208,7 +268,7 @@ test("I118-AC2: delayed filter reload dims stale cards with inert, keeps control
 // Planted fault: .card__snippet prints the snippet and reviewer name without quotation marks or "Review by".
 test("I118-AC3: brand card wraps top review snippet in quotation marks and prefixes reviewer link with Review by", async () => {
   await withEnginePage(chromium, { width: 1280, height: 900 }, async (page) => {
-    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "load" });
     await page.locator("article.card").first().waitFor();
 
     const snippet = page.locator("article.card").first().locator(".card__snippet");
@@ -231,7 +291,7 @@ test("I118-AC3: brand card wraps top review snippet in quotation marks and prefi
 // Planted fault: [role="status"] always formats "1 of 1 brands" when one brand matches.
 test('I118-AC4: status live region announces "1 brand" for one match and "<shown> of <total> brands" for partial page', async () => {
   await withEnginePage(chromium, { width: 1280, height: 900 }, async (page) => {
-    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "load" });
     await page.locator("article.card").first().waitFor();
 
     // Unfiltered partial page: 12 shown of 13 total.
@@ -266,7 +326,7 @@ test('I118-AC4: status live region announces "1 brand" for one match and "<shown
 // Planted fault: ListPagination renders "Page 1 of 1" and disabled buttons when totalPages === 1.
 test("I118-AC5: single-page results omit nav.pagination while multi-page results render pagination", async () => {
   await withEnginePage(chromium, { width: 1280, height: 900 }, async (page) => {
-    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "networkidle" });
+    await page.goto(`${BASE_URL}/brand/`, { waitUntil: "load" });
     await page.locator("article.card").first().waitFor();
 
     // 13 brands span 2 pages: pagination must render.
