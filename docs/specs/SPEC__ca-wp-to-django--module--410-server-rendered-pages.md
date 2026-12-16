@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v4 | Tue Dec 15 2026 - 06:09 AM (MST)
+v5 | Tue Dec 15 2026 - 01:00 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -44,7 +44,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 | `410.8` Bodies are cleaned when printed | A body passes through the `nh3` library with an allow-list: the tags `p`, `br`, `strong`, `em`, `b`, `i`, `ul`, `ol`, `li`, `blockquote`, and `a`; on `a` only `href`, with the schemes `http`, `https`, and `mailto`. Everything else is removed, and a `script` or `style` element is removed with its contents. One template filter does this, and it is the only place in the templates where text is marked safe. Reason: [spec 000, row `1.9`][s000-1], [finding `I`][f-i], [finding `BE`][f-be]. |
 | `410.9` Everything else is escaped once | Titles, names, locations, and descriptions are printed through the template engine's own escaping and are never marked safe. Reason: [finding `I`][f-i]. |
 | `410.10` The website link | Shown only when the stored address starts with `http://` or `https://`. It shows the host name, opens in a new tab, and carries `rel="nofollow noopener noreferrer"`. Reason: [finding `BE`][f-be]. |
-| `410.11` The head | One `h1` on every page; the site name in the header is not a heading. On a brand page the title and the meta description come from the stored SEO fields when they are set. Reason: [finding `AU`][f-au], [finding `AW`][f-aw]. |
+| `410.11` The head | One `h1` on every page; the site name in the header is not a heading. Every page `<title>` ends with ` - {{ site_name }}` (`{title} - Brand Reviews Challenge`), except on a brand page when `seo_title` is set, where Yoast's SEO title is complete as-is and is used without appending ` - {{ site_name }}`. On a brand page the title and the meta description come from the stored SEO fields when they are set. Reason: [finding `AU`][f-au], [finding `AW`][f-aw], [issue #118][i118]. |
 | `410.12` Class names | The markup is the old theme's: its class names and its structure, from the Class Map of module spec 400, with a class of the app layer wherever an old template had an inline style. No element has a `style` attribute. Reason: [D41][d41], [D22][d22]. |
 | `410.13` Serving the stylesheet | The `web` image compiles the SCSS in a build stage and collects it while the image is built. WhiteNoise serves it from the app, under a file name that carries a hash of its contents. Reason: [finding `BB`][f-bb], [finding `AR`][f-ar]. |
 | `410.14` The navigation | One link, Home. The old Brands, Reviews, and About links pointed at pages that are not carried, and the "All brands" and "All reviews" links go with them. Module `420` adds a Brands link when it adds the page at `/brand/`, and the "All brands" link is back with it ([issue #111][i111]). Reviews, About, and "All reviews" stay out. Reason: [finding `AU`][f-au], [D26][d26]. |
@@ -159,15 +159,16 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I30-AC24`**: Given the homepage, When the address in its stylesheet link is fetched, Then the status is `200`, the content type is `text/css`, and the body holds `.site-header`. Planted fault: WhiteNoise is left out, so the app serves no static file. Prior proof: finding `BB` (run 5 F46 to F49; run 6 F25, F31; run 7 D01, D02).
 - **`I30-AC25`**: Given the homepage, one brand page, and one review page, When every `class` and `style` attribute is collected, Then every class is one of module spec 400's Class Map or its app layer, and no `style` attribute exists. Planted fault: the brand grid uses the replaced class `card-grid`. Prior proof: finding `AZ` (run 2 E7 in part; run 3 C6, C7, N1, N2, N3).
 - **`I30-AC26`**: Given a review with the reviewer name "Sarah K." and no location, When its page is read, Then the byline holds "Sarah K." and no comma follows the name. Planted fault: the comma and the location are always printed. Prior proof: none.
+- **`I118-AC7`**: Given `/`, `/brand/`, `/brand/<slug>/` (with and without `seo_title`), `/review/<slug>/`, and a `404` page, When each page's `<title>` element is read, Then each ends with ` - Brand Reviews Challenge` except a brand page with `seo_title`, which uses `seo_title` verbatim without ` - Brand Reviews Challenge`. Planted fault: `brand.html` appends ` - {{ site_name }}` even when `brand.seo_title` is set, or other templates omit ` - {{ site_name }}`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 39 |
+| `test_count_max` | 41 |
 | `runtime_seconds_max` | 210 |
 
-- **`A`**: `Where The Numbers Come From` -- 26 criteria, with half again as headroom, rounded up, gives 39 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 27 criteria (26 from `I30` plus `I118-AC7`), with half again as headroom, rounded up, gives 41 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -194,6 +195,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 13 2026 | v2 | Both unresolved questions are closed: the brand list component lives at `/brand/`, added by module `420` (D26, decision `410.14`), and module spec 400 is on main. The review cards use module 210's snippet function (D27, decision `410.5`). An Option B section names four fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 39 tests, and at most 210 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | The markup is the old theme's own ([issue #111][i111], D41): decision `410.12`, the page descriptions, and `I30-AC25` name its classes. The "All brands" link, the home page's sentence, the white band, and the badge's wrapper are back. No other criterion changed; the sealed test reads the new names. |
+| Dec 15 2026 | v5 | Closed [issue #118][i118] item `G`: updated `410.11` and added `I118-AC7` requiring `{title} - Brand Reviews Challenge` on all page titles; updated Budget to 41 tests. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -222,3 +224,4 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 [d22]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d22-the-component-uses-the-scss-trees-class-names
 [d41]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d41-the-scss-keeps-the-themes-own-class-names-and-django-compiles-it
 [i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111
+[i118]: https://github.com/flavioespinoza/ca-wp-to-django/issues/118

@@ -126,4 +126,56 @@ PY
 )
 plant "$G5"
 run_file test-i117-focus-and-error.mjs
+
+# g6 (issue #118, brand list feel): 2 industries (Insurance with 12 brands, Finance with 1 brand = 13 total),
+# each brand with a top review by "Jane Doe" so all 5 I118 browser criteria can run against one fixture.
+G6=$(python3 - <<'PY'
+import json
+STAMP = "2026-01-01T00:00:00Z"
+rows = [
+    {"model": "catalog.industry", "pk": 1, "fields": {"wp_term_id": 1001, "name": "Insurance", "slug": "insurance"}},
+    {"model": "catalog.industry", "pk": 2, "fields": {"wp_term_id": 1002, "name": "Finance", "slug": "finance"}},
+    {"model": "catalog.reviewer", "pk": 1, "fields": {"wp_user_id": 2001, "display_name": "Jane Doe"}},
+]
+for pk in range(1, 14):
+    ind = 1 if pk <= 12 else 2
+    rows.append({
+        "model": "catalog.brand",
+        "pk": pk,
+        "fields": {
+            "wp_post_id": 3000 + pk,
+            "name": f"Brand {pk:02d}",
+            "slug": f"brand-{pk:02d}",
+            "industry": ind,
+            "body_html": f"<p>Body {pk:02d}</p>",
+            "body_text": f"Body {pk:02d}",
+            "short_description": f"Summary {pk:02d}",
+            "published_at": STAMP,
+            "created_at": STAMP,
+            "updated_at": STAMP,
+        },
+    })
+    rows.append({
+        "model": "catalog.review",
+        "pk": pk,
+        "fields": {
+            "wp_post_id": 4000 + pk,
+            "brand": pk,
+            "reviewer": 1,
+            "title": f"Review {pk:02d}",
+            "slug": f"review-{pk:02d}",
+            "body_html": f"<p>Helpful review body for brand {pk:02d}.</p>",
+            "body_text": f"Helpful review body for brand {pk:02d}.",
+            "rating": 5,
+            "reviewer_name": "Jane Doe",
+            "published_at": STAMP,
+            "created_at": STAMP,
+            "updated_at": STAMP,
+        },
+    })
+print(json.dumps(rows))
+PY
+)
+plant "$G6"
+run_file test-i118-brand-list-feel.mjs
 exit "$RC"
