@@ -2,7 +2,7 @@
 
 **File:** `docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-theme-css-audit--2026-12-15.md`
 
-v1.0.0 | Tue Dec 15 2026 - 06:09 AM (MST)
+v1.1.0 | Tue Dec 15 2026 - 12:54 PM (MST)
 
 Gemini 4 Hydrogen read `reference/theme.css` and wrote this audit, and the SCSS tree our theme layer starts from ([issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111)). Like every Gemini answer here, it is a lead and not a finding. What we checked comes first, then what we did with it, then the audit's claims in its own order.
 
@@ -63,3 +63,86 @@ Each line was run against `reference/theme.css` or the running WordPress site on
 2. Bring `.badge` and the grays to one palette, and use or remove `--color-accent`.
 3. Rename `.page-numbers` and `.current`, and move the footer's margin into a layout wrapper.
 4. Add `:focus-visible` outlines, and `flex-wrap: wrap` on `.site-nav`.
+
+## Original Report And Checksum
+
+The CSS Architect delivered its report as an HTML file, kept unchanged at [`docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-theme-css-audit-original--2026-12-15.html`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-theme-css-audit-original--2026-12-15.html).
+
+```bash
+sha256sum docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-theme-css-audit-original--2026-12-15.html
+df9814332e0b2ef8ee7602b74cbd011118932a02ba6ea0fe260a1e8001cb7734  docs/gemini/DOC__ca-wp-to-django--gemini-bundle--hydrogen-theme-css-audit-original--2026-12-15.html
+```
+
+## The Checks It Ran
+
+Before handing over the report, the CSS Architect ran a short Python check on the HTML file itself: no scripts, no forms, and nothing loaded from outside except fonts. That check proves only that the HTML file contains no scripts, no forms, and no external assets other than fonts; it does not prove the CSS findings in the report.
+
+The findings came from a separate Python script that read `theme.css`. The CSS Architect later wrote a clean version of that script and handed it over at [`docs/gemini/audit_css.py`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/gemini/audit_css.py). It is for readable CSS only: on a compressed single-line stylesheet it reports nothing wrong because it skips the `:root` line and scans line by line.
+
+Run on `reference/theme.css`, it gives 18 loose hex colors and 1 unused token, as the report says, and 15 font sizes, where the report says 16:
+
+```text
+python3 docs/gemini/audit_css.py reference/theme.css
+=== CSS Forensic Audit: theme.css (329 lines) ===
+
+1. :root Custom Properties (15 defined)
+   --color-bg             ->  1 ref(s)
+   --color-card           ->  1 ref(s)
+   --color-text           ->  8 ref(s)
+   --color-muted          ->  3 ref(s)
+   --color-border         ->  8 ref(s)
+   --color-primary        ->  5 ref(s)
+   --color-primary-dark   ->  1 ref(s)
+   --color-accent         ->  0 ref(s)  [UNUSED]
+   --color-star           ->  1 ref(s)
+   --color-star-empty     ->  1 ref(s)
+   --radius               ->  4 ref(s)
+   --shadow-sm            ->  1 ref(s)
+   --shadow               ->  1 ref(s)
+   --max-width            ->  1 ref(s)
+   --font-sans            ->  1 ref(s)
+
+2. Hardcoded Hexes Outside :root (18 total)
+   #ffffff    x9
+   #0f766e    x1
+   #134e4a    x1
+   #374151    x1
+   #ecfdf5    x1
+   #d1fae5    x1
+   #1f2937    x1
+   #111827    x1
+   #d1d5db    x1
+   #9ca3af    x1
+   Line  58: ['#ffffff']  background: #ffffff;
+   Line  90: ['#0f766e', '#134e4a']  background: linear-gradient(135deg, #0f766e 0%, #134e4a 100%);
+   Line  91: ['#ffffff']  color: #ffffff;
+   Line 158: ['#374151']  color: #374151;
+   Line 183: ['#ecfdf5']  background: #ecfdf5;
+   Line 185: ['#d1fae5']  border: 1px solid #d1fae5;
+   Line 195: ['#ffffff']  background: #ffffff;
+   Line 218: ['#ffffff']  background: #ffffff;
+   Line 234: ['#ffffff']  background: #ffffff;
+   Line 259: ['#1f2937']  color: #1f2937;
+   Line 265: ['#ffffff']  background: #ffffff;
+   Line 284: ['#111827']  background: #111827;
+   Line 285: ['#d1d5db']  color: #d1d5db;
+   Line 290: ['#9ca3af']  .site-footer a { color: #9ca3af; }
+   Line 294: ['#ffffff']  background: #ffffff;
+   Line 315: ['#ffffff']  background: #ffffff;
+   Line 320: ['#ffffff']  color: #ffffff;
+
+3. Border-Radius Declarations (6)
+   Line 135: border-radius: var(--radius);
+   Line 187: border-radius: 999px;
+   Line 220: border-radius: var(--radius);
+   Line 236: border-radius: var(--radius);
+   Line 296: border-radius: var(--radius);
+   Line 314: border-radius: 6px;
+
+4. Font-Size Scale (25 declarations, 15 unique values)
+   Values: 0.78rem, 0.85rem, 0.92rem, 0.95rem, 0.9rem, 1.02rem, 1.05rem, 1.1rem, 1.25rem, 1.4rem, 1.5rem, 1.75rem, 16px, 2.25rem, 2rem
+
+5. Interactive Pseudo-Classes
+   :hover          3
+   [WARN] Zero :focus / :focus-visible rules detected.
+```
