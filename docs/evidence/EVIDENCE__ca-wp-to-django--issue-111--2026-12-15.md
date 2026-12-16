@@ -131,8 +131,8 @@ Our home, brands, brand, review, and not-found pages against WordPress, at 1280 
 | home, brands, brand | The rating, its stars, and the order of the brand cards | Ours is computed from the reviews; WordPress shows a stored number ([D16](../logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off)). |
 | brand, review | Straight quotes in the body | WordPress turns them into curly ones when it prints. We print the stored text. |
 | review | No "Posted by" | It repeated the reviewer's name (decision `410.7`). |
-| brands | No headquarters on a card | The API does not return it, and the API does not change here. |
 | brands | The filter, the sort, the Results heading, the count, the top review, and the paging buttons | What the brand list adds (module 420). |
+| brands | Empty pagination box when there is only one page | WordPress prints an empty box where the page links would be when there is only one page. Ours prints none (I118-AC5). |
 | brands | The cards are a list, and the paging is a `nav` | For a screen reader. It looks the same. |
 | home, brands, brand, review | A long word wraps inside its card, its review, or the page's own name, title, and text | Issue `#106`. |
 | brands | The words "reviews" after the count, for a screen reader | They take no room, and the test holds them to it. |
