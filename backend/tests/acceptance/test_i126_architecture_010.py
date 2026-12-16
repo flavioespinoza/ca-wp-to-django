@@ -579,6 +579,10 @@ def test_i126_ac7_compose_config_forwards_each_security_variable_from_env_and_en
     tmp_env.write_text("\n".join(f"{k}={v}" for k, v in all_vars.items()) + "\n", encoding="utf-8")
 
     def parse_env(service_env):
+        """Return a service's `environment` from `docker compose config` as a dict of strings, whether it is a mapping or a list of `K=V`.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md#acceptance-criteria
+        """
         if isinstance(service_env, dict):
             return {k: str(v) for k, v in service_env.items()}
         out = {}
