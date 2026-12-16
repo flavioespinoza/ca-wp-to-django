@@ -7,10 +7,11 @@
 //   (with `.env-watermark__label--on-hero` on `.hero` pages) on /, /brand/, /brand/<slug>/, /review/<slug>/, and 404
 //   without role="status" or role="banner"; pointer-events: none passthrough, Tab skips the watermark,
 //   scrollWidth <= clientWidth at 320px, and h1 does not move relative to `production`.
-// - In `development` (I116-AC5): across 320, 390, 768, 1024, 1280, and 1920px on / and /brand/, Range text boxes
-//   of the label touch no visible page text box, h1 stays where `production` has it, wide widths align the label
-//   right edge to the container right edge at 0.8..1.2x h1 size and 0.5 opacity, and narrow widths place it above
-//   the heading, smaller than h1, at 0.7 opacity on the banner.
+// - In `development` (I116-AC5): across 320, 390, 768, 1024, 1280, and 1920px on /, /brand/, and /brand/<slug>/
+//   (without the green banner), Range text boxes of the label touch no visible page text box, h1 stays where
+//   `production` has it, wide widths align the label right edge to the container right edge at 0.8..1.2x h1 size
+//   and 0.5 opacity, narrow widths place it above the heading and smaller than h1, and opacity is 0.7 when small
+//   on the banner and 0.5 at every size on a page without the banner.
 //
 // Run it with `frontend/tests/acceptance/run-i116-e2e.sh`, which cycles `web` through `production`,
 // `development`, and `preview` and passes `BASELINE_FILE` to compare heading positions.
@@ -34,7 +35,7 @@ const PAGES = [
   { name: "review", path: "/review/great-service/", status: 200, onHero: false },
   { name: "not-found", path: "/no-such-page/", status: 404, onHero: false },
 ];
-const AC5_PAGES = PAGES.filter((p) => p.onHero);
+const AC5_PAGES = PAGES.filter((p) => ["home", "brands", "brand"].includes(p.name));
 
 let browser;
 let closeSites;
@@ -212,7 +213,7 @@ test(`I116-AC4 (${EXPECTED_ENV}): pointer-events passthrough, keyboard skip, and
 });
 
 // Planted fault: the label stays at the right at 390 pixels and covers the heading.
-test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overlap, size ratio, opacity, and heading stability`, async () => {
+test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overlap, size ratio, opacity, and heading stability on banner and non-banner pages`, async () => {
   if (EXPECTED_ENV === "preview") return;
 
   const headingPos = {};
@@ -247,7 +248,8 @@ test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overl
           const wm = document.querySelector(".env-watermark");
           const label = wm?.querySelector(".env-watermark__label");
           const h1El = document.querySelector("h1");
-          const container = label?.closest(".container") || document.querySelector(".hero .container");
+          const container =
+            label?.closest(".container") || document.querySelector(".hero .container, .brand-hero .container");
           if (!wm || !label || !h1El || !container) return null;
 
           const rectObj = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
@@ -371,9 +373,17 @@ test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overl
             metrics.labelFontSize < metrics.h1FontSize,
             `${entry.path} (${width}px): label font-size (${metrics.labelFontSize}) must be smaller than h1 (${metrics.h1FontSize})`,
           );
+          const expectedSmallOpacity = entry.onHero ? 0.7 : 0.5;
           assert.ok(
-            Math.abs(metrics.effectiveOpacity - 0.7) <= 0.02,
-            `${entry.path} (${width}px): expected opacity ~0.7 on banner when small, got ${metrics.effectiveOpacity.toFixed(3)}`,
+            Math.abs(metrics.effectiveOpacity - expectedSmallOpacity) <= 0.02,
+            `${entry.path} (${width}px): expected opacity ~${expectedSmallOpacity} when small, got ${metrics.effectiveOpacity.toFixed(3)}`,
+          );
+        }
+
+        if (!entry.onHero) {
+          assert.ok(
+            Math.abs(metrics.effectiveOpacity - 0.5) <= 0.02,
+            `${entry.path} (${width}px): expected opacity ~0.5 at every size off-banner, got ${metrics.effectiveOpacity.toFixed(3)}`,
           );
         }
       }
