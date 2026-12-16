@@ -140,6 +140,8 @@ The WordPress site above is rebuilt in Django. The rebuild runs beside it, in th
 | `web-db` | the main app's PostgreSQL 18 database | no port on your machine |
 | `auth-db` | the auth service's PostgreSQL 18 database | no port on your machine |
 
+The two sites look the same, but some numbers differ on purpose: on four of five brands, the rating the old site shows is higher than its reviews say. [What we caught in the old site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) lists this and the rest.
+
 The specs are [the main app](docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md) and [the auth service](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md).
 
 ## Run Everything
