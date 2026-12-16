@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md`
 
-v9 | Wed Dec 16 2026 - 09:13 AM (MST)
+v10 | Wed Dec 16 2026 - 09:18 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -36,7 +36,7 @@ The three pages `CHALLENGE.md` line 46 asks Django to render on the server: the 
 |----------|-------|
 | `410.1` Where the code lives | In the app `backend/catalog/`: the page views, the templates, one template filter module, and one module that cleans HTML. Reason: [spec 000, row `0.3`][s000-0]. |
 | `410.2` The addresses | `/`, `/brand/<slug>/`, and `/review/<slug>/`, and no other page. An unknown slug answers `404` on a page that still carries the site header. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av]. |
-| `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase address, the way a missing trailing slash already is. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
+| `410.3` One address per page | A slug is lowercase. A request whose slug has a capital letter is answered `301` to the lowercase same-site path with any query string after `?` preserved, and percent-encoded so crafted input can never redirect to another site. Reason: [finding `Q`][f-q], [finding `AV`][f-av]. |
 | `410.4` The rating on a page | The average and the count come from the same query code the endpoint uses, rounded the same way. Full stars are the average rounded down, as the old theme drew them. A brand with no reviews shows five empty stars and the words "Not yet rated". Reason: [finding `A`][f-a], [finding `X`][f-x], [module spec 200, decisions][s200-decisions]. |
 | `410.5` The homepage | The hero; then Featured Brands, the six best by average with unrated brands last and ties broken by id; then Recent Reviews, the six newest. A brand card shows its industry, name, stars, headquarters, and short description. A review card shows its brand, title, stars, the first 24 words of its plain text, and its byline. The 24 words are cut by the snippet function of module spec 210 (its decision `210.5`), so a cut text ends in `…` here exactly as it does in the API. Reason: [spec 000, row `1.2`][s000-1], [finding `AS`][f-as], [D27][d27]. |
 | `410.6` The brand page | The industry, name, stars, and review count; headquarters, founding year, and website; the body; then the brand's reviews, newest first, 20 to a page, with `?page=`. The count comes from a count query, never from the length of the list on the page. A page past the end answers `404`. Reason: [spec 000, row `1.13`][s000-1], [finding `AT`][f-at]. |
@@ -164,15 +164,16 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 - **`I116-AC4`**: Given `ENVIRONMENT=development` at 320px and 1280px wide, When a link beneath the watermark area is clicked, Tab is pressed, and horizontal scroll width is measured, Then the click reaches the link, keyboard focus skips the watermark, and `scrollWidth <= clientWidth` at 320px. Planted fault: the watermark lacks `pointer-events: none` and intercepts clicks. Prior proof: none.
 - **`I116-AC5`**: Given `ENVIRONMENT=development`, When `/`, `/brand/`, and one `/brand/<slug>/` (a page without the green banner) are drawn at 320, 390, 768, 1024, 1280, and 1920 pixels wide, Then the box of the label touches no box of the page's own text and the heading is where `production` has it; at 1280 and 1920 the right edge of the label is the right edge of the container and its letters are between 0.8 and 1.2 times the size of the heading; at 320 and 390 it ends above the heading and is smaller than it; and the opacity is 0.5 when it is big, 0.7 when it is small on the banner, and 0.5 at every size on a page without it. Planted fault: the label stays at the right at 390 pixels and covers the heading. Prior proof: none.
 - **`I118-AC7`**: Given `/`, `/brand/`, `/brand/<slug>/` (with and without `seo_title`), `/review/<slug>/`, and a `404` page, When each page's `<title>` element is read, Then each ends with ` - Brand Reviews Challenge` except a brand page with `seo_title`, which uses `seo_title` verbatim without ` - Brand Reviews Challenge`. Planted fault: `brand.html` appends ` - {{ site_name }}` even when `brand.seo_title` is set, or other templates omit ` - {{ site_name }}`. Prior proof: none.
+- **`I131-AC6`**: Given a brand with the slug `acme-insurance` and a review with the slug `great-service`, When `/brand/Acme-Insurance/?page=2&sort=newest` or `/review/Great-Service/?ref=home` is read without following redirects, Then the status is `301`, `Location` is the lowercase same-site path with the original query string intact, and a crafted uppercase slug never produces a `Location` with a host or scheme. Planted fault: `brand_detail` and `review_detail` redirect to `f"/brand/{lowered}/"` and `f"/review/{lowered}/"` without preserving the query string or percent-encoding the slug segment. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 45 |
-| `runtime_seconds_max` | 210 |
+| `test_count_max` | 47 |
+| `runtime_seconds_max` | 240 |
 
-- **`A`**: `Where The Numbers Come From` -- 30 criteria (26 from `I30`, `I118-AC7`, and `I116-AC3` to `I116-AC5`), with half again as headroom, gives 45 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 195 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 31 criteria (26 from `I30`, `I118-AC7`, `I116-AC3` to `I116-AC5`, and `I131-AC6`), with half again as headroom, rounded up, gives 47 tests. The run time is an estimate, not a measurement: 5 seconds a test, for tests that plant rows with two commands in the `web` container and read a page over HTTP, is 235 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -204,6 +205,7 @@ Each Given starts from an empty catalog and plants its rows as module spec 200 d
 | Dec 15 2026 | v7 | The lead moved the watermark in [issue #116][i116]: big and at the right where there is room, small and above the heading where there is none, 70 percent white when it is small on the banner. `410.18` changed, and `I116-AC5` added; `test_count_max` is 45. |
 | Dec 15 2026 | v8 | `I116-AC5` also reads a page without the green banner. Both pages in version 7 have one. |
 | Dec 16 2026 | v9 | Merged the branches of [issue #116][i116] and [issue #139][i139]. This row was version 6 on the branch of #139: recorded under [issue #139][i139] in decision `410.12` that the "No headquarters on a card" WordPress comparison difference on `/brand/` is gone now that brand cards show `headquarters` in `.meta`. No criterion and no budget number changed. |
+| Dec 15 2026 | v10 | Added `I131-AC6` for issue #131: uppercase slug `301` redirects on `/brand/<slug>/` and `/review/<slug>/` preserve any query string and always target a percent-encoded same-site path. Updated decision `410.3` and raised the test budget estimate to 47 tests and 240 seconds (version 4 and 41 tests on its own branch). |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

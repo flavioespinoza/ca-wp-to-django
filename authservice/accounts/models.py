@@ -11,6 +11,16 @@ from django.db import models
 from service_auth.contract import ROLE_EDITOR, ROLE_READER
 
 
+def format_validation_error(error):
+    """Turn a Django `ValidationError` into one plain line naming each failing field and reason.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+    if hasattr(error, "message_dict"):
+        return "; ".join(f"{name}: {' '.join(messages)}" for name, messages in error.message_dict.items())
+    return "; ".join(error.messages)
+
+
 class AccountManager(BaseUserManager):
     """Make accounts with a hashed password, as Django's own user manager does.
 
@@ -20,16 +30,15 @@ class AccountManager(BaseUserManager):
     use_in_migrations = True
 
     def create_user(self, username, password=None, **fields):
-        """Make and save an account; a password of None leaves it unusable until one is set.
+        """Normalize, validate, and save an account; a password of None leaves it unusable until one is set.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#rules
         """
         if not username:
             raise ValueError("an account needs a username")
         fields.setdefault("email", "")
-        if fields["email"]:
-            fields["email"] = self.normalize_email(fields["email"])
-        account = self.model(username=self.model.normalize_username(username), **fields)
+        account = self.model(username=username, **fields)
+        account.full_clean(exclude=["password", "last_login"])
         account.set_password(password)
         account.save(using=self._db)
         return account
@@ -59,6 +68,26 @@ class Account(AbstractBaseUser):
     USERNAME_FIELD = "username"
     EMAIL_FIELD = "email"
     REQUIRED_FIELDS = []
+
+    def normalize_fields(self):
+        """Normalize `username` (NFKC) and `email` in place so every caller checks the stored form.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+        """
+        self.username = self.normalize_username(self.username or "")
+        self.email = self.__class__.objects.normalize_email(self.email or "")
+
+    def full_clean(self, exclude=None, validate_unique=True, validate_constraints=True):
+        """Normalize `username` and `email` before running Django's field and uniqueness checks.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+        """
+        self.normalize_fields()
+        super().full_clean(
+            exclude=exclude,
+            validate_unique=validate_unique,
+            validate_constraints=validate_constraints,
+        )
 
     def __str__(self):
         """Name the account by its username, never by a password or a token.

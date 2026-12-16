@@ -3,10 +3,13 @@
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#design
 """
 
+from urllib.parse import quote
+
 from django.conf import settings
 from django.core.paginator import EmptyPage, PageNotAnInteger, Paginator
 from django.db.models import F
-from django.shortcuts import redirect, render
+from django.http import HttpResponsePermanentRedirect
+from django.shortcuts import render
 
 from catalog.models import Industry, Review
 from catalog.views import brand_list_queryset
@@ -20,6 +23,21 @@ def _base_context():
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
     """
     return {"site_name": settings.SITE_NAME}
+
+
+def _lowercase_redirect(prefix, slug, request):
+    """Return a 301 redirect to `/{prefix}/{slug.lower()}/`, keeping the query string safely.
+
+    The target always starts with `/{prefix}/` and percent-encodes the slug
+    segment so crafted input can never redirect off-site (decision 410.3).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    target = f"/{prefix}/{quote(slug.lower(), safe='')}/"
+    query = request.META.get("QUERY_STRING", "")
+    if query:
+        target = f"{target}?{query}"
+    return HttpResponsePermanentRedirect(target)
 
 
 def home(request):
@@ -39,9 +57,8 @@ def brand_detail(request, slug):
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#the-brand-page
     """
-    lowered = slug.lower()
-    if slug != lowered:
-        return redirect(f"/brand/{lowered}/", permanent=True)
+    if slug != slug.lower():
+        return _lowercase_redirect("brand", slug, request)
 
     brand_obj = brand_list_queryset().filter(slug=slug).first()
     if brand_obj is None:
@@ -68,9 +85,8 @@ def review_detail(request, slug):
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#the-review-page
     """
-    lowered = slug.lower()
-    if slug != lowered:
-        return redirect(f"/review/{lowered}/", permanent=True)
+    if slug != slug.lower():
+        return _lowercase_redirect("review", slug, request)
 
     review_obj = Review.objects.select_related("brand", "brand__industry").filter(slug=slug).first()
     if review_obj is None:
