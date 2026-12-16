@@ -2,7 +2,8 @@
 //
 // Real Chromium: reads `/brand/` with two brands in one list—Brand 01 with `headquarters: "Hartford, CT"` and
 // Brand 02 with `headquarters: ""`—and checks that Brand 01 shows `<p class="meta">Hartford, CT</p>` directly
-// under `.stars`, while Brand 02 renders no `.meta` element and no empty line where the city would sit.
+// under the stars/count row, while Brand 02 renders no `p.meta` element and no empty line where the city would sit,
+// and both cards keep their `<span class="meta card__count">` count element.
 //
 // Run it with `frontend/tests/acceptance/run-i29-e2e.sh`, which plants group g7 and runs it in playwright.
 //
@@ -27,7 +28,7 @@ test.after(async () => {
 });
 
 // Planted fault: the card omits `headquarters`, or renders an empty `<p class="meta"></p>` paragraph when `headquarters` is empty.
-test("I139-AC3: brand card shows <p class=meta> with headquarters directly under .stars and omits .meta when empty", async () => {
+test("I139-AC3: brand card shows <p class=meta> with headquarters directly under .stars and omits p.meta when empty", async () => {
   for (const width of WIDTHS) {
     const context = await browser.newContext({ viewport: { width, height: 900 } });
     const page = await context.newPage();
@@ -40,19 +41,21 @@ test("I139-AC3: brand card shows <p class=meta> with headquarters directly under
         els.map((card) => {
           const title = card.querySelector("h3")?.textContent?.trim() || "";
           const stars = card.querySelector(".stars");
-          const metaEls = [...card.querySelectorAll(".meta")];
-          const firstMeta = metaEls[0] || null;
+          const ratingRow = stars?.parentElement || null;
+          const countMetaEls = [...card.querySelectorAll("span.meta")];
+          const cityMetaEls = [...card.querySelectorAll("p.meta")];
+          const firstCity = cityMetaEls[0] || null;
           const excerpt = card.querySelector(".excerpt");
           return {
             title,
-            metaCount: metaEls.length,
-            metaTag: firstMeta?.tagName?.toLowerCase() || null,
-            metaText: firstMeta?.textContent?.trim() ?? null,
-            metaAfterStars: Boolean(firstMeta && stars && stars.nextElementSibling === firstMeta),
-            starsBeforeExcerptWhenNoMeta: Boolean(!firstMeta && stars && excerpt && stars.nextElementSibling === excerpt),
+            countMetaCount: countMetaEls.length,
+            metaCount: cityMetaEls.length,
+            metaText: firstCity?.textContent?.trim() ?? null,
+            metaAfterStars: Boolean(firstCity && ratingRow && ratingRow.nextElementSibling === firstCity),
+            starsBeforeExcerptWhenNoMeta: Boolean(!firstCity && ratingRow && excerpt && ratingRow.nextElementSibling === excerpt),
             starsBottom: stars ? stars.getBoundingClientRect().bottom : null,
-            metaTop: firstMeta ? firstMeta.getBoundingClientRect().top : null,
-            metaBottom: firstMeta ? firstMeta.getBoundingClientRect().bottom : null,
+            metaTop: firstCity ? firstCity.getBoundingClientRect().top : null,
+            metaBottom: firstCity ? firstCity.getBoundingClientRect().bottom : null,
             excerptTop: excerpt ? excerpt.getBoundingClientRect().top : null,
           };
         }),
@@ -64,18 +67,20 @@ test("I139-AC3: brand card shows <p class=meta> with headquarters directly under
       assert.ok(withCity, `${width}px: Brand 01 card not found`);
       assert.ok(withoutCity, `${width}px: Brand 02 card not found`);
 
-      assert.equal(withCity.metaCount, 1, `${width}px: Brand 01 expected 1 .meta element, got ${withCity.metaCount}`);
-      assert.equal(withCity.metaTag, "p", `${width}px: Brand 01 .meta should be <p>, got <${withCity.metaTag}>`);
-      assert.equal(withCity.metaText, "Hartford, CT", `${width}px: Brand 01 .meta text was ${JSON.stringify(withCity.metaText)}`);
-      assert.equal(withCity.metaAfterStars, true, `${width}px: Brand 01 <p class="meta"> must sit directly under .stars`);
-      assert.ok(withCity.starsBottom <= withCity.metaTop + 0.5, `${width}px: .meta overlaps .stars vertically`);
-      assert.ok(withCity.metaBottom <= withCity.excerptTop + 0.5, `${width}px: .meta overlaps .excerpt vertically`);
+      assert.equal(withCity.countMetaCount, 1, `${width}px: Brand 01 expected 1 span.meta count element, got ${withCity.countMetaCount}`);
+      assert.equal(withoutCity.countMetaCount, 1, `${width}px: Brand 02 expected 1 span.meta count element, got ${withoutCity.countMetaCount}`);
 
-      assert.equal(withoutCity.metaCount, 0, `${width}px: Brand 02 with empty headquarters must render no .meta element`);
+      assert.equal(withCity.metaCount, 1, `${width}px: Brand 01 expected 1 p.meta element, got ${withCity.metaCount}`);
+      assert.equal(withCity.metaText, "Hartford, CT", `${width}px: Brand 01 p.meta text was ${JSON.stringify(withCity.metaText)}`);
+      assert.equal(withCity.metaAfterStars, true, `${width}px: Brand 01 <p class="meta"> must sit directly under the stars/count row`);
+      assert.ok(withCity.starsBottom <= withCity.metaTop + 0.5, `${width}px: p.meta overlaps .stars vertically`);
+      assert.ok(withCity.metaBottom <= withCity.excerptTop + 0.5, `${width}px: p.meta overlaps .excerpt vertically`);
+
+      assert.equal(withoutCity.metaCount, 0, `${width}px: Brand 02 with empty headquarters must render no p.meta element`);
       assert.equal(
         withoutCity.starsBeforeExcerptWhenNoMeta,
         true,
-        `${width}px: Brand 02 must have no empty line/element between .stars and .excerpt`,
+        `${width}px: Brand 02 must have no empty line/element between the stars/count row and .excerpt`,
       );
     } finally {
       await context.close();
