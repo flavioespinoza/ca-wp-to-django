@@ -70,7 +70,6 @@ const ALLOWED_CLASSES = new Set([
   "env-watermark",
   "env-watermark__label",
   "env-watermark__label--on-hero",
-  "env-watermark--on-hero",
 ]);
 
 function inGroup(g) {

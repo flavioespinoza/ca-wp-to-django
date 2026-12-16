@@ -24,6 +24,21 @@ def _required(name):
     return value
 
 
+ALLOWED_ENVIRONMENTS = ("development", "preview", "production")
+
+
+def _environment():
+    """Return ENVIRONMENT, refusing to start unless it is development, preview, or production.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
+    """
+    value = os.environ.get("ENVIRONMENT", "")
+    if value not in ALLOWED_ENVIRONMENTS:
+        allowed = ", ".join(ALLOWED_ENVIRONMENTS)
+        raise ImproperlyConfigured(f"ENVIRONMENT must be one of: {allowed}")
+    return value
+
+
 def _allowed_hosts(raw):
     """Split a comma-separated host list, refusing an empty list and the `*` wildcard.
 
@@ -46,6 +61,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR.parent / "frontend"
 
 SECRET_KEY = _required("DJANGO_SECRET_KEY")
+
+# ENVIRONMENT is strictly a deployment label and turns no behavior on or off (D44, issue #116).
+ENVIRONMENT = _environment()
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "") == "1"
 
@@ -81,6 +99,7 @@ TEMPLATES = [
         "OPTIONS": {
             "context_processors": [
                 "django.template.context_processors.request",
+                "catalog.context_processors.environment",
             ],
         },
     }
