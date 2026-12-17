@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [1.0.0] - TBD
+
 ### Added
 
 - App-layer SCSS partials under `frontend/scss/app/` and Django management command `compile_scss` using `sass-embedded` (issue [#111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111), [PR #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113)).
@@ -19,6 +21,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The story of the stylesheet that passed every test, in [how the method improved](docs/DOC__ca-wp-to-django--how-the-method-improved.md), and What This Spec Missed in module spec 400 (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), [PR #138](https://github.com/flavioespinoza/ca-wp-to-django/pull/138)).
 - [What we caught in the old site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md): which numbers differ from WordPress on purpose, and why ([PR #140](https://github.com/flavioespinoza/ca-wp-to-django/pull/140)).
 - Proof rows for the work on issues [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116), [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), and [#139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139), each sealed-test exception reason naming its issue, and the README updated to count six recorded exceptions instead of four ([PR #143](https://github.com/flavioespinoza/ca-wp-to-django/pull/143)).
+- [How Gemini was used](docs/gemini/README.md): a short story, one picture, what Gemini built and who tested it, and what it was asked (issues [#121](https://github.com/flavioespinoza/ca-wp-to-django/issues/121) and [#151](https://github.com/flavioespinoza/ca-wp-to-django/issues/151), [PR #145](https://github.com/flavioespinoza/ca-wp-to-django/pull/145)).
+- The first page of the code documentation and the page [Why We Did It This Way](docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md) (issue [#153](https://github.com/flavioespinoza/ca-wp-to-django/issues/153), [PR #154](https://github.com/flavioespinoza/ca-wp-to-django/pull/154)).
+- [Change orders](docs/DOC__ca-wp-to-django--change-orders.md): what we changed in a spec after the build had begun, and why (issue #TBD, PR #TBD).
 
 ### Changed
 
@@ -30,6 +35,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The auth service always sends `X-Frame-Options: DENY` (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
 - The front-end tests catch ten faults that they missed before (issue [#129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), [PR #133](https://github.com/flavioespinoza/ca-wp-to-django/pull/133)).
 - The environment watermark is large and centered behind the text of the top band on every page that is not `production`, at 10 percent opacity, and the not-found page has the same green band as the other pages (issues [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) and [#146](https://github.com/flavioespinoza/ca-wp-to-django/issues/146), [PR #144](https://github.com/flavioespinoza/ca-wp-to-django/pull/144)).
+- Module spec 500 version 4: the build drafts the lead's part of the README, and the checks are set ([PR #103](https://github.com/flavioespinoza/ca-wp-to-django/pull/103), [D39](docs/logs/LOG__ca-wp-to-django--decisions.md#d39-agents-draft-the-leads-part-of-the-readme-and-he-approves-it)).
+- The first screen of the README says what this is, how to start it, and what to read first; `17` sentences that were not true any more are corrected; specs `010` and `510` are brought in line with the build, version 7 each (issue #TBD, PR #TBD).
 
 ### Fixed
 
