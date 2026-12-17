@@ -9,6 +9,7 @@ This repository is a WordPress-to-Django rebuild of a small consumer-reviews dir
 - [What We Caught In The Old Site](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
 - [How Each Criterion Is Proven](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
 - [The Build Timeline](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--build-timeline.md) -- the build order of the modules, what each depends on, and what it must pass.
+- [Change Orders](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--change-orders.md) -- what we changed in a spec after the build had begun, and why.
 
 ## Look Something Up In The Code
 

@@ -20,11 +20,12 @@ curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_co
 
 It prints `{"status": "ok", "database": "ok"}` twice, then `200`. Open <http://localhost:8000> (the Django site), <http://localhost:8001/healthz/> (the auth service), and <http://localhost:8080> (WordPress, as shipped).
 
-## Read These Three First
+## Read These First
 
 - [The canonical spec, sections 1 to 8](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight decisions that `CHALLENGE.md` asks about.
 - [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose.
 - [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- every requirement, its test, its proof.
+- [Change Orders](docs/DOC__ca-wp-to-django--change-orders.md) -- what we changed in a spec after the build had begun, and why.
 
 The rest of the Django part is [The Django Rebuild](#the-django-rebuild) below; the [code documentation](https://flavioespinoza.github.io/ca-wp-to-django/) is online. The WordPress site as it was received follows, from "Quick start".
 
