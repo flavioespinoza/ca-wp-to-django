@@ -1,0 +1,41 @@
+Neon - Reviewer - Job 1
+
+You are an independent reviewer. You built nothing of this. Your one job is to find out if the
+four jobs below really work, and to try to break them. You change no code and you mend nothing.
+Say what is true, and say what is only a guess.
+
+This prompt was created on Thu Dec 17 2026 - 12:20 AM (MST).
+
+- A: Read the clock first: TZ=America/Denver date. Write MST or MDT with every time you write,
+  also in every headline of your answer.
+- B: Clone https://github.com/flavioespinoza/ca-wp-to-django and check out the branch
+  issue-116-centered-watermark, at commit 4bd4ca2. Never push, never write on GitHub.
+- C: Apply the final.patch of Job 1, 2, 3, and 4, in that order, with git am --keep-non-patch.
+  They are in my Google Drive, in the folder "Gemini Mailbox":
+  Job 1: "NeonFrontEndArchitect - Job 1", the one made at 10:48 PM MST, for issue 146.
+  Not the one made at 7:37 PM.
+  Job 2: "Neon - Front End Architect (cf5bea56) - Job 2"
+  Job 3: "Neon - Front End Architect (cf5bea56) - Job 3"
+  Job 4: "Neon - Front End Architect (cf5bea56) - Job 4". Put Job 4 on its own branch,
+  proposal-147-footer, on top of Job 3. Nothing of Job 4 goes onto the other branch.
+- D: The tests. For each job, run its new test without the fix: it has to fail. Run it with the
+  fix: it has to pass. Then run every earlier test that can run in your place, and say which ones.
+- E: Try to break it. Other widths, zoom, a wide font, a very low window, a long brand page, and
+  the not-found page. Look at every picture yourself before you write about it.
+- F: The tests that compare our pages with WordPress need Docker. Try to run them without Docker.
+  If you cannot, say exactly what stays untested, so nobody believes it was proven.
+- G: Each fault you find: the command, its output, and a picture. Do not fix it. Do not guess
+  at a cause you did not see.
+- H: Read the clock again. Start, the end of each job, finish, and the minutes in all.
+
+Your answer goes into a new folder, "Neon - Reviewer - Job 1", inside "Gemini Mailbox":
+- a Doc "Response": a verdict for each job (works, works with faults, or does not work), the
+  faults, what was not tested, and your time log
+- the pictures
+Then send one mail from my account to myself, with the subject
+"Gemini Receipt: Neon - Reviewer - Job 1: Complete", or Blocked, or Question.
+
+The mail monitor: wait for my next message. It gives you the short ID of this task. Then make a
+Gmail monitor on the subject:("Gemini Mailbox" <that ID>), and say so in one line.
+
+The first line of your Response says when you started. Start now with your start time.
