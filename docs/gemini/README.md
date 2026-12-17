@@ -6,7 +6,57 @@ This page is the public record for [issue #120](https://github.com/flavioespinoz
 
 For the first review bundles from Dec 12 2026, see [How We Used Gemini](DOC__ca-wp-to-django--how-we-used-gemini--2026-12-12.md).
 
-## What Gemini Built
+## How Gemini Came Into This Project
+
+### Almost A Billion Tokens
+
+Before our first commit here, we let a team of agents inspect a running copy of this challenge, the old WordPress site with its README.md and CHALLENGE.md. They wrote down over two hundred findings, and the audit in this repository is a later one. We expected about 15 million tokens, and the run took almost a billion. Every time an agent took a turn, it read the whole growing chat again from the start, so a handful of long chats stacked up fast.
+
+### Running Into The Wall
+
+Another run burned nearly as much, and soon we hit account limits. A check stopped at a five-hour limit, a later run was refused outright, and even Antigravity ran dry for a couple of days. I split the work: build on one plan, and lean on Gemini in Google's Antigravity for reading and reviews.
+
+### Meeting The Elementals
+
+I did not know then that Gemini 4 had come out with models named for elements, light names like Hydrogen for fast work, heavier names like Carbon for harder work. I called them the Elementals, which is my word and not Google's. I tried Hydrogen, thought it was cool, and we started coding with it.
+
+### Splitting The Work
+
+Then we found out about orchestration. Instead of one crowded group of agents, we split the roles: one plans, one builds, and another tests code it never saw. Jobs move through a Drive folder and a receipt mail, Gemini never pushes to GitHub, and I decide on every merge.
+
+### What We Changed
+
+We built guardrails, so that a run like that gets stopped early. We added a watcher that counts tokens and pauses a run: "I want to be able to pause it and double-check because it might be doing a great job." We added a usage tracker and a guard against loosened checks. Now, when limits run low, the work goes to scripts and to Gemini, not to more agents.
+
+### The Numbers Behind It
+
+| Number | What it counts | Date | Source |
+|---|---|---|---|
+| 242 | findings written down in the first inspection | Dec 6 2026 | the run's report, kept outside this repository |
+| 15 million | tokens expected | Dec 6 2026 | token postmortem of Dec 8 2026, kept outside this repository |
+| 912.8 million | tokens used: 891.7 read again from the cache, 14.5 new, 6.6 written by the model | Dec 6 2026, 3:02 PM to 10:38 PM (MST) | same postmortem |
+| 6 and 3,882 | agents, and their calls; each call sent about 230,000 tokens of chat again | Dec 6 2026 | same postmortem |
+| 822.3 million | tokens of a second run, whose lead started 23 helpers | after the first run | same postmortem |
+| 17.7 million | tokens another model needed to finish the same job, in 91 calls | in the same days | same postmortem |
+| about 5 billion | what I remember for the inspection; the records show 1.7 billion for both runs | | remembered |
+| five hours | the limit that stopped a check | Dec 8 2026, 6:39 PM (MST) | halt report, kept outside this repository |
+| 2.8 million | tokens after which the account refused a run | Dec 10 2026, 10:25 AM (MST) | halt report, kept outside this repository |
+| 100 percent | how full Antigravity was; Gemini came back on Dec 13 | Dec 11 2026, 7:14 PM (MST) | usage plan, kept outside this repository |
+| Nov 10, 12, and 18 | Carbon, Hydrogen, and Neon came out | 2026 | [The Batch](https://www.deeplearning.ai/the-batch/carbon-hydrogen-neon-oh-my/), [9to5Google](https://9to5google.com/2026/11/18/gemini-4-neon-announcement/) |
+| 6:46 PM | the first time one Gemini tested what another one had built | Dec 15 2026 (MST) | [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131) |
+| the day I learned about these models | | | not shown |
+
+### How The Work Goes
+
+![The diagram shows how a job moves through five indented steps from top to bottom. The lead (the human) gives the order and holds final say on every merge, while the Helper (Helper - MacBook Pro on Claude Opus 5.5) passes the order through a Drive folder, a README, and a mail bell, and runs and reviews work. Gemini tasks (NeonDjango, HydrogenDocs, HydrogenPages, and HydrogenWriter on Gemini 4) write specs, code, and text and return a Doc, a patch, and a receipt mail without pushing to GitHub, and blind testers (a separate Gemini task or Blacksmith on Sonnet 5.5) write tests from the specs alone. Finally, the Runner (Claude Sonnet 5.5) applies patches, runs everything in Docker, and opens the pull request, with a return arrow back up to the lead for the merge decision.](IMG__ca-wp-to-django--how-the-work-goes--2026-12-17.svg)
+
+The diagram shows how a job moves through five indented steps from top to bottom. The lead (the human) gives the order and holds final say on every merge, while the Helper (Helper - MacBook Pro on Claude Opus 5.5) passes the order through a Drive folder, a README, and a mail bell, and runs and reviews work. Gemini tasks (NeonDjango, HydrogenDocs, HydrogenPages, and HydrogenWriter on Gemini 4) write specs, code, and text and return a Doc, a patch, and a receipt mail without pushing to GitHub, and blind testers (a separate Gemini task or Blacksmith on Sonnet 5.5) write tests from the specs alone. Finally, the Runner (Claude Sonnet 5.5) applies patches, runs everything in Docker, and opens the pull request, with a return arrow back up to the lead for the merge decision.
+
+Those four Gemini task names are from Dec 15; the task names changed on Dec 17, while the roles stayed the same.
+
+## Work And Questions
+
+### What Gemini Built
 
 | Who built it | What it was | Who tested it | What the test caught | Pull request |
 |---|---|---|---|---|
@@ -31,7 +81,7 @@ For the first review bundles from Dec 12 2026, see [How We Used Gemini](DOC__ca-
 | `Compass (daf04bfa), Gemini 4 Hydrogen` | Spec gate check for new model fields (`check_added_model_fields`) and build timeline canary migration step (`#81`) | not shown | Red commit `a676a56` failed `I81-AC1` (29 passed, 1 failed); after code and post-red strengthening of `I81-AC2`/`I81-AC3` (`1840ac1`), 30 of 30 passed | [PR #82](https://github.com/flavioespinoza/ca-wp-to-django/pull/82) |
 | `Compass (daf04bfa), Gemini 4 Hydrogen` | Remove `"Bash(git push *)"` from `permissions.ask` in `.claude/settings.json` (`#76`) | not shown | not shown (JSON validated with `python3 -m json.tool`) | [PR #77](https://github.com/flavioespinoza/ca-wp-to-django/pull/77) |
 
-## What Gemini Was Asked (Newest First)
+### What Gemini Was Asked (Newest First)
 
 | Date | Model | Asked | What came back | Checked | Where it went |
 |---|---|---|---|---|---|
