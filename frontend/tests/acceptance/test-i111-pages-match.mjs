@@ -90,16 +90,29 @@ const EXPECTED = [
     reason: "The cards are a list, so a screen reader says how many there are (criterion I29-AC2).",
   },
   {
-    pages: /^(home|brands|brand|review)$/, selectors: /./, kinds: /^style:overflow-wrap$/,
+    pages: /./, selectors: /./, kinds: /^style:overflow-wrap$/,
     only: ({ wraps, ours }) => wraps && ours === "anywhere",
-    reason: "A long word wraps inside its card, its review, or its page's own text (issue #106).",
+    reason: "A long word wraps inside its card, its review, or its page's own text (issue #106, issue #146).",
+  },
+  {
+    pages: /^not found$/, selectors: /^(\.page-body( h1)?|\.brand-hero( h1)?)$/, kinds: /^count$/,
+    reason: "The not-found page uses a full-width .brand-hero band instead of WordPress's narrow .page-body card (issue #146, decision 410.18).",
+  },
+  {
+    pages: /^not found$/, selectors: /^main > \*$/,
+    kinds: /^(tag|width|height|style:(background-color|margin-(left|right)|padding-(top|right|bottom|left)|border-bottom-(width|color)|max-width))$/,
+    reason: "The top block of main on the not-found page is the full-width section.brand-hero band instead of div.container (issue #146, decision 410.18).",
+  },
+  {
+    pages: /^not found$/, selectors: /^(html|body|\.container)$/, kinds: /^(height|text)$/,
+    reason: "The full-width .brand-hero band changes the height of the not-found page and puts its paragraphs directly inside .container (issue #146, decision 410.18).",
   },
 ];
 
 // What the mouse can rest on. The first of each that a WordPress page holds is hovered on both sites.
 const HOVERED = [
   ".site-title a", ".site-nav a", ".section-header a", ".card", ".card h3 a", ".card .meta a", ".brand-meta a",
-  ".review-item", ".review-item h3 a", ".brand-link a", ".page-body a",
+  ".review-item", ".review-item h3 a", ".brand-link a", ".page-body a, .brand-hero a",
 ];
 const HOVER_STYLES = [...STYLES.filter((name) => name !== "overflow-wrap"), "transform", "text-decoration-line"];
 

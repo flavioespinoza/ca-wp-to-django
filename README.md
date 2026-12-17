@@ -2,6 +2,8 @@
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
+The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received.
+
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
 Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
@@ -575,7 +577,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from four recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from six recorded exceptions:
 
 ```bash
 gate() {
@@ -584,8 +586,10 @@ gate() {
     --red-commit "$2" --test-dir "$3" "${@:4}"
 }
 gate 100 02bbd7f backend/tests/acceptance/test_i19_module_100.py
-gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py
-gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py
+gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py \
+  --allow-seal-break "headquarters added to the brand row keys (issue #139)"
+gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py \
+  --allow-seal-break "headquarters added to the brand row keys (issue #139)"
 gate 220 e490fc6 backend/tests/acceptance/test_i36_module_220.py
 gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py
 gate 300 8617cd0 shared/tests/core/test_i35_module_300_readme.py
@@ -597,27 +601,34 @@ gate 330 28956cd backend/tests/acceptance/test_i32_module_330.py \
   --allow-seal-break "the build around the test changed after it was sealed"
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
-  --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111)"
+  --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111), then the watermark breakpoint (issue #116)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129)"
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
-  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129)"
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
 ```text
-evidence ok: 8/8 criteria verified
-evidence ok: 22/22 criteria verified
+evidence ok: 10/10 criteria verified
+evidence ok: 24/24 criteria verified
 evidence ok: 19/19 criteria verified
 evidence ok: 23/23 criteria verified
+evidence ok: 22/22 criteria verified
+evidence ok: 22/22 criteria verified
+evidence ok: 22/22 criteria verified
+evidence ok: 22/22 criteria verified
 evidence ok: 24/24 criteria verified
 evidence ok: 15/15 criteria verified
+evidence ok: 19/19 criteria verified
 evidence ok: 14/14 criteria verified
-evidence ok: 26/26 criteria verified
-docstrings ok
+evidence ok: 14/14 criteria verified
+evidence ok: 34/34 criteria verified
+evidence ok: 38/38 criteria verified
+docstrings ok: 145 files checked
 ```
 
-The exceptions are modules 330, 400, 410, and 420. Module 330 had one change to a test after it was sealed. The other three read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed. Modules 410 and 420 gained assertions after that for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129). [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 200, 210, 330, 400, 410, and 420. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Code Documentation
 

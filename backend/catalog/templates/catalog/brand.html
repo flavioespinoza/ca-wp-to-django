@@ -5,8 +5,9 @@
 {% block meta_description %}{% if brand.seo_description %}<meta name="description" content="{{ brand.seo_description }}">{% endif %}{% endblock %}
 
 {% block content %}
-<section class="brand-hero">
-  <div class="container">
+<section class="brand-hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+  {% include "catalog/_env_watermark.html" %}
+  <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
     <div><span class="badge">{{ brand.industry.name }}</span></div>
     <h1>{{ brand.name }}</h1>
     <div>

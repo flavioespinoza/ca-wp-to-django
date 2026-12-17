@@ -3,11 +3,10 @@
 
 {% block title %}Brands - {{ site_name }}{% endblock %}
 
-{% block watermark_class %} env-watermark__label--on-hero{% endblock %}
-
 {% block content %}
-<section class="hero hero--compact">
-  <div class="container">
+<section class="hero hero--compact{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+  {% include "catalog/_env_watermark.html" with on_hero=True %}
+  <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
     <h1>Brands</h1>
     <p>Browse all brands in our reviews directory.</p>
   </div>

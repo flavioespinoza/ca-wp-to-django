@@ -3,11 +3,12 @@
 {% block title %}Page not found - {{ site_name }}{% endblock %}
 
 {% block content %}
-<div class="container">
-  <article class="page-body">
+<section class="brand-hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+  {% include "catalog/_env_watermark.html" %}
+  <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
     <h1>Page not found</h1>
     <p>The page you're looking for doesn't exist.</p>
     <p><a href="/">&larr; Back to home</a></p>
-  </article>
-</div>
+  </div>
+</section>
 {% endblock %}
