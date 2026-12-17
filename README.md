@@ -621,7 +621,7 @@ evidence ok: 15/15 criteria verified
 evidence ok: 19/19 criteria verified
 evidence ok: 14/14 criteria verified
 evidence ok: 14/14 criteria verified
-evidence ok: 31/31 criteria verified
+evidence ok: 34/34 criteria verified
 evidence ok: 38/38 criteria verified
 docstrings ok: 145 files checked
 ```
