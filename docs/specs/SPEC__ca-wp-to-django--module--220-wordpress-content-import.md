@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v4 | Mon Dec 14 2026 - 12:22 AM (MST)
+v5 | Thu Dec 17 2026 - 05:27 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -213,6 +213,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v2 | The lead approved the scratch database for tests (D28, decision `220.17`). An Option B section names five fallbacks (D25); the build rule that stopped the build when MariaDB refused the snapshot is replaced by a fallback and the rule that taking one is reported. Status is Active; this spec merges after module spec 210, whose snippet function decision `220.8` uses. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
+| Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

@@ -4,8 +4,9 @@
 {% block title %}{{ review.title }} - {{ site_name }}{% endblock %}
 
 {% block content %}
-<section class="review-hero">
-  <div class="container">
+<section class="review-hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+  {% include "catalog/_env_watermark.html" %}
+  <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
     <div class="brand-link"><a href="/brand/{{ review.brand.slug }}/">&larr; {{ review.brand.name }}</a></div>
     <h1>{{ review.title }}</h1>
     <div>{% include "catalog/_stars.html" with stars=review.rating|star_slots show_value=True %}</div>

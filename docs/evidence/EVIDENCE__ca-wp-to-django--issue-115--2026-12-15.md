@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md`
 
-v1 | Tue Dec 15 2026 - 08:46 AM (MST)
+v2 | Tue Dec 15 2026 - 01:43 PM (MST)
 
 Issue `#115`, branch `issue-115-idle-connection-freeze`, from `issue-111-scss-theme-names` at `40c8053`. Decision [D42](../logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down). Specs: [100](../specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections) v5, [310](../specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions) v4, and [330](../specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions) v4. Documents `7cdca9b`. Red commit `5dd940c`. Code commit `42ad142`.
 

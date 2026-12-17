@@ -3,11 +3,10 @@
 {% block title %}Home - {{ site_name }}{% endblock %}
 {% load catalog_pages %}
 
-{% block watermark_class %} env-watermark__label--on-hero{% endblock %}
-
 {% block content %}
-<section class="hero">
-  <div class="container">
+<section class="hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+  {% include "catalog/_env_watermark.html" with on_hero=True %}
+  <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
     <h1>Honest reviews of consumer brands</h1>
     <p>Independent customer feedback on insurance, telecom, finance, home services, and retail companies.</p>
   </div>

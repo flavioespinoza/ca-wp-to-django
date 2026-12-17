@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-method-improved.md`
 
-v1.4.0 | Tue Dec 15 2026 - 12:54 PM (MST)
+v1.4.1 | Tue Dec 15 2026 - 07:12 PM (MST)
 
 This page tells how the way of writing specs and building from them got stronger while this take-home was being built. It is the story of one day, Dec 13 2026. Every claim links to a commit, a pull request, or a decision log entry in this repository, or shows a command and what it printed. Where something is not yet proven, the last section says so.
 
