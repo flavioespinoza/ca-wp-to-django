@@ -8,7 +8,7 @@
 //   without role="status" or role="banner"; pointer-events: none passthrough, Tab skips the watermark,
 //   scrollWidth <= clientWidth at 320px, and h1 does not move relative to `production`.
 // - In `development` (I116-AC5): across 320, 390, 768, and 1280px on all five page kinds, the label is centered
-//   within 2px of its band both ways, its font size is min(13.2vw, 190px), its effective opacity is 0.10 (white on
+//   within 2px of its band both ways, its font size is min(12.5vw, 190px), its effective opacity is 0.10 (white on
 //   `.hero`, the body text color elsewhere), the band is as tall as with the label removed, the heading is drawn
 //   above the label, h1 stays where `production` has it, and nothing scrolls sideways.
 //
@@ -212,7 +212,7 @@ test(`I116-AC4 (${EXPECTED_ENV}): pointer-events passthrough, keyboard skip, and
 });
 
 // Planted fault: the label is centered left to right but sits at the top of the band, or is drawn above the heading.
-test(`I116-AC5 (${EXPECTED_ENV}): label centered in its band, min(13.2vw, 190px), 10 percent, behind the text, band height and heading unchanged`, async () => {
+test(`I116-AC5 (${EXPECTED_ENV}): label centered in its band, min(12.5vw, 190px), 10 percent, behind the text, band height and heading unchanged`, async () => {
   if (EXPECTED_ENV === "preview") return;
 
   const headingPos = {};
@@ -309,10 +309,10 @@ test(`I116-AC5 (${EXPECTED_ENV}): label centered in its band, min(13.2vw, 190px)
         assert.ok(m && !m.noBand, `${where}: missing watermark, h1, or band`);
         assert.ok(Math.abs(m.dx) <= 2, `${where}: label center is ${m.dx.toFixed(1)}px off the band center left to right`);
         assert.ok(Math.abs(m.dy) <= 2, `${where}: label center is ${m.dy.toFixed(1)}px off the band center top to bottom`);
-        const expectedSize = Math.min(0.132 * width, 190);
+        const expectedSize = Math.min(0.125 * width, 190);
         assert.ok(
           Math.abs(m.fontSize - expectedSize) <= 1,
-          `${where}: label font size ${m.fontSize}px, expected min(13.2vw, 190px) = ${expectedSize.toFixed(1)}px`,
+          `${where}: label font size ${m.fontSize}px, expected min(12.5vw, 190px) = ${expectedSize.toFixed(1)}px`,
         );
         assert.ok(Math.abs(m.opacity - 0.10) <= 0.01, `${where}: effective opacity ${m.opacity.toFixed(3)}, expected 0.10`);
         const expectedColor = entry.onHero ? "255,255,255" : m.bodyColor;
