@@ -1,6 +1,6 @@
 """Acceptance tests for module 410 addition, safe uppercase slug redirects (issue #131).
 
-Checks criterion I131-AC6 from outside: empties the catalog with `manage.py flush`,
+Checks criterion I131-AC7 from outside: empties the catalog with `manage.py flush`,
 plants rows with `manage.py loaddata --format=json -` inside `web`, sends
 plain HTTP GET requests without following redirects, and inspects status and
 `Location` headers. Nothing here imports a template or a view.
@@ -132,8 +132,8 @@ def seed_brand_and_review():
     )
 
 
-def test_i131_ac6_uppercase_brand_and_review_redirects_preserve_query_string():
-    """I131-AC6: uppercase brand and review slugs answer `301` with lowercase `Location` and intact query string.
+def test_i131_ac7_uppercase_brand_and_review_redirects_preserve_query_string():
+    """I131-AC7: uppercase brand and review slugs answer `301` with lowercase `Location` and intact query string.
 
     Planted fault: `brand_detail` and `review_detail` redirect without preserving the query string.
 
@@ -153,8 +153,8 @@ def test_i131_ac6_uppercase_brand_and_review_redirects_preserve_query_string():
         assert location == expected_location, f"{requested}: got {location!r}, expected {expected_location!r}"
 
 
-def test_i131_ac6_crafted_uppercase_slug_cannot_redirect_off_site():
-    """I131-AC6: crafted uppercase slugs never produce a `Location` with a host, scheme, or leading `//`.
+def test_i131_ac7_crafted_uppercase_slug_cannot_redirect_off_site():
+    """I131-AC7: crafted uppercase slugs never produce a `Location` with a host, scheme, or leading `//`.
 
     Planted fault: unescaped slug interpolation in `Location` allows an off-site or scheme-relative redirect.
 

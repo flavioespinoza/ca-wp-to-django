@@ -40,6 +40,11 @@
 | [`I30-AC24`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L159) | Yes | Yes | Yes | [`test_i30_ac24_stylesheet_served_by_whitenoise`](../../backend/tests/acceptance/test_i30_module_410.py#L773) | Disabled `WhiteNoiseMiddleware` -> stylesheet 404 (`rc=1`). |
 | [`I30-AC25`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L160) | Yes | Yes | Yes | [`test_i30_ac25_only_class_map_classes_and_no_style_attr`](../../backend/tests/acceptance/test_i30_module_410.py#L792) | Used replaced class `card-grid` -> unknown class flagged (`rc=1`). |
 | [`I30-AC26`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L161) | Yes | Yes | Yes | [`test_i30_ac26_byline_without_location_has_no_comma`](../../backend/tests/acceptance/test_i30_module_410.py#L808) | Always printed `, ` after reviewer name -> comma present (`rc=1`). |
+| [`I116-AC3`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L163) | not shown | Yes | not shown | [`I116-AC3 test`](../../frontend/tests/acceptance/test-i116-watermark.mjs#L76) | Red commit: not shown. Green commit: `c4c05d7..b657432` and `c6962a7` (`run-i116-e2e`: 3/3 each in production, development, preview on Dec 15 and Dec 16 2026). Planted fault: not shown. |
+| [`I116-AC4`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L164) | not shown | Yes | not shown | [`I116-AC4 test`](../../frontend/tests/acceptance/test-i116-watermark.mjs#L163) | Red commit: not shown. Green commit: `c4c05d7..b657432` and `c6962a7` (`run-i116-e2e`: 3/3 each in production, development, preview on Dec 15 and Dec 16 2026). Planted fault: not shown. |
+| [`I116-AC5`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L165) | not shown | Yes | not shown | [`I116-AC5 test`](../../frontend/tests/acceptance/test-i116-watermark.mjs#L216) | Red commit: not shown. Green commit: `c4c05d7..b657432` and `c6962a7` (`run-i116-e2e`: 3/3 each in production, development, preview on Dec 15 and Dec 16 2026). Planted fault: not shown. |
+| [`I118-AC7`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L166) | not shown | Yes | not shown | [`test_i118_ac7_all_standard_pages_end_with_site_name_suffix`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L330), [`test_i118_ac7_brand_seo_title_used_verbatim_without_suffix`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L350) | Red commit: not shown. Green commit: not shown (passed in full backend run, 172 passed on Dec 16 2026). Planted fault: not shown. |
+| [`I131-AC7`](../specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#L167) | not shown | Yes | not shown | [`test_i131_ac7_uppercase_brand_and_review_redirects_preserve_query_string`](../../backend/tests/acceptance/test_i131_module_410.py#L135), [`test_i131_ac7_crafted_uppercase_slug_cannot_redirect_off_site`](../../backend/tests/acceptance/test_i131_module_410.py#L156) | Red commit: not shown. Green commit: `5478df0` (passed in full backend run, 172 passed on Dec 16 2026). Planted fault: not shown. |
 
 ## Rules And Probes
 
@@ -60,3 +65,8 @@
 - **`D`**: `Real Data` -- criteria run on planted rows; imported WordPress data rendering is verified after `import_wordpress` runs.
 - **`E`**: `Caching` -- hashed stylesheet filename is served; cache headers are not asserted.
 - **`F`**: `Accessibility Beyond Structure` -- `h1`, landmarks, and star `aria-label` are checked; contrast and keyboard order are not.
+- **`G`**: `I116-AC3` Red Run And Planted Fault -- red commit and planted fault run are not shown in the recorded logs.
+- **`H`**: `I116-AC4` Red Run And Planted Fault -- red commit and planted fault run are not shown in the recorded logs.
+- **`I`**: `I116-AC5` Red Run And Planted Fault -- red commit and planted fault run are not shown in the recorded logs.
+- **`J`**: `I118-AC7` Red Run, Green Commit, And Planted Fault -- red commit, green commit, and planted fault run are not shown in the recorded logs.
+- **`K`**: `I131-AC7` Red Run And Planted Fault -- red commit and planted fault run are not shown in the recorded logs.
