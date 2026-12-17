@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v9 | Tue Dec 15 2026 - 08:37 PM (MST)
+v10 | Thu Dec 17 2026 - 05:27 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -154,7 +154,7 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 ### Layout
 
 ```txt
-backend/        main Django project: config/, catalog/ (models, API, pages), wpimport/ (the import command)
+backend/        main Django project: config/, catalog/ (models, API, pages), backend/catalog/management/commands/import_wordpress.py (the import command)
 authservice/    auth Django project: config/, accounts/ (users, roles, tokens, the account import)
 shared/         the installable library: pyproject.toml, src/, tests/
 frontend/       src/components/, src/hooks/, scss/
@@ -212,6 +212,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 15 2026 | v7 | Rows `5.5` and `6.1` to `6.4` follow D41 ([issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111)): the stylesheet keeps the theme's own class names in a layer of its own, what the theme never had is in a second layer, and Django compiles both. |
 | Dec 15 2026 | v8 | Row `6.4` says what the app layer may do to a block of the theme: add to it, and not change it. The first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113) found that nothing held it to that. Row `6.1` says that both layers use `abstracts/`. |
 | Dec 15 2026 | v9 | Row `4.5` adds `headquarters` (text, empty when the brand has none) to a brand row on `GET /api/brands/` with no other field changed, and row `5.3` notes that an empty headquarters shows no city line ([issue #139][i139]). |
+| Dec 17 2026 | v10 | Replaced the non-existent `wpimport/` path in the repository layout with `backend/catalog/management/commands/import_wordpress.py` (issue #150). |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2
