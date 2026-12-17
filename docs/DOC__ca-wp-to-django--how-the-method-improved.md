@@ -74,7 +74,7 @@ trust-gates tests: 11 passed, 0 failed
 
 The blind reviewer's guard is wired into this repository's settings as a hook that runs before every tool call, in commit [`c4e5dbb`](https://github.com/flavioespinoza/ca-wp-to-django/commit/c4e5dbb). It does nothing unless the session is marked `TRUST_GATE_ROLE=blind-reviewer`.
 
-## The Gates On The One Module Already Built
+## The Gates On The One Module Built First
 
 Module 100 was built before the gates existed. Two of them can still be run on it, because all they need is the spec, the evidence file, and the red commit.
 
@@ -177,8 +177,8 @@ Module 400 was built in [issue #31](https://github.com/flavioespinoza/ca-wp-to-d
 
 ## What Is Not Yet Proven
 
-- **`A`**: `One Module` -- the method has been run end to end on one module. The other eleven specs are written and checked against each other, and none of them is built.
-- **`B`**: `Two Gates Not Yet Used Here` -- the blind reviewer and the retry gate pass their own tests in this repository. Neither has yet been used on a build here.
-- **`C`**: `Eleven Estimates` -- only module 100's run time is measured. The other eleven budgets are estimates, marked as estimates in each spec and in [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget), to be tuned after each build.
+- **`A`**: `One Module, When This Was Written` -- the method had been run end to end on one module. The other eleven specs were written and checked against each other, and none of them was built. All of them are built now.
+- **`B`**: `Two Gates With No Build Record` -- the blind reviewer and the retry gate pass their own tests in this repository. The evidence files and the decision log show no build that used either. The spec gate's blind first reader, a different script, ran on pull request [#62](https://github.com/flavioespinoza/ca-wp-to-django/pull/62), the worked example above; blind tests written by an agent that had not seen the code were used in five builds (#116, #125, #126, #131, and #139).
+- **`C`**: `Eleven Estimates` -- when this was written, only module 100's run time was measured. The other eleven budgets are estimates, marked as estimates in each spec and in [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget), to be tuned after each build; none of them has been replaced by a measurement in its spec.
 - **`D`**: `The Cross-Spec Check Is New` -- checking a new spec against the criteria of earlier specs was done by reading until pull request [#62](https://github.com/flavioespinoza/ca-wp-to-django/pull/62) made it part of the spec gate. So far that gate has only passed on specs already merged; it has not yet caught a trap of its own. The check is still not stated as a rule on the method page.
-- **`E`**: `No Module Issue Carries Its Prompt Yet` -- as this version is written, 0 of the 11 module issues end with an `Initial Prompt` section. Each gains one before its build starts.
+- **`E`**: `No Module Issue Carried Its Prompt Yet` -- when this version was written, 0 of the 11 module issues ended with an `Initial Prompt` section. Each gained one before its build started, and all 11 have one now.

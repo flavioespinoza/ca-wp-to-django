@@ -4,7 +4,7 @@
 
 v6 | Thu Dec 17 2026 - 08:16 AM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 15 2026
 **See-Also:** `SPEC__ca-wp-to-django--directive--spec-format.md`, `SPEC__ca-wp-to-django--module--500-readme-and-run-book.md`

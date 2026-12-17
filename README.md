@@ -16,7 +16,7 @@ The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--del
 - [The Canonical Spec (sections 1 to 8)](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight architectural decisions that `CHALLENGE.md` names.
 - [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
 - [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
-- [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the build plan written after module 100: the order of the remaining modules, what each depends on, and what it must pass.
+- [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the build plan written after module 100: the order of the modules, what each depends on, and what it must pass.
 
 ## Quick start
 
@@ -704,5 +704,5 @@ Two things this build shows are for the company to decide. Neither reaches produ
 - The decisions: [the decision log](docs/logs/LOG__ca-wp-to-django--decisions.md), each entry with its proof.
 - The changelog: [CHANGELOG.md](CHANGELOG.md), what was added, changed, fixed, and removed, and which commit still holds each removed file.
 - The specs: [the canonical spec](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) and one spec per module in [`docs/specs/`](docs/specs/), built in the order of [the build timeline](docs/DOC__ca-wp-to-django--build-timeline.md).
-- The proof: one evidence file per module in [`docs/evidence/`](docs/evidence/), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
+- The proof: one evidence file for each of the first twelve modules in [`docs/evidence/`](docs/evidence/) (modules `230` and `510` have none yet), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
 - The method: [how it improved during the build](docs/DOC__ca-wp-to-django--how-the-method-improved.md).

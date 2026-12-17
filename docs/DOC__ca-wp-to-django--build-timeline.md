@@ -4,12 +4,12 @@
 
 v1.2.1 | Tue Dec 15 2026 - 02:20 PM (MST)
 
-This page is step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline that exists before any more code is written. It gives the order of the eleven builds still to come, what each one needs built before it, and what every build must pass. It holds no dates and no estimates of how long a build takes: order and dependencies only.
+This page was step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline written before any more code was written. It gave the order of the eleven builds that were then still to come, what each one needed built before it, and what every build had to pass. All eleven are built now. It holds no dates and no estimates of how long a build takes: order and dependencies only.
 
 ## Where The Build Stands
 
-- **`A`**: `One Module Is Built` -- module `100`, the skeleton of the main app, merged in pull request [#22](https://github.com/flavioespinoza/ca-wp-to-django/pull/22).
-- **`B`**: `Every Spec Is Written` -- the cover sheet lists the canonical spec and twelve module specs, all Active. The eleven not yet built hold 217 acceptance criteria between them.
+- **`A`**: `One Module Was Built` -- when this page was written, only module `100`, the skeleton of the main app, was merged, in pull request [#22](https://github.com/flavioespinoza/ca-wp-to-django/pull/22). Every other module is built now.
+- **`B`**: `Every Spec Was Written` -- when this page was written, the cover sheet listed the canonical spec and twelve module specs, all Active. The eleven not yet built then held 217 acceptance criteria between them.
 - **`C`**: `Who Builds` -- the Blacksmith agent, [`.claude/agents/blacksmith.md`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/.claude/agents/blacksmith.md), whose model is set there to Opus 5.5. The Architect reviews each build read-only. The lead reviews and merges every pull request.
 
 ## Before The First Build
@@ -77,8 +77,8 @@ The order is the order of the spec numbers. The specs were numbered in build ord
 
 Each of these becomes an issue of its own. None blocks module `200`.
 
-- **`A`**: `The README Does Not Yet Point To The Story` -- module spec 500's decision `500.11` lists what the README links under How This Was Built. [The story of how the method improved](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--how-the-method-improved.md) is not in that list, and issue [#48](https://github.com/flavioespinoza/ca-wp-to-django/issues/48) asks for the README to link it. One line in a new version of spec 500.
+- **`A`**: `The README Did Not Yet Point To The Story` -- module spec 500's decision `500.11` lists what the README links under How This Was Built. [The story of how the method improved](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--how-the-method-improved.md) is not in that list, and issue [#48](https://github.com/flavioespinoza/ca-wp-to-django/issues/48) asks for the README to link it. One line in a new version of spec 500. Done: the README links the story under How This Was Built.
 - **`B`**: `The Cross-Spec Check Is Not On The Method Page` -- reading a new spec against the criteria of earlier specs caught every trap so far, and issue [#49](https://github.com/flavioespinoza/ca-wp-to-django/issues/49) turns it into a gate. The spec method page does not yet state it as a rule.
-- **`C`**: `Ids In The Gate Files` -- the files in `scripts/trust-gates/` carry ids that start `I24-` and the words "issue #24" from their first build. In this repository that number is pull request [#24](https://github.com/flavioespinoza/ca-wp-to-django/pull/24), which is about something else. The ids are renamed, or a line in the files says where they come from.
-- **`D`**: `Doc Comments Outside Python Have No Gate` -- the docstring gate reads Python only. The stylesheet partials and the component's TypeScript also owe a doc comment with its reason, by spec 000 row `0.6`, and nothing checks them yet.
-- **`E`**: `One Sentence In The Story Is Now Out Of Date` -- the story says the order in which a build runs the gates "is part of the build timeline, which is not yet written". This page is that timeline.
+- **`C`**: `Ids In The Gate Files` -- the files in `scripts/trust-gates/` carry ids that start `I24-` and the words "issue #24" from their first build. In this repository that number is pull request [#24](https://github.com/flavioespinoza/ca-wp-to-django/pull/24), which is about something else. The ids are renamed, or a line in the files says where they come from. Done: they are `I48-` and `#48` now (pull request [#85](https://github.com/flavioespinoza/ca-wp-to-django/pull/85)).
+- **`D`**: `Doc Comments Outside Python Had No Gate` -- the docstring gate reads Python only. The stylesheet partials and the component's TypeScript also owe a doc comment with its reason, by spec 000 row `0.6`, and nothing checked them yet. Done: the gate covers them now (pull request [#84](https://github.com/flavioespinoza/ca-wp-to-django/pull/84)).
+- **`E`**: `One Sentence In The Story Was Out Of Date` -- the story says the order in which a build runs the gates "is part of the build timeline, which is not yet written". This page is that timeline. Done: the story no longer says it.

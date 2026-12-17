@@ -4,7 +4,7 @@
 
 v6 | Tue Dec 15 2026 - 02:22 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Architecture Spec
 **Created:** Dec 15 2026
 **Governs:** `backend/config/settings.py`, `authservice/config/settings.py`, `docker-compose.yml`, `README.md`
