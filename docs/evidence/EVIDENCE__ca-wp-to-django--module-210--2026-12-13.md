@@ -11,7 +11,7 @@ Issue #37, branch `issue-37-module-210-build`. Spec: `docs/specs/SPEC__ca-wp-to-
 - **`A`**: `Where It Ran` -- a `git worktree` at `~/Portfolio/ca-wp-to-django-worktrees/issue-37-module-210-build`, from `main` at `e8c6f6f`. Every compose command and test run used `COMPOSE_PROJECT_NAME=ca-wp-to-django` and `COMPOSE_ENV_FILES` set to the main checkout's `.env`, passed by path and never read. The stack was rebuilt from this worktree with `docker compose up -d --build` before the red run.
 - **`B`**: `Red And Green` -- `cd backend && .venv/bin/pytest tests/acceptance/test_i37_module_210.py -q`. Red, against module 200's code: `19 failed in 18.24s`, every one an `AssertionError` (no row had a `top_review` key). Green, after `docker compose up -d --build web`: `19 passed in 18.53s`.
 - **`C`**: `Each Fault` -- apply the edit, `docker compose up -d --build web`, wait for `/healthz/` `200`, `pytest -k "test_i37_acN_"`, then `git checkout --` on the edited files, `git status --porcelain` empty, and rebuild. Every fault run printed `1 failed, 18 deselected`, each by an `AssertionError`; every restore left the tree clean.
-- **`D`**: `Seal` -- `git diff f02a119 -- backend/tests` prints nothing.
+- **`D`**: `Seal` -- `git diff f02a119 -- backend/tests` prints nothing. Later, on Dec 16 2026 for issue `#139` (commit `c0564d9`), `test_i37_module_210.py` (`I37-AC3`) added `headquarters` to `ROW_KEYS` (eight keys).
 - **`E`**: `Earlier Modules` -- `.venv/bin/pytest tests/acceptance -q`: `49 passed in 54.98s` at the green commit, and `49 passed in 54.67s` after all faults were removed (module 100's eight, module 200's twenty-two, module 210's nineteen). `git diff origin/main` on `test_i19_module_100.py` and `test_i26_module_200.py` prints nothing.
 
 ## Table
