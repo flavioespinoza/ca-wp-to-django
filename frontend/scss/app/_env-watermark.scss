@@ -1,4 +1,4 @@
-// Non-production environment watermark centered behind the text of the top band (issue #116).
+// Non-production environment watermark centered behind the text of the top band (issue #116, issue #146).
 // See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
 @use "../abstracts" as *;
 
@@ -33,7 +33,7 @@
   line-height: 1;
   white-space: nowrap;
   color: color(text);
-  opacity: 0.22;
+  opacity: 0.12;
   pointer-events: none;
   user-select: none;
 }
