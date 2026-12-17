@@ -236,7 +236,7 @@ AUTH_SECURE_HSTS_PRELOAD=1
 AUTH_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
 ```
 
-Verify both services against Django's deployment checks (with those variables set, both exit `0` with no warnings):
+Run Django's deployment checks against both services: with the local defaults active right now, both exit `0`, while the main app prints 4 warnings (`security.W004`, `W008`, `W009`, `W016`) and the auth service prints 3 (`W004`, `W008`, `W009`) because HSTS, HTTPS redirect, production-length secret keys, and the secure CSRF cookie are off locally. Setting the production variables above is what clears those warnings:
 
 ```bash
 docker compose exec -T web python manage.py check --deploy
