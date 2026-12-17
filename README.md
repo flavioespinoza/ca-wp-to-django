@@ -2,7 +2,15 @@
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
-The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received.
+The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received. The code documentation site (built from code comments) is published at [https://flavioespinoza.github.io/ca-wp-to-django/](https://flavioespinoza.github.io/ca-wp-to-django/).
+
+## What To Read First
+
+- [The Django Rebuild](#the-django-rebuild) -- how to start the stack, import WordPress data, call the API, and run every check.
+- [The Canonical Spec (sections 1 to 8)](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight architectural decisions that `CHALLENGE.md` names.
+- [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
+- [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
+- [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the order in which every module was specified, built, and merged.
 
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
