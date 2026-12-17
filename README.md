@@ -288,6 +288,9 @@ docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpr
 ```
 
 ```text
+industries: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
+reviewers: created 0, updated 0, unchanged 8, rejected 0, skipped 0, missing 0, pruned 0
+brands: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
 reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, pruned 0
 ```
 
