@@ -411,9 +411,9 @@ GET /brand/acme-insurance/ 200
 GET /review/return-policy-is-generous-with-caveats/ 200
 ```
 
-The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
+The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-420--2026-12-14.md)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
 
-The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md)).
+The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-410--2026-12-14.md)).
 
 The list's data comes from `GET /api/brands/`, 12 brands to a page, best rated first:
 
