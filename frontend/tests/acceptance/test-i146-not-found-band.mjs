@@ -1,4 +1,4 @@
-// Full-width top band on the not-found page and 12 percent watermark opacity (issue #146, criteria I146-AC1, I146-AC2, I146-AC3).
+// Full-width top band on the not-found page and 10 percent watermark opacity (issue #146, criteria I146-AC1, I146-AC2, I146-AC3).
 //
 // Checks all five page kinds (/, /brand/, /brand/acme-insurance/, /review/great-service/, /no-such-page/)
 // at widths 1728, 1280, 768, 390, and 320px in Chromium for `EXPECTED_ENV` (`production`, `development`, or `preview`):
@@ -6,7 +6,7 @@
 //   and fits horizontally inside the band at every width.
 // - I146-AC2 (The Band): in production, development, and preview, the top band holding h1 starts at the window's
 //   left edge and ends at its right edge on all five page kinds at every width.
-// - I146-AC3 (The Number): in non-production, the watermark label's effective opacity is 0.12 (12 percent) on all
+// - I146-AC3 (The Number): in non-production, the watermark label's effective opacity is 0.10 (10 percent) on all
 //   five page kinds at every width; in production, no .env-watermark element or DEVELOPMENT/PREVIEW word appears in HTML.
 //
 // Run it with `frontend/tests/acceptance/run-i146-e2e.sh`, which cycles `web` through `production`,
@@ -145,7 +145,7 @@ test(`I146-AC2 (${EXPECTED_ENV}): top band spans full window width on all five p
 });
 
 // Planted fault: opacity is 0.22 again, or watermark leaks into production HTML.
-test(`I146-AC3 (${EXPECTED_ENV}): watermark effective opacity is 0.12 in non-production and absent in production`, async () => {
+test(`I146-AC3 (${EXPECTED_ENV}): watermark effective opacity is 0.10 in non-production and absent in production`, async () => {
   for (const width of WIDTHS) {
     await withPage(width, async (page) => {
       for (const entry of PAGES) {
@@ -187,8 +187,8 @@ test(`I146-AC3 (${EXPECTED_ENV}): watermark effective opacity is 0.12 in non-pro
 
         assert.ok(opacity !== null, `${where}: missing .env-watermark .env-watermark__label`);
         assert.ok(
-          Math.abs(opacity - 0.12) <= 0.01,
-          `${where}: effective opacity ${opacity.toFixed(3)}, expected 0.12`,
+          Math.abs(opacity - 0.10) <= 0.01,
+          `${where}: effective opacity ${opacity.toFixed(3)}, expected 0.10`,
         );
       }
     });

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Host-side runner for issue #146 not-found band and watermark opacity acceptance tests (I146-AC1, I146-AC2, and I146-AC3).
 # Cycles `web` through production, development, and preview so test-i146-not-found-band.mjs can verify
-# the full-width top band in every environment, watermark fit, and 0.12 opacity in non-production.
+# the full-width top band in every environment, watermark fit, and 0.10 opacity in non-production.
 # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#acceptance-criteria
 set -euo pipefail
 
