@@ -485,6 +485,8 @@ docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
 
+Both answers include this line:
+
 ```text
 Version: 1.0.1
 ```
@@ -499,6 +501,8 @@ docker compose build web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
+
+Both answers include this line:
 
 ```text
 Version: 1.0.0
