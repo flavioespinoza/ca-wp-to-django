@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md`
 
-v6 | Thu Dec 17 2026 - 08:16 AM (MST)
+v7 | Thu Dec 17 2026 - 02:36 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -169,6 +169,7 @@ README.md                                    Add `docs` command and GitHub Pages
 - **`A`**: `Docker Build And Compose Run` -- `docker` and `docker compose` are not available in this sandbox, so `Dockerfile.docs`, `docker compose up`, `docker compose run --rm docs`, `:ro` mount, and host `UID:GID` ownership of `site/` could not be executed.
 - **`B`**: `GitHub Actions Workflow And Pages Deploy` -- live PR triggers, `main` push triggers, `actions/upload-pages-artifact`, and `actions/deploy-pages` could not be executed in this sandbox.
 - **`C`**: `App Image Size Delta` -- `web` and `auth` image builds could not be run in this sandbox to measure exact byte sizes.
+- **`D`**: `No Test Names These Criteria` -- `I119-AC1` to `I119-AC14` have no test of their own and the module has no evidence file yet. What exercises some of them today: the strict build, `properdocs build --strict` (`I119-AC6`), the count check `check-doc-counts.py` (`I119-AC8`), the ignored `site/` folder (`I119-AC9`), and `scripts/docs/test-docs-first-page.py`, which covers the first page and the stories page. `I119-AC1`, `I119-AC2`, and `I119-AC10` to `I119-AC14` have no run recorded in this repository. The evidence file for module 510 is the first piece of work after version 1.0.0.
 
 ## Alternatives Considered
 
@@ -188,6 +189,7 @@ README.md                                    Add `docs` command and GitHub Pages
 | Dec 15 2026 | v4 | Applied `@Helper - MacBook Pro (adbf8def)` review: replaced `UID`/`GID` env var with container root-to-`/repo`-owner privilege drop (`510.12`, `I119-AC2`); updated `check_doc_counts.py` to count rendered HTML in `site/` for all three languages (`510.9`, `I119-AC8`); aligned TypeScript version to `6.0.2` (`510.5`) and base images to `node:24.21.0-slim` + `python:3.13-slim`; added PR-specific concurrency group; added `I119-AC14` for clearing stale `site/` pages. |
 | Dec 17 2026 | v5 | Renamed `scripts/docs/check_doc_counts.py`, `extract_scss_docs.py`, and `gen_py_stubs.py` to `check-doc-counts.py`, `extract-scss-docs.py`, and `gen-py-stubs.py` to match the kebab-case script convention (issue #150). |
 | Dec 17 2026 | v6 | Copy the site's first page (`docs/DOC__ca-wp-to-django--docs-first-page.md`) and stories page (`docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`) into the docs build, add `I153-AC1` to `I153-AC4`, and update `test_count_max` to `27` ([issue #153][i153]). |
+| Dec 17 2026 | v7 | Brought in line with the build: Not Proven item `D` says that no test names `I119-AC1` to `I119-AC14`, which of them the strict build, the count check, and the first-page test exercise, and that the evidence file is next. No criterion and no decision changed. |
 
 [s500-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions
 [s500-r]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#rules
