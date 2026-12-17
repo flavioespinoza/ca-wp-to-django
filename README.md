@@ -2,6 +2,8 @@
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
+The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received.
+
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
 Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
