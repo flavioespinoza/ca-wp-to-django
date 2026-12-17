@@ -2,13 +2,21 @@
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
-The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received.
+The Django answer starts at [The Django Rebuild](#the-django-rebuild); from `Quick start` to The Django Rebuild, this page describes the WordPress site as it was received. The code documentation, built from the code comments, is [online](https://flavioespinoza.github.io/ca-wp-to-django/).
 
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
 
 Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
 
-The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log. The pages of the recorded working session are published at the end of the build.
+The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log.
+
+## What To Read First
+
+- [The Django Rebuild](#the-django-rebuild) -- how to start the stack, import WordPress data, call the API, and run every check.
+- [The Canonical Spec (sections 1 to 8)](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight architectural decisions that `CHALLENGE.md` names.
+- [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
+- [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
+- [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the build plan written after module 100: the order of the remaining modules, what each depends on, and what it must pass.
 
 ## Quick start
 
@@ -228,7 +236,7 @@ AUTH_SECURE_HSTS_PRELOAD=1
 AUTH_SECURE_PROXY_SSL_HEADER=HTTP_X_FORWARDED_PROTO,https
 ```
 
-Verify both services against Django's deployment checks (with those variables set, both exit `0` with no warnings):
+Run Django's deployment checks against both services: with the local defaults active right now, both exit `0`, while the main app prints 4 warnings (`security.W004`, `W008`, `W009`, `W016`) and the auth service prints 3 (`W004`, `W008`, `W009`) because HSTS, HTTPS redirect, production-length secret keys, and the secure CSRF cookie are off locally. Setting the production variables above is what clears those warnings:
 
 ```bash
 docker compose exec -T web python manage.py check --deploy
@@ -280,6 +288,9 @@ docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpr
 ```
 
 ```text
+industries: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
+reviewers: created 0, updated 0, unchanged 8, rejected 0, skipped 0, missing 0, pruned 0
+brands: created 0, updated 0, unchanged 5, rejected 0, skipped 0, missing 0, pruned 0
 reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, pruned 0
 ```
 
@@ -403,9 +414,9 @@ GET /brand/acme-insurance/ 200
 GET /review/return-policy-is-generous-with-caveats/ 200
 ```
 
-The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
+The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-420--2026-12-14.md)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
 
-The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md)).
+The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-410--2026-12-14.md)).
 
 The list's data comes from `GET /api/brands/`, 12 brands to a page, best rated first:
 
@@ -474,6 +485,8 @@ docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
 
+Both answers include this line:
+
 ```text
 Version: 1.0.1
 ```
@@ -488,6 +501,8 @@ docker compose build web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
+
+Both answers include this line:
 
 ```text
 Version: 1.0.0

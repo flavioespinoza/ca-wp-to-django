@@ -7,7 +7,7 @@ Every claim about the WordPress site, proven or disproven by running it in Docke
 **File:** `docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md`
 
 
-v1.3.2 | Sat Dec 12 2026 - 04:32 PM (MST)
+v1.3.3 | Mon Dec 14 2026 - 07:51 PM (MST)
 
 
 Delta is a set of AI models, each running in its own sandbox with its own Docker. Each one started the original WordPress stack from this challenge, then proved or disproved each claim it found with a command and the raw output of that command. Delta finds; it never fixes. This document is the evidence the rebuild's decisions start from: every finding names the fact that forces a decision and a reference id (`run N` plus a claim id, for example `run 4 F33`) that points to the proof. The proof for each id (the exact command and its raw output) is kept and available on request.

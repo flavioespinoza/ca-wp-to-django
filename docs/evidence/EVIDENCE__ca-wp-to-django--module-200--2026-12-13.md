@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md`
 
-v2 | Sun Dec 13 2026 - 10:17 PM (MST)
+v3 | Wed Dec 16 2026 - 05:18 PM (MST)
 
 Issue #26, branch `issue-26-module-200-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md` (v5). Red commit (seal baseline) `71525e4`; green commit `63ce1e2`.
 

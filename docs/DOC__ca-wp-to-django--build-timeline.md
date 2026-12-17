@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--build-timeline.md`
 
-v1.2.0 | Tue Dec 15 2026 - 12:54 PM (MST)
+v1.2.1 | Tue Dec 15 2026 - 02:20 PM (MST)
 
 This page is step G of the plan, issue [#9](https://github.com/flavioespinoza/ca-wp-to-django/issues/9): the timeline that exists before any more code is written. It gives the order of the eleven builds still to come, what each one needs built before it, and what every build must pass. It holds no dates and no estimates of how long a build takes: order and dependencies only.
 

@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-210--2026-12-13.md`
 
-v2 | Sun Dec 13 2026 - 10:17 PM (MST)
+v3 | Wed Dec 16 2026 - 05:18 PM (MST)
 
 Issue #37, branch `issue-37-module-210-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md` (v3). Red commit (seal baseline) `f02a119`; green commit `fb80e72`.
 

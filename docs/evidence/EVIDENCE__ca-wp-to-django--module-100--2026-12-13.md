@@ -2,7 +2,7 @@
 
 **File:** `docs/evidence/EVIDENCE__ca-wp-to-django--module-100--2026-12-13.md`
 
-v1 | Sun Dec 13 2026 - 08:39 AM (MST)
+v2 | Wed Dec 16 2026 - 05:18 PM (MST)
 
 Issue #19, branch `issue-19-module-100-build`. Spec: `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`. Red commit (seal baseline) `02bbd7f`; green commit `8b9d080`.
 
