@@ -7,11 +7,10 @@
 //   (with `.env-watermark__label--on-hero` on `.hero` pages) on /, /brand/, /brand/<slug>/, /review/<slug>/, and 404
 //   without role="status" or role="banner"; pointer-events: none passthrough, Tab skips the watermark,
 //   scrollWidth <= clientWidth at 320px, and h1 does not move relative to `production`.
-// - In `development` (I116-AC5): across 320, 390, 768, 1024, 1280, and 1920px on /, /brand/, and /brand/<slug>/
-//   (without the green banner), Range text boxes of the label touch no visible page text box, h1 stays where
-//   `production` has it, wide widths align the label right edge to the container right edge at 0.8..1.2x h1 size
-//   and 0.5 opacity, narrow widths place it above the heading and smaller than h1, and opacity is 0.7 when small
-//   on the banner and 0.5 at every size on a page without the banner.
+// - In `development` (I116-AC5): across 320, 390, 768, and 1280px on all five page kinds, the label is centered
+//   within 2px of its band both ways, its font size is min(13.2vw, 190px), its effective opacity is 0.22 (white on
+//   `.hero`, the body text color elsewhere), the band is as tall as with the label removed, the heading is drawn
+//   above the label, h1 stays where `production` has it, and nothing scrolls sideways.
 //
 // Run it with `frontend/tests/acceptance/run-i116-e2e.sh`, which cycles `web` through `production`,
 // `development`, and `preview` and passes `BASELINE_FILE` to compare heading positions.
@@ -27,7 +26,7 @@ const BASE_URL = DJANGO;
 const EXPECTED_ENV = process.env.EXPECTED_ENV || "development";
 const BASELINE_FILE = process.env.BASELINE_FILE || "";
 const WIDTHS = [320, 1280];
-const AC5_WIDTHS = [320, 390, 768, 1024, 1280, 1920];
+const AC5_WIDTHS = [320, 390, 768, 1280];
 const PAGES = [
   { name: "home", path: "/", status: 200, onHero: true },
   { name: "brands", path: "/brand/", status: 200, onHero: true },
@@ -35,7 +34,7 @@ const PAGES = [
   { name: "review", path: "/review/great-service/", status: 200, onHero: false },
   { name: "not-found", path: "/no-such-page/", status: 404, onHero: false },
 ];
-const AC5_PAGES = PAGES.filter((p) => ["home", "brands", "brand"].includes(p.name));
+const AC5_PAGES = PAGES;
 
 let browser;
 let closeSites;
@@ -212,8 +211,8 @@ test(`I116-AC4 (${EXPECTED_ENV}): pointer-events passthrough, keyboard skip, and
   }
 });
 
-// Planted fault: the label stays at the right at 390 pixels and covers the heading.
-test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overlap, size ratio, opacity, and heading stability on banner and non-banner pages`, async () => {
+// Planted fault: the label is centered left to right but sits at the top of the band, or is drawn above the heading.
+test(`I116-AC5 (${EXPECTED_ENV}): label centered in its band, min(13.2vw, 190px), 22 percent, behind the text, band height and heading unchanged`, async () => {
   if (EXPECTED_ENV === "preview") return;
 
   const headingPos = {};
@@ -244,60 +243,20 @@ test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overl
           );
         }
 
-        const metrics = await page.evaluate(() => {
-          const wm = document.querySelector(".env-watermark");
-          const label = wm?.querySelector(".env-watermark__label");
+        const m = await page.evaluate(() => {
+          const label = document.querySelector(".env-watermark .env-watermark__label");
           const h1El = document.querySelector("h1");
-          const container =
-            label?.closest(".container") || document.querySelector(".hero .container, .brand-hero .container");
-          if (!wm || !label || !h1El || !container) return null;
+          if (!label || !h1El) return null;
+          // The band: the named hero of the page, else (404) the block of `main` that holds the heading.
+          const band =
+            h1El.closest(".hero, .brand-hero, .review-hero") ||
+            [...document.querySelectorAll("main > *")].find((el) => el.contains(h1El) && !el.classList.contains("env-watermark"));
+          if (!band) return { noBand: true };
 
-          const rectObj = (r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom });
-          const isHidden = (el) => {
-            for (let cur = el; cur && cur.nodeType === 1; cur = cur.parentElement) {
-              if (cur.classList.contains("visually-hidden")) return true;
-              const s = getComputedStyle(cur);
-              if (s.display === "none" || s.visibility === "hidden" || parseFloat(s.opacity) === 0) return true;
-              if (s.overflow === "hidden") {
-                const r = cur.getBoundingClientRect();
-                if (r.width <= 1 && r.height <= 1) return true;
-              }
-            }
-            return false;
-          };
-
-          const textRectsOf = (root, excludeSelector) => {
-            const rects = [];
-            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-            let node;
-            while ((node = walker.nextNode())) {
-              if (!node.nodeValue || !node.nodeValue.trim()) continue;
-              const parent = node.parentElement;
-              if (!parent) continue;
-              if (["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE"].includes(parent.tagName)) continue;
-              if (excludeSelector && parent.closest(excludeSelector)) continue;
-              if (isHidden(parent)) continue;
-              const range = document.createRange();
-              range.selectNodeContents(node);
-              for (const r of range.getClientRects()) {
-                if (r.width > 0 && r.height > 0) {
-                  rects.push({
-                    ...rectObj(r),
-                    snippet: node.nodeValue.trim().slice(0, 40),
-                    tag: parent.tagName.toLowerCase(),
-                  });
-                }
-              }
-            }
-            return rects;
-          };
-
-          const unionBox = (rects) => ({
-            left: Math.min(...rects.map((r) => r.left)),
-            right: Math.max(...rects.map((r) => r.right)),
-            top: Math.min(...rects.map((r) => r.top)),
-            bottom: Math.max(...rects.map((r) => r.bottom)),
-          });
+          const range = document.createRange();
+          range.selectNodeContents(label);
+          const lr = range.getBoundingClientRect();
+          const br = band.getBoundingClientRect();
 
           const parseAlpha = (color) => {
             const rgba = color.match(/rgba?\([^,]+,[^,]+,[^,]+(?:,\s*([0-9.]+))?\)/);
@@ -306,86 +265,64 @@ test(`I116-AC5 (${EXPECTED_ENV}): responsive placement, Range text-box non-overl
             if (slash) return slash[2] === "%" ? parseFloat(slash[1]) / 100 : parseFloat(slash[1]);
             return 1;
           };
+          const rgb = (c) => (c.match(/[0-9.]+/g) || []).slice(0, 3).map(Number).join(",");
+          const wm = label.closest(".env-watermark");
+          const ls = getComputedStyle(label);
+          let opacity = parseAlpha(ls.color);
+          for (let el = label; el; el = el.parentElement) opacity *= parseFloat(getComputedStyle(el).opacity);
 
-          const labelRects = textRectsOf(label, null);
-          const h1Rects = textRectsOf(h1El, null);
-          const pageTextRects = textRectsOf(document.body, ".env-watermark");
+          // Text above the mark: with clicks allowed on the label for a moment, the element at the heading's
+          // center is the heading, not the label.
+          const hr = h1El.getBoundingClientRect();
+          const prevPe = label.style.pointerEvents;
+          const prevWmPe = wm.style.pointerEvents;
+          wm.style.pointerEvents = "auto";
+          label.style.pointerEvents = "auto";
+          const probe = document.elementFromPoint(hr.left + hr.width / 2, hr.top + hr.height / 2);
+          label.style.pointerEvents = prevPe;
+          wm.style.pointerEvents = prevWmPe;
+          const headingOnTop = Boolean(probe && h1El.contains(probe) && !label.contains(probe));
 
-          const overlaps = [];
-          for (const lr of labelRects) {
-            for (const pr of pageTextRects) {
-              if (lr.left < pr.right && pr.left < lr.right && lr.top < pr.bottom && pr.top < lr.bottom) {
-                overlaps.push({ label: lr, page: pr });
-              }
-            }
-          }
-
-          const wmStyle = getComputedStyle(wm);
-          const labelStyle = getComputedStyle(label);
-          const h1Style = getComputedStyle(h1El);
-          const containerStyle = getComputedStyle(container);
-          const containerRect = container.getBoundingClientRect();
-
-          const effectiveOpacity =
-            parseFloat(wmStyle.opacity) * parseFloat(labelStyle.opacity) * parseAlpha(labelStyle.color);
+          const heightWith = br.height;
+          const prev = wm.style.display;
+          wm.style.display = "none";
+          const heightWithout = band.getBoundingClientRect().height;
+          wm.style.display = prev;
 
           return {
-            labelBox: labelRects.length ? unionBox(labelRects) : null,
-            h1Box: h1Rects.length ? unionBox(h1Rects) : null,
-            containerContentRight: containerRect.right - parseFloat(containerStyle.paddingRight),
-            labelFontSize: parseFloat(labelStyle.fontSize),
-            h1FontSize: parseFloat(h1Style.fontSize),
-            effectiveOpacity,
-            overlaps,
+            dx: lr.left + lr.width / 2 - (br.left + br.width / 2),
+            dy: lr.top + lr.height / 2 - (br.top + br.height / 2),
+            fontSize: parseFloat(ls.fontSize),
+            lines: Math.round(lr.height / parseFloat(ls.lineHeight === "normal" ? ls.fontSize : ls.lineHeight)),
+            opacity,
+            color: rgb(ls.color),
+            bodyColor: rgb(getComputedStyle(document.body).color),
+            heightWith,
+            heightWithout,
+            headingOnTop,
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
           };
         });
 
-        assert.ok(metrics && metrics.labelBox && metrics.h1Box, `${entry.path} (${width}px): missing watermark or h1`);
-        assert.deepEqual(
-          metrics.overlaps,
-          [],
-          `${entry.path} (${width}px): watermark label text box overlapped page text: ${JSON.stringify(metrics.overlaps.slice(0, 3))}`,
+        const where = `${entry.path} (${width}px)`;
+        assert.ok(m && !m.noBand, `${where}: missing watermark, h1, or band`);
+        assert.ok(Math.abs(m.dx) <= 2, `${where}: label center is ${m.dx.toFixed(1)}px off the band center left to right`);
+        assert.ok(Math.abs(m.dy) <= 2, `${where}: label center is ${m.dy.toFixed(1)}px off the band center top to bottom`);
+        const expectedSize = Math.min(0.132 * width, 190);
+        assert.ok(
+          Math.abs(m.fontSize - expectedSize) <= 1,
+          `${where}: label font size ${m.fontSize}px, expected min(13.2vw, 190px) = ${expectedSize.toFixed(1)}px`,
         );
-
-        if (width === 1280 || width === 1920) {
-          const rightDiff = Math.abs(metrics.labelBox.right - metrics.containerContentRight);
-          assert.ok(
-            rightDiff <= 8,
-            `${entry.path} (${width}px): label right (${metrics.labelBox.right.toFixed(1)}) did not align with container right (${metrics.containerContentRight.toFixed(1)})`,
-          );
-          const ratio = metrics.labelFontSize / metrics.h1FontSize;
-          assert.ok(
-            ratio >= 0.8 && ratio <= 1.2,
-            `${entry.path} (${width}px): label/h1 font-size ratio ${ratio.toFixed(3)} outside [0.8, 1.2]`,
-          );
-          assert.ok(
-            Math.abs(metrics.effectiveOpacity - 0.5) <= 0.02,
-            `${entry.path} (${width}px): expected opacity ~0.5 when big, got ${metrics.effectiveOpacity.toFixed(3)}`,
-          );
-        }
-
-        if (width === 320 || width === 390) {
-          assert.ok(
-            metrics.labelBox.bottom <= metrics.h1Box.top + 1,
-            `${entry.path} (${width}px): label bottom (${metrics.labelBox.bottom.toFixed(1)}) must end above h1 top (${metrics.h1Box.top.toFixed(1)})`,
-          );
-          assert.ok(
-            metrics.labelFontSize < metrics.h1FontSize,
-            `${entry.path} (${width}px): label font-size (${metrics.labelFontSize}) must be smaller than h1 (${metrics.h1FontSize})`,
-          );
-          const expectedSmallOpacity = entry.onHero ? 0.7 : 0.5;
-          assert.ok(
-            Math.abs(metrics.effectiveOpacity - expectedSmallOpacity) <= 0.02,
-            `${entry.path} (${width}px): expected opacity ~${expectedSmallOpacity} when small, got ${metrics.effectiveOpacity.toFixed(3)}`,
-          );
-        }
-
-        if (!entry.onHero) {
-          assert.ok(
-            Math.abs(metrics.effectiveOpacity - 0.5) <= 0.02,
-            `${entry.path} (${width}px): expected opacity ~0.5 at every size off-banner, got ${metrics.effectiveOpacity.toFixed(3)}`,
-          );
-        }
+        assert.ok(Math.abs(m.opacity - 0.22) <= 0.01, `${where}: effective opacity ${m.opacity.toFixed(3)}, expected 0.22`);
+        const expectedColor = entry.onHero ? "255,255,255" : m.bodyColor;
+        assert.equal(m.color, expectedColor, `${where}: label color rgb(${m.color}), expected rgb(${expectedColor})`);
+        assert.ok(
+          Math.abs(m.heightWith - m.heightWithout) <= 0.5,
+          `${where}: band is ${m.heightWith}px tall with the label and ${m.heightWithout}px without it`,
+        );
+        assert.ok(m.headingOnTop, `${where}: the element at the heading's center is not the heading`);
+        assert.ok(m.scrollWidth <= m.clientWidth, `${where}: sideways scroll ${m.scrollWidth} > ${m.clientWidth}`);
       }
     });
   }
