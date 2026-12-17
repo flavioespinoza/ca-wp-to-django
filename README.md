@@ -2,7 +2,13 @@
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
-The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received. The code documentation site (built from code comments) is published at [https://flavioespinoza.github.io/ca-wp-to-django/](https://flavioespinoza.github.io/ca-wp-to-django/).
+The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part before it describes the WordPress site as it was received. The code documentation, built from the code comments, is [online](https://flavioespinoza.github.io/ca-wp-to-django/).
+
+The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
+
+Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
+
+The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log.
 
 ## What To Read First
 
@@ -11,12 +17,6 @@ The Django answer starts at [The Django Rebuild](#the-django-rebuild); the part 
 - [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
 - [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
 - [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the order in which every module was specified, built, and merged.
-
-The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
-
-Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
-
-The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log.
 
 ## Quick start
 
