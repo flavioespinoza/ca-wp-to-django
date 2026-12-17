@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - This changelog (issue [#114](https://github.com/flavioespinoza/ca-wp-to-django/issues/114), [PR #137](https://github.com/flavioespinoza/ca-wp-to-django/pull/137)).
 - The story of the stylesheet that passed every test, in [how the method improved](docs/DOC__ca-wp-to-django--how-the-method-improved.md), and What This Spec Missed in module spec 400 (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), [PR #138](https://github.com/flavioespinoza/ca-wp-to-django/pull/138)).
 - [What we caught in the old site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md): which numbers differ from WordPress on purpose, and why ([PR #140](https://github.com/flavioespinoza/ca-wp-to-django/pull/140)).
+- Proof rows for the work on issues [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116), [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), and [#139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139), each sealed-test exception reason naming its issue, and the README updated to count six recorded exceptions instead of four ([PR #143](https://github.com/flavioespinoza/ca-wp-to-django/pull/143)).
 
 ### Changed
 
@@ -28,6 +29,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Every page title ends with the site's name, except a brand's own SEO title (issue [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [PR #134](https://github.com/flavioespinoza/ca-wp-to-django/pull/134)).
 - The auth service always sends `X-Frame-Options: DENY` (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
 - The front-end tests catch ten faults that they missed before (issue [#129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), [PR #133](https://github.com/flavioespinoza/ca-wp-to-django/pull/133)).
+- The environment watermark is large and centered behind the text of the top band on every page that is not `production`, at 10 percent opacity, and the not-found page has the same green band as the other pages (issues [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) and [#146](https://github.com/flavioespinoza/ca-wp-to-django/issues/146), [PR #144](https://github.com/flavioespinoza/ca-wp-to-django/pull/144)).
 
 ### Fixed
 
