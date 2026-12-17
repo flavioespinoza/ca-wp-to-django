@@ -21,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Changed
 
+- Renamed `scripts/docs/check_doc_counts.py`, `scripts/docs/extract_scss_docs.py`, and `scripts/docs/gen_py_stubs.py` to `scripts/docs/check-doc-counts.py`, `scripts/docs/extract-scss-docs.py`, and `scripts/docs/gen-py-stubs.py` (issue [#150](https://github.com/flavioespinoza/ca-wp-to-django/issues/150)).
 - Theme-layer SCSS partials rebuilt on the WordPress theme's own class names (issue [#111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111), [PR #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113)).
 - Both services run two workers of 16 threads, so one silent connection no longer stops the app for 30 seconds (issue [#115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115), [PR #124](https://github.com/flavioespinoza/ca-wp-to-django/pull/124)).
 - The brand list: Back returns to the same card, the old cards stay dimmed while new ones load, the review quote has quotation marks and Review by, one brand is counted as `1 brand`, and the page buttons appear only when there is more than one page (issue [#118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118), [PR #134](https://github.com/flavioespinoza/ca-wp-to-django/pull/134)).

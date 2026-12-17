@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md`
 
-v4 | Tue Dec 15 2026 - 12:40 PM (MST)
+v5 | Thu Dec 17 2026 - 05:26 AM (MST)
 
 **Status:** Draft
 **Type:** Module Spec
@@ -40,10 +40,10 @@ A single-command, Docker-isolated documentation build that generates a unified s
 | `510.3` Python via Griffe static AST | `mkdocstrings==1.0.8` + `mkdocstrings-python==2.0.11` with `allow_inspection: false`, `docstring_style: null`, and `filters: []` reads all `.py` files under `backend/`, `authservice/`, and `shared/` (including `_private` and `__dunder__`) from repo root `.` without starting Django. Reason: [spec 300, Option B][s300-ob]. |
 | `510.4` Namespace root and section order | `mkdocs.docs.yml` sets `paths: ["."]` and references modules as `backend.*`, `authservice.*`, and `shared.*` so `backend/config` and `authservice/config` (and `manage.py` / `tests/`) do not collide; app code appears before tests. Reason: [spec 310, decisions][s310-d]. |
 | `510.5` TypeScript via TypeDoc + TS 6 alias | `typedoc@0.28.20` + `typedoc-plugin-markdown@4.14.1` + `typescript@npm:@typescript/typescript6` (`6.0.2`) + `@types/react@19.3.4` + `@types/react-dom@19.3.0` runs in `Dockerfile.docs` while `frontend/package.json` stays on TypeScript `7.0.2`. Reason: [spec 420, decisions][s420-d]. |
-| `510.6` SCSS via small extractor script | `scripts/docs/extract_scss_docs.py` parses `frontend/scss/**/*.scss` opening `//` comments and `See:` links into Markdown pages and exits non-zero if any file lacks them. Reason: [spec 400, decisions][s400-d]. |
+| `510.6` SCSS via small extractor script | `scripts/docs/extract-scss-docs.py` parses `frontend/scss/**/*.scss` opening `//` comments and `See:` links into Markdown pages and exits non-zero if any file lacks them. Reason: [spec 400, decisions][s400-d]. |
 | `510.7` Site shell via ProperDocs | `properdocs==1.6.7` + `properdocs-theme-mkdocs==1.6.7` builds with `--strict`, failing on broken links and missing modules, with Zensical `0.1.6` as Option B. Reason: [D25][d25]. |
 | `510.8` Clickable See links via magiclink | `pymdownx.magiclink` in `mkdocs.docs.yml` autolinks bare `https://...` URLs in all generated Python, TypeScript, and SCSS Markdown without altering source comments. Reason: [spec 500, rule B][s500-r]. |
-| `510.9` Entry count gate | `scripts/docs/check_doc_counts.py` compares the built site against what `check-docstrings.py` finds in the same code, printing code count, site count, and named differences per language, exiting `1` when any difference lacks a written reason. Reason: [spec 500, rule C][s500-r]. |
+| `510.9` Entry count gate | `scripts/docs/check-doc-counts.py` compares the built site against what `check-docstrings.py` finds in the same code, printing code count, site count, and named differences per language, exiting `1` when any difference lacks a written reason. Reason: [spec 500, rule C][s500-r]. |
 | `510.10` Separate PR build and main deploy | `.github/workflows/docs.yml` runs `check-docstrings.py`, `check-specs.py --all`, and the docs build on PRs (`contents: read` only), and restricts `actions/deploy-pages` to `push` on `main`. Reason: [issue #119][i119]. |
 | `510.11` Existing docs stay in git only | The built `site/` does not copy `docs/`; the index page includes one link to `https://github.com/flavioespinoza/ca-wp-to-django/tree/main/docs`. Reason: [issue #119][i119]. |
 | `510.12` Secret isolation and host ownership | `Dockerfile.docs` copies only named dependency/config files (never `COPY . .`), the repo is mounted `:ro` at runtime with staging in `/tmp/.docs-build`, and `build-docs.sh` starts as `root`, reads the owner `UID:GID` of `/repo`, gives `/site` to that owner, and drops to that `UID:GID` before building so `docker compose run --rm docs` needs no `mkdir` or env vars. Reason: [issue #119][i119]. |
@@ -63,7 +63,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ### Piece 1 -- Python (mkdocstrings-python)
 
-- `scripts/docs/gen_py_stubs.py` MUST walk `backend/`, `authservice/`, and `shared/` (matching `scripts/trust-gates/check-docstrings.py` `SCAN_DIRS` and `SKIP_DIRS`) and emit Markdown stub pages containing `::: <dotted.module.path>` anchored at the repository root `.` (e.g., `backend.catalog.models`, `authservice.config.settings`, `shared.src.service_auth`).
+- `scripts/docs/gen-py-stubs.py` MUST walk `backend/`, `authservice/`, and `shared/` (matching `scripts/trust-gates/check-docstrings.py` `SCAN_DIRS` and `SKIP_DIRS`) and emit Markdown stub pages containing `::: <dotted.module.path>` anchored at the repository root `.` (e.g., `backend.catalog.models`, `authservice.config.settings`, `shared.src.service_auth`).
 - App modules (`backend.catalog`, `backend.config`, `backend.manage`, `authservice.accounts`, `authservice.config`, `authservice.manage`, `shared.src.service_auth`) MUST appear before test modules (`backend.tests.*`, `authservice.tests.*`, `shared.tests.*`) in their own section.
 - `mkdocs.docs.yml` MUST configure `mkdocstrings` with `paths: ["."]`, `allow_inspection: false`, `docstring_style: null`, and `filters: []` so Griffe reads all Python files statically (including `_private` and `__dunder__` members) without importing Django or requiring `DJANGO_SETTINGS_MODULE`.
 
@@ -75,7 +75,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ### Piece 3 -- SCSS (Header Comment Extractor)
 
-- `scripts/docs/extract_scss_docs.py` MUST scan `frontend/scss/**/*.scss` using the same comment-scanning logic as `check-docstrings.py` to extract each file's opening `//` (or `/*`) comment block and `See:` URL.
+- `scripts/docs/extract-scss-docs.py` MUST scan `frontend/scss/**/*.scss` using the same comment-scanning logic as `check-docstrings.py` to extract each file's opening `//` (or `/*`) comment block and `See:` URL.
 - The script MUST emit one Markdown page per `.scss` file into `/tmp/.docs-build/scss` and MUST exit non-zero if any `.scss` file lacks an opening comment or a `See:` URL.
 
 ### Piece 4 -- Unified Site (ProperDocs)
@@ -83,7 +83,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - `scripts/docs/build-docs.sh` MUST:
   1. Generate Python stubs, TypeDoc Markdown, and SCSS Markdown into `/tmp/.docs-build` alongside a landing `index.md` containing one link to `https://github.com/flavioespinoza/ca-wp-to-django/tree/main/docs`.
   2. Clear any existing contents inside `/site` (preserving the `/site` mount point) and run `properdocs build -f mkdocs.docs.yml --strict -d /site` so pages removed from the codebase never linger in `site/` across builds.
-  3. Run `scripts/docs/check_doc_counts.py`, which inspects the built HTML in `/site` (`site/python/`, `site/typescript/`, `site/scss/`) against `check-docstrings.py` on the same code, prints code count, site count, and named differences per language, and exits `1` if any difference lacks a written reason.
+  3. Run `scripts/docs/check-doc-counts.py`, which inspects the built HTML in `/site` (`site/python/`, `site/typescript/`, `site/scss/`) against `check-docstrings.py` on the same code, prints code count, site count, and named differences per language, and exits `1` if any difference lacks a written reason.
 - `mkdocs.docs.yml` MUST enable `pymdownx.magiclink` so every bare `See: https://...` URL across Python, TypeScript, and SCSS renders as a clickable `<a>` tag without modifying any source comment.
 - `.gitignore` MUST ignore `site/`.
 
@@ -98,9 +98,9 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ### Build Order
 
-1. Commit 1 (Python): `mkdocs.docs.yml`, `scripts/docs/gen_py_stubs.py`, and Python support in `scripts/docs/check_doc_counts.py`.
-2. Commit 2 (TypeScript): `typedoc.docs.json` and TypeScript support in `scripts/docs/check_doc_counts.py`.
-3. Commit 3 (SCSS): `scripts/docs/extract_scss_docs.py` and SCSS support in `scripts/docs/check_doc_counts.py`.
+1. Commit 1 (Python): `mkdocs.docs.yml`, `scripts/docs/gen-py-stubs.py`, and Python support in `scripts/docs/check-doc-counts.py`.
+2. Commit 2 (TypeScript): `typedoc.docs.json` and TypeScript support in `scripts/docs/check-doc-counts.py`.
+3. Commit 3 (SCSS): `scripts/docs/extract-scss-docs.py` and SCSS support in `scripts/docs/check-doc-counts.py`.
 4. Commit 4 (Site + Compose): `docs/requirements.docs.txt`, `docs-node/package.json`, `docs-node/package-lock.json`, `Dockerfile.docs`, `docker-compose.yml` `docs` profile service, `.gitignore`, `scripts/docs/build-docs.sh`, and `README.md` additions.
 5. Commit 5 (Workflow): `.github/workflows/docs.yml`.
 
@@ -124,9 +124,9 @@ docker-compose.yml                           Add profiled `docs` service with :r
 mkdocs.docs.yml                              ProperDocs config with mkdocstrings-python and pymdownx.magiclink
 typedoc.docs.json                            TypeDoc config with TS 6 React type paths and strict warnings
 scripts/docs/build-docs.sh                   Unified build and count-gate entrypoint
-scripts/docs/gen_py_stubs.py                 Generate `::: <module>` stubs from `backend/`, `authservice/`, `shared/`
-scripts/docs/extract_scss_docs.py            Extract opening `//` comments and `See:` links from `frontend/scss/`
-scripts/docs/check_doc_counts.py             Verify rendered entry counts against check-docstrings.py
+scripts/docs/gen-py-stubs.py                 Generate `::: <module>` stubs from `backend/`, `authservice/`, `shared/`
+scripts/docs/extract-scss-docs.py            Extract opening `//` comments and `See:` links from `frontend/scss/`
+scripts/docs/check-doc-counts.py             Verify rendered entry counts against check-docstrings.py
 .github/workflows/docs.yml                   PR verification + main-only GitHub Pages deploy (SHA-pinned)
 README.md                                    Add `docs` command and GitHub Pages URL under "The Django Rebuild"
 ```
@@ -137,10 +137,10 @@ README.md                                    Add `docs` command and GitHub Pages
 - **`I119-AC2`**: Given a clean clone with Docker, When `docker compose run --rm docs` is run with no preceding `mkdir` or `UID`/`GID` variables, Then it exits `0`, writes `site/index.html` on the host, and `site/` files are owned by the `/repo` owner's UID/GID rather than root. Planted fault: `build-docs.sh` skips `chown` and privilege drop to the `/repo` owner, leaving `site/` owned by `root`. Prior proof: none.
 - **`I119-AC3`**: Given the Python source trees (`backend/`, `authservice/`, `shared/`), When the Python doc build runs without Django started, Then all Python modules discovered by `check-docstrings.py` render (app code before tests, with `filters: []`), and a planted missing-module `::: nonexistent.module` directive exits non-zero. Planted fault: `mkdocs.docs.yml` omits `paths: ["."]`, causing `backend/config` and `authservice/config` to collide. Prior proof: none.
 - **`I119-AC4`**: Given `frontend/src/` using TypeScript `7.0.2` in `frontend/package.json`, When TypeDoc runs with TypeScript 6 and `--treatWarningsAsErrors`, Then it exits `0`, emits Markdown for every `.ts`/`.tsx` file under `frontend/src/`, and a planted broken `@link` exits non-zero. Planted fault: `typedoc.docs.json` omits `treatWarningsAsErrors: true`, so a broken `@link` passes with exit `0`. Prior proof: none.
-- **`I119-AC5`**: Given `frontend/scss/`, When `extract_scss_docs.py` runs, Then it emits one Markdown page per `.scss` file found by `check-docstrings.py`, and a planted `.scss` file missing an opening `//` comment exits non-zero. Planted fault: `extract_scss_docs.py` silently skips files without opening comments. Prior proof: none.
+- **`I119-AC5`**: Given `frontend/scss/`, When `extract-scss-docs.py` runs, Then it emits one Markdown page per `.scss` file found by `check-docstrings.py`, and a planted `.scss` file missing an opening `//` comment exits non-zero. Planted fault: `extract-scss-docs.py` silently skips files without opening comments. Prior proof: none.
 - **`I119-AC6`**: Given the unified ProperDocs build, When a Markdown page contains a broken relative link `[broken](missing.md)`, Then `properdocs build --strict` exits non-zero. Planted fault: `--strict` is omitted from `build-docs.sh`. Prior proof: none.
 - **`I119-AC7`**: Given the built HTML under `site/`, When Python, TypeScript, and SCSS pages are inspected, Then every `See: https://...` line renders as a clickable `<a href="https://...">` element without modifying any source comment. Planted fault: `pymdownx.magiclink` is omitted from `mkdocs.docs.yml`, leaving `See:` URLs as plain text. Prior proof: none.
-- **`I119-AC8`**: Given the built HTML in `site/` and `scripts/docs/check_doc_counts.py`, When counts are checked against `check-docstrings.py` on the same code for Python, TypeScript, and SCSS, Then it counts rendered pages in `site/` for all three languages, prints code count, site count, and named differences per language, and exits `1` if any difference lacks a written reason. Planted fault: `check_doc_counts.py` ignores an unexplained missing entry in `site/` and exits `0`. Prior proof: none.
+- **`I119-AC8`**: Given the built HTML in `site/` and `scripts/docs/check-doc-counts.py`, When counts are checked against `check-docstrings.py` on the same code for Python, TypeScript, and SCSS, Then it counts rendered pages in `site/` for all three languages, prints code count, site count, and named differences per language, and exits `1` if any difference lacks a written reason. Planted fault: `check-doc-counts.py` ignores an unexplained missing entry in `site/` and exits `0`. Prior proof: none.
 - **`I119-AC9`**: Given a completed `docker compose run --rm docs` run, When `git status --short` is run, Then `site/` does not appear as untracked or modified. Planted fault: `.gitignore` omits `site/`. Prior proof: none.
 - **`I119-AC10`**: Given `backend/Dockerfile` and `authservice/Dockerfile`, When compared against the branch this feature starts from, Then neither file is modified and `web`/`auth` images gain no documentation packages. Planted fault: `mkdocstrings` is added to `backend/requirements.txt`. Prior proof: none.
 - **`I119-AC11`**: Given `README.md`, When the documentation section is read, Then it contains `docker compose run --rm docs` and the GitHub Pages URL. Planted fault: `README.md` omits `docker compose run --rm docs`. Prior proof: none.
@@ -179,6 +179,7 @@ README.md                                    Add `docs` command and GitHub Pages
 | Dec 15 2026 | v2 | Settled both open questions per `@Helper - MacBook Pro (adbf8def)`: existing `docs/` stay in git only with one link on the index page (`510.11`), Python uses `filters: []` with tests in their own section after app code (`510.3`, `510.4`), and `check_doc_counts.py` reports named differences and exits `1` on unexplained mismatches (`510.9`). Removed Unresolved Questions. |
 | Dec 15 2026 | v3 | Applied `@Helper - MacBook Pro (adbf8def)` review (`A.852`): removed fixed repo counts and `5425f32` from criteria; added secret isolation (`Dockerfile.docs` named copies + `:ro` mount + `/tmp/.docs-build`), non-root `UID:GID` ownership (`510.12`, `I119-AC13`), full pip/npm lock files and SHA-pinned Actions (`510.2`); unified config name to `mkdocs.docs.yml`; removed Commit 0 from build order; narrowed each criterion to one planted fault; fixed decision reasons (`D10`, issue `#119`). |
 | Dec 15 2026 | v4 | Applied `@Helper - MacBook Pro (adbf8def)` review: replaced `UID`/`GID` env var with container root-to-`/repo`-owner privilege drop (`510.12`, `I119-AC2`); updated `check_doc_counts.py` to count rendered HTML in `site/` for all three languages (`510.9`, `I119-AC8`); aligned TypeScript version to `6.0.2` (`510.5`) and base images to `node:24.21.0-slim` + `python:3.13-slim`; added PR-specific concurrency group; added `I119-AC14` for clearing stale `site/` pages. |
+| Dec 17 2026 | v5 | Renamed `scripts/docs/check_doc_counts.py`, `extract_scss_docs.py`, and `gen_py_stubs.py` to `check-doc-counts.py`, `extract-scss-docs.py`, and `gen-py-stubs.py` to match the kebab-case script convention (issue #150). |
 
 [s500-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions
 [s500-r]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#rules
