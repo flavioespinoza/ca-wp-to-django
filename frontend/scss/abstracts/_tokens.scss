@@ -109,6 +109,7 @@ $sizes: (
   "card-hover-lift": -1px,
   "select-min": 200px,
   "controls-row": 800px,
+  "watermark-max": 190px,
 );
 
 $durations: (
@@ -122,7 +123,6 @@ $font-families: (
 
 $breakpoints: (
   "narrow": 640px,
-  "watermark-narrow": 960px,
 );
 
 // Tokens the reference names in :root under a name of their own. Their functions return the property.

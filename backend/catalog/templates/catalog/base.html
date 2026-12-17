@@ -19,13 +19,6 @@
     </div>
   </header>
   <main>
-    {% if environment and environment != "production" %}
-    <div class="env-watermark">
-      <div class="container">
-        <span class="env-watermark__label{% block watermark_class %}{% endblock %}">{{ environment|upper }}</span>
-      </div>
-    </div>
-    {% endif %}
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">

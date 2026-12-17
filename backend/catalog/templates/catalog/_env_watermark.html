@@ -1,0 +1,5 @@
+{% if environment and environment != "production" %}
+<div class="env-watermark">
+  <span class="env-watermark__label{% if on_hero %} env-watermark__label--on-hero{% endif %}">{{ environment|upper }}</span>
+</div>
+{% endif %}

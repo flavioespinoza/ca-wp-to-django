@@ -4,10 +4,11 @@
 
 {% block content %}
 <div class="container">
-  <article class="page-body">
-    <h1>Page not found</h1>
-    <p>The page you're looking for doesn't exist.</p>
-    <p><a href="/">&larr; Back to home</a></p>
+  <article class="page-body{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
+    {% include "catalog/_env_watermark.html" %}
+    <h1{% if environment and environment != 'production' %} class="env-watermark__content"{% endif %}>Page not found</h1>
+    <p{% if environment and environment != 'production' %} class="env-watermark__content"{% endif %}>The page you're looking for doesn't exist.</p>
+    <p{% if environment and environment != 'production' %} class="env-watermark__content"{% endif %}><a href="/">&larr; Back to home</a></p>
   </article>
 </div>
 {% endblock %}
