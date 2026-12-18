@@ -55,6 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
+- The protected write answers `400` for a short description that is not a JSON string, such as `123`, or that holds an HTML tag or comment, and writes nothing; text such as `AT&T` or `rated <3 by users` is stored as sent. Before, `123` was saved as the text "123" and a tag was saved as sent (issue [#171](https://github.com/flavioespinoza/ca-wp-to-django/issues/171)).
 
 ### Removed
 

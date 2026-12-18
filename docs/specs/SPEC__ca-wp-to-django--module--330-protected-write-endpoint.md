@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v4 | Tue Dec 15 2026 - 08:02 AM (MST)
+v5 | Thu Dec 17 2026 - 09:52 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -41,7 +41,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.5` Only this view reads a token | Token checking is set on the write view alone, not for the whole API. So a public request that happens to carry a broken `Authorization` header is still answered. Reason: [spec 000, row `4.1`][s000-4], [finding `T`][f-t]. |
 | `330.6` The public key | Read from the file the auth service writes to the shared key volume, which `web` mounts read-only. It is read when first needed and again whenever the file changes, so a key rotation needs no restart. The adapter is given a function that returns the key, which it calls for each token it checks. The main app never holds a private key. Reason: [spec 000, row `7.2`][s000-7], [module spec 300, decision `300.10`][s300], [module spec 310, decisions `310.8` and `310.9`][s310], [finding `BD`][f-bd]. |
 | `330.7` `web` does not wait for `auth` | The `web` service does not depend on the `auth` service in compose and starts without it. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
-| `330.8` What a body may hold | Exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. A blank value, a longer one, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad]. |
+| `330.8` What a body may hold | Exactly one key, `short_description`: a JSON string, not blank once trimmed, at most 500 characters, holding no HTML tag or comment. A blank value, a longer one, a number or any other value that is not a string, a value with a tag or a comment in it, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad], [issue #171][i171]. |
 | `330.9` What is written | One column, and the row's update time. The update names its fields, so it cannot carry a stale copy of any other field. Two editors changing the same brand at once: the last one wins. Both are told `200`, the brand holds one editor's whole text and never a blend of the two, and the text of the editor who lost is gone with no notice. Since [decision `100.11`][s100] the main app serves requests at the same moment, so this can happen and is tested ([issue #115][i115]). Reason: [finding `AD`][f-ad], [finding `AE`][f-ae], [D42][d42]. |
 | `330.10` Finding the brand | The slug from the address is lowercased, then matched. The address works with or without its final slash, and a write is never answered with a redirect. An unknown slug answers `404`. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av], [finding `Q`][f-q]. |
 | `330.11` Methods | `PATCH` and `OPTIONS`. Every other method answers `405`. Reason: [spec 000, row `4.7`][s000-4]. |
@@ -49,6 +49,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.13` When the auth service is down | Nobody can log in or refresh. A token already held keeps working here until it expires. The list and the pages are not affected. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.14` When a role is taken away | A token issued before the change still says `editor` and still works, for at most the five minutes it has left. After that the editor must refresh, and the new token says `reader`. This is the price of checking locally, and it is stated, not hidden. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
+| `330.16` Telling a tag from text | The framework's `CharField` turns a JSON number into its text, so the field takes a string only, before the framework sees it; a bool, a list, and an object it already refused. A `<` followed by a letter, `/`, `!`, or `?` opens markup: a start tag, an end tag, a comment or declaration, or a processing instruction, the branches Python's own `html.parser` takes at a `<`. Any other `<`, and every `&` and `>`, is text, so `AT&T`, `rated <3 by users`, and `5 > 4` are stored as sent. The check is that pattern, not the `nh3` cleaner of module `410`: `nh3` gives `AT&T` back as `AT&amp;T`, so its output cannot tell a tag from plain text. Only new writes are checked: no stored row, no migration, and no import changes. Reason: [issue #171][i171]. |
 
 ## Design
 
@@ -94,6 +95,7 @@ backend/
     write_views.py  write_serializers.py  urls.py
     public_key.py              read the key file; read it again when it changes
   tests/acceptance/test_i32_module_330.py
+  tests/acceptance/test_i171_write_refuses_numbers_and_html.py   numbers, tags, and plain text (issue #171)
 docker-compose.yml             web mounts the shared key volume read-only; three settings added
 README.md                      one section added: get a token and call the protected endpoint
 docs/evidence/                 the evidence file for this module's build
@@ -167,6 +169,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
+| Dec 17 2026 | v5 | Decision `330.8` refuses a value that is not a JSON string or that holds an HTML tag or comment, and the new decision `330.16` says how a tag is told from text ([issue #171][i171]). Two blind probes of the finished build found that `123` was saved as "123" and a `script` tag was saved as sent. The eleven cases are in a file of their own, `backend/tests/acceptance/test_i171_write_refuses_numbers_and_html.py`. No criterion of this module and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
@@ -189,4 +192,5 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
 [s100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
 [i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
+[i171]: https://github.com/flavioespinoza/ca-wp-to-django/issues/171
 [d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down

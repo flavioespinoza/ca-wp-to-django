@@ -400,7 +400,7 @@ They print `401` (no token), `403` (a `reader`), and `200` (an `editor`) ([D8](d
 The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md)):
 
 - **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
-- **What A Body May Hold** -- exactly one key, `short_description`: text, not blank, at most 500 characters. Anything else is `400`, and nothing is written.
+- **What A Body May Hold** -- exactly one key, `short_description`: a JSON string, not blank, at most 500 characters, holding no HTML tag or comment. Anything else is `400`, and nothing is written: a number such as `123`, `true`, a list, or a value with `<script>`, `<b>`, `</p>`, or `<!-- -->` in it. Text that only uses `&`, `<`, or `>`, such as `AT&T`, `rated <3 by users`, or `5 > 4`, is stored as sent ([issue #171](https://github.com/flavioespinoza/ca-wp-to-django/issues/171)).
 - **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
 - **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
 - **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
@@ -571,7 +571,7 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-173 passed
+184 passed
 39 passed
 18 passed, 1 deselected
 6 passed
