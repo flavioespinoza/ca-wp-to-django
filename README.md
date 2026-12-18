@@ -514,11 +514,11 @@ Version: 1.0.1
 
 ## Run The Checks
 
-These need Python 3.13 and Node 24 on your machine, as well as Docker ([module spec 500, decision `500.13`](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions)). **The tests empty the brand catalog and the accounts.** Run them only on a stack whose rows do not matter. The first run also downloads a large browser image, about `3.65 GB` ([what a first run downloads](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#what-a-first-run-downloads-and-how-long-it-takes)).
+These need Python 3.13 and Node 24 on your machine, as well as Docker ([module spec 500, decision `500.13`](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions)). The tests run on a stack of their own, started from `docker-compose.tests.yml` beside the working stack, the one Run Everything starts: its own project name, `ca-wp-to-django-tests`, so its own containers and volumes, and its own ports, `18000`, `18001`, `18080`, and `18081` ([issue #168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)). They empty that stack's catalog and accounts, never the working stack's. Leave `COMPOSE_PROJECT_NAME` unset in the shell that runs them: set, it would name the tests' stack too, and the two stacks would be one. The first run also downloads a large browser image, about `3.65 GB` ([what a first run downloads](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#what-a-first-run-downloads-and-how-long-it-takes)).
 
 ### Run The Proofs Yourself
 
-This lints the code and runs the tests of every module, `100` to `420`. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
+This lints the code, starts the tests' stack, runs the tests of every module, `100` to `420`, against it, and stops it. The two `export` lines point `docker compose` and the tests at the tests' stack for the rest of the block, and the last line takes them back. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
 
 ```bash
 python3.13 -m venv backend/.venv
@@ -527,6 +527,9 @@ python3.13 -m venv authservice/.venv
 authservice/.venv/bin/pip install -q -r authservice/requirements-dev.txt
 (cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
 (cd authservice && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
+export COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml
+export BASE_URL=http://localhost:18000 AUTH_URL=http://localhost:18001 WORDPRESS_URL=http://localhost:18080
+docker compose up -d --build --wait
 backend/.venv/bin/pytest backend/tests/acceptance --ignore=backend/tests/acceptance/test_i28_module_500.py
 authservice/.venv/bin/pytest authservice/tests/acceptance
 SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
@@ -542,6 +545,8 @@ node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
 frontend/tests/acceptance/run-i116-e2e.sh
 frontend/tests/acceptance/run-i111-e2e.sh
+docker compose down
+unset COMPOSE_FILE BASE_URL AUTH_URL WORDPRESS_URL
 ```
 
 In order, the results include:
@@ -577,20 +582,7 @@ pass 1
 
 The script before the last reads the watermark of [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) once for each of the three values of `ENVIRONMENT`. The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
 
-The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
-
-```bash
-docker compose exec -T web python manage.py flush --noinput
-docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
-docker compose exec -T auth python manage.py flush --noinput
-docker compose exec -T -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
-```
-
-```text
-brands: created 5, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
-reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
-accounts: created 9, existing 0, rejected 0, missing 0
-```
+The tests leave their own rows behind in the tests' stack only. The working stack, on ports `8000`, `8001`, and `8080`, is not touched: its catalog, accounts, and passwords are as they were, and nothing needs to be put back. The tests' stack keeps its volumes for the next run; `COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml docker compose down --volumes` removes them, and only them.
 
 Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, and for this module's own test, the evidence check confirms they were not changed after that commit, apart from eight recorded exceptions:
 
@@ -667,8 +659,8 @@ These sections have their own test. It stops your stack, makes a fresh clone, ru
 backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
 ```
 
-- **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere.
-- **From A Git Worktree** -- the tests run `docker compose` from the repository root. In a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's.
+- **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`), `AUTH_URL` (default `http://localhost:8001`), and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere. The checks above set them, and `COMPOSE_FILE`, to the tests' stack; a test run without them uses the working stack, as before.
+- **From A Git Worktree** -- the tests run `docker compose` from the repository root. The checks above need no project name, because `docker-compose.tests.yml` names the tests' stack. This page's own test stops the running stack: in a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's for it alone.
 
 ## What Waits On The Company
 
