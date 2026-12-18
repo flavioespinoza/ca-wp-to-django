@@ -22,6 +22,8 @@ BRAND_KEYS = (
 )
 REVIEW_KEYS = ("rating", "reviewer_name", "reviewer_location", "brand")
 PREFIX_RE = re.compile(r"^[A-Za-z0-9_]*$")
+# Seconds the source may stay silent, for each read and each write, before the run gives up (decision 220.21).
+SILENCE_LIMIT = 30
 
 
 class SourceError(Exception):
@@ -65,6 +67,8 @@ def open_source(settings):
             database=settings["NAME"],
             charset="utf8mb4",
             connect_timeout=10,
+            read_timeout=SILENCE_LIMIT,
+            write_timeout=SILENCE_LIMIT,
             autocommit=False,
             cursorclass=pymysql.cursors.DictCursor,
         )
