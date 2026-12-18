@@ -450,7 +450,7 @@ def upgrade_blocks(page):
     """
     blocks = page.under(SHARED_HEADING)
     for position, block in enumerate(blocks):
-        if "1.0.1" in block.body:
+        if "1.0.2" in block.body:
             return block, blocks[position + 1] if position + 1 < len(blocks) else None
     return None, None
 
@@ -713,7 +713,7 @@ def test_i28_ac6_both_groups_of_library_tests_pass():
 
 
 def test_i28_ac7_the_three_upgrade_steps_reach_both_services():
-    """I28-AC7: the upgrade steps, `1.0.0` to `1.0.1`, build both images, and each has `1.0.1`.
+    """I28-AC7: the upgrade steps, `1.0.1` to `1.0.2`, build both images, and each has `1.0.2`.
 
     The block after them puts the version back, so the later checks see the
     library as it is committed. Planted fault: the README leaves out the step
@@ -723,13 +723,13 @@ def test_i28_ac7_the_three_upgrade_steps_reach_both_services():
     """
     page, run = completed_run()
     upgrade, restore = upgrade_blocks(page)
-    assert upgrade is not None and restore is not None, "no upgrade block to 1.0.1 with a block after it"
+    assert upgrade is not None and restore is not None, "no upgrade block to 1.0.2 with a block after it"
     report = failed(run, [upgrade])
     assert not report, report
-    assert run.upgraded == {"web": "1.0.1", "auth": "1.0.1"}, f"installed after the upgrade: {run.upgraded}"
+    assert run.upgraded == {"web": "1.0.2", "auth": "1.0.2"}, f"installed after the upgrade: {run.upgraded}"
     report = failed(run, [restore])
     assert not report, report
-    assert run.restored == {"web": "1.0.0", "auth": "1.0.0"}, f"installed after putting it back: {run.restored}"
+    assert run.restored == {"web": "1.0.1", "auth": "1.0.1"}, f"installed after putting it back: {run.restored}"
     assert set(run.changes) <= {" M README.md"}, f"the upgrade left the clone changed: {run.changes}"
 
 
