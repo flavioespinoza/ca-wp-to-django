@@ -10,15 +10,18 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 
 import hashlib
 import json
+import re
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.redirects.models import Redirect
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, IntegrityError, InterfaceError, OperationalError, connection, transaction
 from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
@@ -27,6 +30,12 @@ from catalog.snippets import short_description_from_text
 from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
 
 COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "pruned")
+# The PostgreSQL advisory lock one import holds (decision 220.20). Any fixed number does; nothing else takes one.
+IMPORT_LOCK = 220_020
+# What WordPress's own field takes as a founded year (`wp-content/mu-plugins/acf-fields.php`).
+FOUNDED_YEARS = range(1800, 2101)
+# A slug as WordPress writes it; a non-Latin letter is its UTF-8 bytes, each `%` and two lower case hex digits.
+SLUG_RE = re.compile(r"(?:[a-z0-9_-]|%[0-9a-f]{2})+")
 
 
 class Rejected(Exception):
@@ -46,17 +55,40 @@ def source_hash(values):
 
 
 def whole_number(value, what):
-    """Return `value` as an int, or raise `Rejected` naming `what`.
+    """Return `value` as an int, or raise `Rejected` naming `what`; only the digits `0` to `9` are read.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
     """
     try:
         text = str(value).strip()
-        if not text.lstrip("-").isdigit():
+        if not re.fullmatch(r"-?[0-9]+", text):
             raise ValueError
         return int(text)
     except (TypeError, ValueError):
         raise Rejected(f"{what} {value!r} is not a whole number") from None
+
+
+def usable_slug(value):
+    """Return a stored slug unchanged, or raise `Rejected` when no page could answer at it (decision 220.11).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-e
+    """
+    if not SLUG_RE.fullmatch(value):
+        raise Rejected(f"slug {value!r} is not one WordPress writes, so no page could answer at it")
+    return value
+
+
+def founded_year(value):
+    """Return a stored founded year, `None` when it is empty, or raise `Rejected` (decision 220.11).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+    """
+    if not value.strip():
+        return None
+    year = whole_number(value, "founded_year")
+    if year not in FOUNDED_YEARS:
+        raise Rejected(f"founded_year {value!r} is not a year from {FOUNDED_YEARS[0]} to {FOUNDED_YEARS[-1]}")
+    return year
 
 
 def utc_time(value):
@@ -67,6 +99,40 @@ def utc_time(value):
     if not isinstance(value, datetime):
         raise Rejected(f"publish date {value!r} is not a date")
     return value.replace(tzinfo=UTC)
+
+
+def why_not_public(post):
+    """Return why WordPress does not show a post to every visitor, or `None` when it does (decision 220.23).
+
+    A password-protected post has the status `publish`, so its password is
+    looked at too; the password itself is never printed.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-o
+    """
+    if post["post_status"] != "publish":
+        return f"not published ({post['post_status']})"
+    if post["post_password"]:
+        return "not published (protected by a password)"
+    return None
+
+
+@contextmanager
+def one_import_at_a_time():
+    """Hold the import's lock in the catalog's database while the block runs; refuse when another run holds it.
+
+    The lock belongs to the connection, so closing the connection gives it
+    back, and a run that dies cannot leave it behind (decision 220.20).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [IMPORT_LOCK])
+            if not cursor.fetchone()[0]:
+                raise CommandError("another import is running; nothing was written", returncode=2)
+        yield
+    finally:
+        connection.close()
 
 
 @dataclass
@@ -92,6 +158,33 @@ class Plan:
         self.source_hash = source_hash(self.values)
 
 
+def write_order(plans, existing):
+    """Return the plans in groups, so that a row gives up its slug before another takes it (D45).
+
+    A group is one plan, or a ring: rows that pass their slugs round, such as
+    two that swap. In a ring the first plan wants the slug of the last, and
+    every other plan wants the slug of the one before it.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    holders = {row.slug: wp_id for wp_id, row in existing.items() if hasattr(row, "slug")}
+    by_id = {plan.wp_id: plan for plan in plans}
+    placed, groups = set(), []
+    for plan in plans:
+        chain = []
+        while plan is not None and plan.wp_id not in placed:
+            placed.add(plan.wp_id)
+            chain.append(plan)
+            row = existing.get(plan.wp_id)
+            unchanged = row is not None and row.source_hash == plan.source_hash
+            plan = None if unchanged else by_id.get(holders.get(plan.values.get("slug")))
+        ring = next((place for place, link in enumerate(chain) if link is plan), len(chain))
+        if ring < len(chain):
+            groups.append(chain[ring:][::-1])
+        groups.extend([link] for link in reversed(chain[:ring]))
+    return groups
+
+
 class Command(BaseCommand):
     """Import industries, reviewers, brands, and reviews from WordPress; `--prune` deletes rows gone from it.
 
@@ -110,13 +203,30 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         """Refuse, or read the source, write it, print one line per named row and four summary lines.
 
-        Exit code `0`: no row rejected. `1`: at least one rejected. `2`: refused
-        or the source unreadable, and nothing written (decision 220.13).
+        Exit code `0`: no row rejected. `1`: at least one rejected. `2`: refused,
+        or a database could not be used; the line says which (decision 220.13).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
         """
         if not settings.WP_IMPORT_ENABLED:
             raise CommandError("WP_IMPORT_ENABLED is not 1; the import is switched off", returncode=2)
+        self.writing = False
+        try:
+            with one_import_at_a_time():
+                self.import_all(options)
+        except (OperationalError, InterfaceError):
+            # The driver's own message names the host and the account, so it is not printed.
+            if self.writing:
+                reason = "lost the catalog database while writing; what was saved stays, run the import again"
+            else:
+                reason = "cannot use the catalog database; nothing was written"
+            raise CommandError(reason, returncode=2) from None
+
+    def import_all(self, options):
+        """Read the source, write it, and print what happened, with the import's lock held.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
         try:
             with open_source(settings.WP_SOURCE) as source:
                 data = self.read(source)
@@ -125,8 +235,11 @@ class Command(BaseCommand):
         if options["prune"]:
             self.refuse_empty_prune(data)
 
+        self.writing = True
         self.tallies = {name: dict.fromkeys(COUNTS, 0) for name in ("industries", "reviewers", "brands", "reviews")}
-        published = {}
+        self.prune = options["prune"]
+        self.published = published = {}
+        self.replaced = []
 
         industry_plans = [
             Plan(row["term_id"], {"name": row["name"], "slug": row["slug"]}) for row in data["industries"]
@@ -141,8 +254,8 @@ class Command(BaseCommand):
         brand_plans = []
         published["brands"] = set()
         for post in data["brands"]:
-            if post["post_status"] != "publish":
-                self.name_row("skipped", "brand", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+            if reason := why_not_public(post):
+                self.name_row("skipped", "brand", "wp_post_id", post["ID"], reason)
                 continue
             published["brands"].add(post["ID"])
             try:
@@ -154,8 +267,8 @@ class Command(BaseCommand):
         review_plans = []
         published["reviews"] = set()
         for post in data["reviews"]:
-            if post["post_status"] != "publish":
-                self.name_row("skipped", "review", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+            if reason := why_not_public(post):
+                self.name_row("skipped", "review", "wp_post_id", post["ID"], reason)
                 continue
             published["reviews"].add(post["ID"])
             try:
@@ -164,6 +277,9 @@ class Command(BaseCommand):
                 self.name_row("rejected", "review", "wp_post_id", post["ID"], str(exc))
                 continue
             if plan.values["brand"] not in brands:
+                if plan.values["brand"] not in published["brands"]:
+                    # A review goes with its brand: what the catalog holds of it is missing too (decision 220.14).
+                    published["reviews"].discard(post["ID"])
                 self.name_row(
                     "skipped",
                     "review",
@@ -174,6 +290,7 @@ class Command(BaseCommand):
                 continue
             review_plans.append(plan)
         self.write("reviews", Review, "wp_post_id", review_plans, {"brand": brands, "reviewer": reviewers}, "review")
+        self.name_kept_reviews()
 
         for label, model, key in (
             ("reviews", Review, "wp_post_id"),
@@ -181,7 +298,7 @@ class Command(BaseCommand):
             ("reviewers", Reviewer, "wp_user_id"),
             ("industries", Industry, "wp_term_id"),
         ):
-            self.missing_and_prune(label, model, key, published[label], options["prune"])
+            self.missing_and_prune(label, model, key, published[label], self.prune)
 
         for label, tally in self.tallies.items():
             self.stdout.write(f"{label}: " + ", ".join(f"{name} {tally[name]}" for name in COUNTS))
@@ -195,7 +312,7 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ba
         """
         reviews = source.posts("review")
-        authors = sorted({post["post_author"] for post in reviews if post["post_status"] == "publish"})
+        authors = sorted({post["post_author"] for post in reviews if not why_not_public(post)})
         return {
             "industries": source.industries(),
             "brands": source.posts("brand"),
@@ -214,8 +331,8 @@ class Command(BaseCommand):
         published = {
             "industries": (len(data["industries"]), Industry, "wp_term_id"),
             "reviewers": (len(data["users"]), Reviewer, "wp_user_id"),
-            "brands": (sum(1 for post in data["brands"] if post["post_status"] == "publish"), Brand, "wp_post_id"),
-            "reviews": (sum(1 for post in data["reviews"] if post["post_status"] == "publish"), Review, "wp_post_id"),
+            "brands": (sum(1 for post in data["brands"] if not why_not_public(post)), Brand, "wp_post_id"),
+            "reviews": (sum(1 for post in data["reviews"] if not why_not_public(post)), Review, "wp_post_id"),
         }
         for label, (found, model, key) in published.items():
             if found == 0 and model.objects.filter(**{f"{key}__isnull": False}).exists():
@@ -233,20 +350,24 @@ class Command(BaseCommand):
         if len(term_ids) != 1:
             raise Rejected(f"has {len(term_ids)} industry terms; it needs exactly one")
         body_text = plain_text(post["post_content"])
-        founded = meta.get("founded_year") or ""
         rating = meta.get("average_rating") or ""
         try:
+            if not rating.isascii() or "_" in rating:
+                raise InvalidOperation
             stored_rating = Decimal(rating) if rating.strip() else None
+            # Decimal reads NaN and Infinity, which no column takes. Comparing a NaN raises InvalidOperation too.
+            if stored_rating is not None and not 0 <= stored_rating <= 5:
+                raise InvalidOperation
         except InvalidOperation:
-            raise Rejected(f"average_rating {rating!r} is not a number") from None
+            raise Rejected(f"average_rating {rating!r} is not a number from 0 to 5") from None
         values = {
             "name": post["post_title"],
-            "slug": post["post_name"],
+            "slug": usable_slug(post["post_name"]),
             "industry": term_ids[0],
             "body_html": post["post_content"],
             "body_text": body_text,
             "website_url": meta.get("website_url") or "",
-            "founded_year": whole_number(founded, "founded_year") if founded.strip() else None,
+            "founded_year": founded_year(meta.get("founded_year") or ""),
             "headquarters": meta.get("headquarters") or "",
             "wp_average_rating": stored_rating,
             "seo_title": meta.get("_yoast_wpseo_title") or "",
@@ -278,7 +399,7 @@ class Command(BaseCommand):
             "brand": brand,
             "reviewer": post["post_author"],
             "title": post["post_title"],
-            "slug": post["post_name"],
+            "slug": usable_slug(post["post_name"]),
             "body_html": post["post_content"],
             "body_text": plain_text(post["post_content"]),
             "rating": rating,
@@ -291,6 +412,8 @@ class Command(BaseCommand):
     def write(self, label, model, key, plans, refs, path_prefix=None):
         """Write one type's plans in one transaction, each row in its own savepoint; return `{wp id: row}`.
 
+        Rows that pass their slugs round share one savepoint: all of them are written or none (D45).
+
         A row whose hash is unchanged is not saved. An update names the fields
         it writes, never `short_description`. A row that fails rolls back alone.
 
@@ -299,49 +422,152 @@ class Command(BaseCommand):
         tally = self.tallies[label]
         singular = label[:-3] + "y" if label.endswith("ies") else label[:-1]
         existing = {getattr(row, key): row for row in model.objects.all()}
+        # The rows WordPress no longer publishes, by the slug each still holds (D45).
+        gone = {wp_id: row for wp_id, row in existing.items() if wp_id and wp_id not in self.published[label]}
+        stale = {row.slug: row for row in gone.values() if hasattr(row, "slug")}
         written = {}
         with transaction.atomic():
-            for plan in plans:
+            for group in write_order(plans, existing):
+                done = []
                 try:
                     with transaction.atomic():
-                        values = self.resolve(plan.values, refs)
-                        row = existing.get(plan.wp_id)
-                        if row is None:
-                            row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
-                            row.save()
-                            tally["created"] += 1
-                        elif row.source_hash == plan.source_hash:
-                            tally["unchanged"] += 1
-                        else:
-                            old_slug = getattr(row, "slug", None)
-                            for name, value in values.items():
-                                setattr(row, name, value)
-                            row.source_hash = plan.source_hash
-                            fields = [*values, "source_hash"]
-                            if hasattr(row, "updated_at"):
-                                fields.append("updated_at")
-                            row.save(update_fields=fields)
-                            if path_prefix and old_slug != row.slug:
-                                self.record_redirect(path_prefix, old_slug, row.slug)
-                            tally["updated"] += 1
+                        if len(group) > 1:
+                            # The last row of a ring lets go of its slug first; this name is never committed.
+                            last = existing[group[-1].wp_id]
+                            model.objects.filter(pk=last.pk).update(slug=uuid4().hex)
+                        for plan in group:
+                            values = self.resolve(plan.values, refs)
+                            done.append(self.write_row(model, key, plan, values, existing, stale, path_prefix))
+                        if len(group) > 1 and path_prefix:
+                            for plan in group:
+                                self.clear_redirect(path_prefix, plan.values["slug"])
+                except OperationalError:
+                    # The database's trouble, never the row's: the run ends (decision 220.13).
+                    raise
+                except (Rejected, DatabaseError) as exc:
+                    failed = group[min(len(done), len(group) - 1)]
+                    self.name_row("rejected", singular, key, failed.wp_id, self.why_rejected(model, key, failed, exc))
+                    for plan in group:
+                        if plan is not failed:
+                            self.name_row("rejected", singular, key, plan.wp_id, self.slug_holder(model, key, plan))
+                else:
+                    for plan, (row, outcome) in zip(group, done, strict=True):
                         written[plan.wp_id] = row
-                except Rejected as exc:
-                    self.name_row("rejected", singular, key, plan.wp_id, str(exc))
-                except DatabaseError as exc:
-                    slug = plan.values.get("slug")
-                    if slug and model.objects.filter(slug=slug, **{f"{key}__isnull": True}).exists():
-                        article = "an" if singular[0] in "aeiou" else "a"
-                        self.name_row(
-                            "rejected",
-                            singular,
-                            key,
-                            plan.wp_id,
-                            f"the slug `{slug}` belongs to {article} {singular} made in this app",
-                        )
-                    else:
-                        reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
-                        self.name_row("rejected", singular, key, plan.wp_id, f"does not fit the catalog: {reason}")
+                        tally[outcome] += 1
         return written
+
+    def why_rejected(self, model, key, plan, exc):
+        """Return the reason one row was rejected, in plain words where the cause is a slug another row holds.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+        """
+        if isinstance(exc, Rejected):
+            return str(exc)
+        if isinstance(exc, IntegrityError) and (reason := self.slug_holder(model, key, plan)):
+            return reason
+        detail = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
+        return f"does not fit the catalog: {detail}"
+
+    def write_row(self, model, key, plan, values, existing, stale, path_prefix):
+        """Create, update, or leave one row; return it and the count it belongs to.
+
+        A new row whose slug a stale row still holds takes that row over, so
+        nothing is deleted and what Django owns on it stays (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        row = existing.get(plan.wp_id)
+        if row is not None and row.source_hash == plan.source_hash:
+            return row, "unchanged"
+        in_the_way = stale.get(plan.values.get("slug"))
+        if row is None and in_the_way is None:
+            row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
+            row.save()
+            if path_prefix:
+                self.clear_redirect(path_prefix, row.slug)
+            return row, "created"
+
+        fields = [*values, "source_hash"]
+        taken_over = row is None
+        if taken_over:
+            row = model.objects.get(pk=in_the_way.pk)
+            old_id = getattr(row, key)
+            setattr(row, key, plan.wp_id)
+            fields.append(key)
+            if model is Brand and row.short_description == short_description_from_text(row.body_text):
+                # Nobody edited it in Django: the new brand gets its own.
+                row.short_description = plan.create_only["short_description"]
+                fields.append("short_description")
+        elif in_the_way is not None:
+            self.refuse_to_free(model, key, in_the_way)
+            model.objects.filter(pk=in_the_way.pk).update(slug=uuid4().hex)
+
+        old_slug = getattr(row, "slug", None)
+        for name, value in values.items():
+            setattr(row, name, value)
+        row.source_hash = plan.source_hash
+        if hasattr(row, "updated_at"):
+            fields.append("updated_at")
+        row.save(update_fields=fields)
+        if path_prefix and old_slug != row.slug:
+            self.record_redirect(path_prefix, old_slug, row.slug)
+
+        if in_the_way is not None:
+            del stale[row.slug]
+        if taken_over:
+            self.replaced.append((model, old_id, row))
+            self.stdout.write(
+                f"replaced {model._meta.model_name} {key}={old_id} with {key}={plan.wp_id}: WordPress no longer "
+                f"publishes {old_id}, and its slug `{row.slug}` is {plan.wp_id}'s now"
+            )
+        elif in_the_way is not None:
+            # Until this run's prune deletes it, the stale row waits at the address just given up.
+            model.objects.filter(pk=in_the_way.pk).update(slug=old_slug)
+            in_the_way.slug = old_slug
+            stale[old_slug] = in_the_way
+        return row, "updated"
+
+    def refuse_to_free(self, model, key, row):
+        """Raise `Rejected` unless this run's `--prune` will delete the stale row that holds a wanted slug (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        held = f"the slug `{row.slug}` is held by {model._meta.model_name} {key}={getattr(row, key)}, which "
+        if model is Brand and row.reviews.filter(wp_post_id__isnull=True).exists():
+            raise Rejected(f"{held}WordPress no longer publishes but which holds reviews made in this app")
+        if not self.prune:
+            raise Rejected(f"{held}WordPress no longer publishes; --prune deletes that row and frees the slug")
+
+    def slug_holder(self, model, key, plan):
+        """Return, in plain words, which other row holds the slug a plan wants, or `None` when none does.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
+        """
+        slug, kind = plan.values.get("slug"), model._meta.model_name
+        row = model.objects.filter(slug=slug).exclude(**{key: plan.wp_id}).first() if slug else None
+        if row is None:
+            return None
+        if getattr(row, key) is None:
+            return f"the slug `{slug}` belongs to {'an' if kind[0] in 'aeiou' else 'a'} {kind} made in this app"
+        return f"the slug `{slug}` is held by {kind} {key}={getattr(row, key)}, which did not give it up in this run"
+
+    def name_kept_reviews(self):
+        """Say which brands that took over a stale row still hold reviews that are not theirs in WordPress (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        if self.prune:
+            return
+        for model, old_id, row in self.replaced:
+            if model is not Brand:
+                continue
+            kept = row.reviews.filter(wp_post_id__isnull=False).exclude(wp_post_id__in=self.published["reviews"])
+            if number := kept.count():
+                noun = "review" if number == 1 else "reviews"
+                self.stdout.write(
+                    f"kept on brand wp_post_id={row.wp_post_id}: {number} {noun} of wp_post_id={old_id} that "
+                    "WordPress no longer publishes for it; --prune deletes them"
+                )
 
     def resolve(self, values, refs):
         """Replace the WordPress ids of foreign keys with catalog rows; raise `Rejected` when one was not imported.
@@ -364,8 +590,15 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
         """
         old_path, new_path = f"/{path_prefix}/{old_slug}/", f"/{path_prefix}/{new_slug}/"
-        Redirect.objects.filter(site_id=settings.SITE_ID, old_path=new_path).delete()
+        self.clear_redirect(path_prefix, new_slug)
         Redirect.objects.update_or_create(site_id=settings.SITE_ID, old_path=old_path, defaults={"new_path": new_path})
+
+    def clear_redirect(self, path_prefix, slug):
+        """Remove the redirect from an address a row now holds, so it can never send a reader away from that row.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
+        """
+        Redirect.objects.filter(site_id=settings.SITE_ID, old_path=f"/{path_prefix}/{slug}/").delete()
 
     def missing_and_prune(self, label, model, key, published_ids, prune):
         """Count catalog rows gone from the source as missing; with `--prune`, delete them (decision 220.14).
@@ -380,12 +613,24 @@ class Command(BaseCommand):
             if model is Brand and row.reviews.filter(wp_post_id__isnull=True).exists():
                 self.stdout.write(f"kept brand {key}={getattr(row, key)}: holds reviews made in this app")
                 continue
+            lost = []
             try:
                 with transaction.atomic():
+                    if model is Brand:
+                        lost = list(row.reviews.order_by("wp_post_id").values_list("wp_post_id", flat=True))
                     row.delete()
                 tally["pruned"] += 1
+            except OperationalError:
+                raise
             except (ProtectedError, DatabaseError):
                 continue
+            # Django deletes a brand's reviews with it: each is counted and named here.
+            for review_id in lost:
+                self.tallies["reviews"]["missing"] += 1
+                self.tallies["reviews"]["pruned"] += 1
+                self.stdout.write(
+                    f"pruned review wp_post_id={review_id}: its brand wp_post_id={getattr(row, key)} was deleted"
+                )
 
     def name_row(self, word, kind, key, wp_id, reason):
         """Print one line for a rejected or skipped row: the word, the type, the WordPress id, and the reason.

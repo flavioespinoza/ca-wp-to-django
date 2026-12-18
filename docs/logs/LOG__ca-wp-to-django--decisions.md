@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v28 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
+v29 | Updated: Thu Dec 17 2026 - 11:20 PM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -389,3 +389,15 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** separating where the app runs from how it behaves avoids silent defaults (which could hide a preview watermark or leak a development watermark in production) and keeps debugging, host allow-lists, and credentials independent per Twelve-Factor App configuration ([issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116)).
 - **Proof:** `backend/config/settings.py` (`ENVIRONMENT = _environment()`) and criteria `I116-AC1`, `I116-AC2` of module spec 100.
 - **Session point:** issue #116.
+
+## D45. An Import Frees A Slug, Without Deleting Unless Prune Is Given
+
+- **Time:** Thu Dec 17 2026 - 11:20 PM (MST)
+- **What:** one import run frees a slug that a stale row still holds. A stale row is one whose WordPress post is gone or no longer published.
+  - A new post on that slug takes the stale row over: same address, the new WordPress id and values, and the short description kept if it was edited in Django. The run prints `replaced`. Reviews that WordPress does not give the new brand stay on it and count in its average, are counted `missing`, and are named in a `kept on brand` line until `--prune` deletes them.
+  - A post the catalog already holds, renamed to that slug, needs one of two rows to go. With `--prune` it gets the slug in that same run. Without it, the row is rejected, and the line names the stale row and says `--prune` frees the slug.
+  - A stale brand that holds reviews made in this app is not deleted, as in D43, so a known brand that wants its slug is rejected with that reason.
+  - Posts that swap slugs, or pass them round, are written together in one savepoint, all or none.
+- **Why:** the lead decided on Thu Dec 17 2026 that one run frees the slug. Before, a brand made again was rejected until a later run, and two brands that swapped slugs were rejected on every run. Decision `220.14` says that only `--prune` deletes, so a plain run must not free a slug by deleting. Taking the row over keeps both. The trade-off is that a plain run shows the old reviews under the brand made again, which is what a plain run already does with any missing review. The other way, deleting the stale row on a plain run and naming its reviews, was not taken: it would also lose a short description edited in Django.
+- **Proof:** `I179-AC9` to `I179-AC12` in `backend/tests/acceptance/test_i179_importer.py`, and decision `220.22` of [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions).
+- **Session point:** [issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179), holes 36 and 26.
