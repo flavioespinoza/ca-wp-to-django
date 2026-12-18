@@ -20,7 +20,7 @@ MARKUP = re.compile(r"<[A-Za-z/!?]")
 # A character shows nothing when the Unicode category of its code point is one of these: Cc control, Cf format
 # (zero-width space, joiners, byte order mark, soft hyphen, direction marks), Cs surrogate, Co private use,
 # Cn unassigned, Zs space, Zl line separator, Zp paragraph separator, and Mn and Me, marks that need a base
-# character to attach to. A value whose characters are all in these categories shows nothing (decision 330.17).
+# character to attach to. A value whose characters are all in these categories shows nothing (decision 330.19).
 INVISIBLE_CATEGORIES = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zs", "Zl", "Zp", "Mn", "Me"})
 
 
