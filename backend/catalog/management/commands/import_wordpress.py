@@ -10,6 +10,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 
 import hashlib
 import json
+import re
 import sys
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -30,6 +31,8 @@ from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
 COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "pruned")
 # The PostgreSQL advisory lock one import holds (decision 220.20). Any fixed number does; nothing else takes one.
 IMPORT_LOCK = 220_020
+# What WordPress's own field takes as a founded year (`wp-content/mu-plugins/acf-fields.php`).
+FOUNDED_YEARS = range(1800, 2101)
 
 
 class Rejected(Exception):
@@ -49,17 +52,30 @@ def source_hash(values):
 
 
 def whole_number(value, what):
-    """Return `value` as an int, or raise `Rejected` naming `what`.
+    """Return `value` as an int, or raise `Rejected` naming `what`; only the digits `0` to `9` are read.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
     """
     try:
         text = str(value).strip()
-        if not text.lstrip("-").isdigit():
+        if not re.fullmatch(r"-?[0-9]+", text):
             raise ValueError
         return int(text)
     except (TypeError, ValueError):
         raise Rejected(f"{what} {value!r} is not a whole number") from None
+
+
+def founded_year(value):
+    """Return a stored founded year, `None` when it is empty, or raise `Rejected` (decision 220.11).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+    """
+    if not value.strip():
+        return None
+    year = whole_number(value, "founded_year")
+    if year not in FOUNDED_YEARS:
+        raise Rejected(f"founded_year {value!r} is not a year from {FOUNDED_YEARS[0]} to {FOUNDED_YEARS[-1]}")
+    return year
 
 
 def utc_time(value):
@@ -291,9 +307,10 @@ class Command(BaseCommand):
         if len(term_ids) != 1:
             raise Rejected(f"has {len(term_ids)} industry terms; it needs exactly one")
         body_text = plain_text(post["post_content"])
-        founded = meta.get("founded_year") or ""
         rating = meta.get("average_rating") or ""
         try:
+            if not rating.isascii() or "_" in rating:
+                raise InvalidOperation
             stored_rating = Decimal(rating) if rating.strip() else None
             # Decimal reads NaN and Infinity, which no column takes. Comparing a NaN raises InvalidOperation too.
             if stored_rating is not None and not 0 <= stored_rating <= 5:
@@ -307,7 +324,7 @@ class Command(BaseCommand):
             "body_html": post["post_content"],
             "body_text": body_text,
             "website_url": meta.get("website_url") or "",
-            "founded_year": whole_number(founded, "founded_year") if founded.strip() else None,
+            "founded_year": founded_year(meta.get("founded_year") or ""),
             "headquarters": meta.get("headquarters") or "",
             "wp_average_rating": stored_rating,
             "seo_title": meta.get("_yoast_wpseo_title") or "",
