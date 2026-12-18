@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v7 | Fri Dec 18 2026 - 01:42 AM (MST)
+v8 | Fri Dec 18 2026 - 01:48 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -72,7 +72,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`B`**: `No Call Out` -- handling this request MUST NOT open a connection to the auth service.
 - **`C`**: `No Private Key Here` -- the `web` container MUST mount the key volume read-only and MUST NOT hold any file with a private key.
 - **`D`**: `The Key Is Re-Read On Change` -- a new public key file MUST be in use by the next request after it is written.
-- **`E`**: `If The Key File Is Missing` -- the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
+- **`E`**: `If The Key File Cannot Be Used` -- when the file is missing, unreadable, empty, or holds anything but an RSA public key, the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
 
 ### Option B
 
@@ -152,7 +152,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criteria prove an expired token is refused and that the adapter answers `401` for it (`I35-AC3` and `I35-AC19` of [module spec 300][s300-ac]), and `I32-AC2` proves a refused token is `401` here.
 - **`D`**: `The Five-Minute Window After A Demotion` -- decision `330.14` is a stated cost. It is what the design does, so no criterion calls it a fault; the auth service's criteria prove the next token says `reader`.
 - **`E`**: `No Call Out` -- `I32-AC15` shows the endpoint works with `auth` stopped. That it opens no connection when `auth` is up is shown by reading the view.
-- **`F`**: `The Missing Key File` -- Rule `E` is not held by a criterion: taking the key file away would mean a test changing the auth service's volumes.
+- **`F`**: `The Missing Key File` -- no criterion holds Rule `E`. A test of [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), `backend/tests/acceptance/test_i178_module_330.py`, shows it for a file that is empty, is not a key, or holds a key of another kind. No test takes the file away.
 - **`G`**: `An Edit And A Later Import` -- that an edit made here survives the next import is proved in module `220`, with the field set by hand; the two are not run together here.
 
 ## Alternatives Considered
@@ -174,6 +174,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 17 2026 | v5 | Decision `330.8` refuses a value that is not a JSON string or that holds an HTML tag or comment, and the new decision `330.16` says how a tag is told from text ([issue #171][i171]). Two blind probes of the finished build found that `123` was saved as "123" and a `script` tag was saved as sent. The eleven cases are in a file of their own, `backend/tests/acceptance/test_i171_write_refuses_numbers_and_html.py`. No criterion of this module and no sealed test changed. |
 | Dec 18 2026 | v6 | Merged with the change of issue #171. [Issue #177][i177]: added decision `330.17`, the write endpoint finds a brand with a non-Latin slug. The test is in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
 | Dec 18 2026 | v5 | Added decision `330.18` for [issue #183][i183]: a body nested too deeply is a `400`, not a `500` (`backend/config/parsers.py`). Contract item `C` names the body of a `400` for JSON that cannot be read. Test `I183-AC9` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 17 2026 | v5 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178): Rule `E` covers a key file that is empty or holds anything but an RSA public key, which answered `401` before, and Not Proven item `F` names its test. No criterion and no sealed test changed. |
 
 [i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build

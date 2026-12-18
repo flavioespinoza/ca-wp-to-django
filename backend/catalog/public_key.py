@@ -3,8 +3,8 @@
 The auth service writes a new key by moving a whole new file into place, so a
 rotation changes the file's inode and change time. The key is kept with the
 file's inode, change time, and size, and read again when any of them moves, so
-a new key is in use by the next request (rule D) with no restart. A missing or
-unreadable file answers 503 with a fixed body (rule E).
+a new key is in use by the next request (rule D) with no restart. A file that is
+missing, unreadable, or not an RSA public key answers 503 with a fixed body (rule E).
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bd
 """
@@ -12,6 +12,9 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 import os
 import threading
 
+from cryptography.exceptions import UnsupportedAlgorithm
+from cryptography.hazmat.primitives.asymmetric.rsa import RSAPublicKey
+from cryptography.hazmat.primitives.serialization import load_pem_public_key
 from django.conf import settings
 from rest_framework.exceptions import APIException
 
@@ -30,8 +33,26 @@ class PublicKeyUnavailable(APIException):
     default_code = "public_key_unavailable"
 
 
+def _read_rsa_key(path):
+    """Return the file's text when it is an RSA public key in PEM form; raise `PublicKeyUnavailable` when it is not.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#rules
+    """
+    try:
+        with open(path, encoding="ascii") as handle:
+            text = handle.read()
+        key = load_pem_public_key(text.encode("ascii"))
+    except (OSError, ValueError, UnsupportedAlgorithm):
+        raise PublicKeyUnavailable() from None
+    if not isinstance(key, RSAPublicKey):
+        raise PublicKeyUnavailable()
+    return text
+
+
 def current_public_key():
     """Return the public key as PEM text, reading the file again only when it has changed.
+
+    A file that holds no usable key is not remembered, so it is read again on the next call.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
     """
@@ -43,11 +64,6 @@ def current_public_key():
     signature = (info.st_ino, info.st_mtime_ns, info.st_size)
     with _lock:
         if _cached["signature"] != signature:
-            try:
-                with open(path, encoding="ascii") as handle:
-                    text = handle.read()
-            except (OSError, ValueError):
-                raise PublicKeyUnavailable() from None
+            _cached["text"] = _read_rsa_key(path)
             _cached["signature"] = signature
-            _cached["text"] = text
         return _cached["text"]

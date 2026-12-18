@@ -140,15 +140,37 @@ AUTH_TOKEN_ISSUER = _required("AUTH_TOKEN_ISSUER")
 AUTH_TOKEN_AUDIENCE = _required("AUTH_TOKEN_AUDIENCE")
 
 # Django REST Framework, with nothing left to a default: no authentication on
-# the two token endpoints, JSON in and out only, no throttles (Non-Goal D).
+# the two token endpoints, JSON in and out only, no throttles (Non-Goal D). Our
+# parser answers 400 to JSON nested too deeply, and our handler answers 503 when
+# the database is down (Contract A, decision 310.15).
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "UNAUTHENTICATED_USER": None,
     "UNAUTHENTICATED_TOKEN": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    "DEFAULT_PARSER_CLASSES": ["config.parsers.DepthSafeJSONParser"],
     "DEFAULT_THROTTLE_CLASSES": [],
+    "EXCEPTION_HANDLER": "config.responses.exception_handler",
+}
+
+# With debug off, Django only mails an error to the admins, and there are none, so
+# it is also written here, without its message, which can repeat what the caller
+# sent (decision 310.15). Every other logger keeps Django's defaults.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "filters": {"debug_is_off": {"()": "django.utils.log.RequireDebugFalse"}},
+    "formatters": {"no_message": {"()": "config.logs.NoMessageFormatter"}},
+    "handlers": {
+        "errors": {
+            "class": "logging.StreamHandler",
+            "level": "ERROR",
+            "filters": ["debug_is_off"],
+            "formatter": "no_message",
+        },
+    },
+    "loggers": {"django.request": {"handlers": ["errors"]}},
 }
 
 # The token package, set to decision 310.14 (findings AJ, AK, AM). The keys are
