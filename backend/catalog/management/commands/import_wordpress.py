@@ -16,11 +16,12 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
+from uuid import uuid4
 
 from django.conf import settings
 from django.contrib.redirects.models import Redirect
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, InterfaceError, OperationalError, connection, transaction
+from django.db import DatabaseError, IntegrityError, InterfaceError, OperationalError, connection, transaction
 from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
@@ -197,7 +198,9 @@ class Command(BaseCommand):
 
         self.writing = True
         self.tallies = {name: dict.fromkeys(COUNTS, 0) for name in ("industries", "reviewers", "brands", "reviews")}
-        published = {}
+        self.prune = options["prune"]
+        self.published = published = {}
+        self.replaced = []
 
         industry_plans = [
             Plan(row["term_id"], {"name": row["name"], "slug": row["slug"]}) for row in data["industries"]
@@ -248,6 +251,7 @@ class Command(BaseCommand):
                 continue
             review_plans.append(plan)
         self.write("reviews", Review, "wp_post_id", review_plans, {"brand": brands, "reviewer": reviewers}, "review")
+        self.name_kept_reviews()
 
         for label, model, key in (
             ("reviews", Review, "wp_post_id"),
@@ -255,7 +259,7 @@ class Command(BaseCommand):
             ("reviewers", Reviewer, "wp_user_id"),
             ("industries", Industry, "wp_term_id"),
         ):
-            self.missing_and_prune(label, model, key, published[label], options["prune"])
+            self.missing_and_prune(label, model, key, published[label], self.prune)
 
         for label, tally in self.tallies.items():
             self.stdout.write(f"{label}: " + ", ".join(f"{name} {tally[name]}" for name in COUNTS))
@@ -377,52 +381,128 @@ class Command(BaseCommand):
         tally = self.tallies[label]
         singular = label[:-3] + "y" if label.endswith("ies") else label[:-1]
         existing = {getattr(row, key): row for row in model.objects.all()}
+        # The rows WordPress no longer publishes, by the slug each still holds (D45).
+        gone = {wp_id: row for wp_id, row in existing.items() if wp_id and wp_id not in self.published[label]}
+        stale = {row.slug: row for row in gone.values() if hasattr(row, "slug")}
         written = {}
         with transaction.atomic():
             for plan in plans:
                 try:
                     with transaction.atomic():
                         values = self.resolve(plan.values, refs)
-                        row = existing.get(plan.wp_id)
-                        if row is None:
-                            row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
-                            row.save()
-                            tally["created"] += 1
-                        elif row.source_hash == plan.source_hash:
-                            tally["unchanged"] += 1
-                        else:
-                            old_slug = getattr(row, "slug", None)
-                            for name, value in values.items():
-                                setattr(row, name, value)
-                            row.source_hash = plan.source_hash
-                            fields = [*values, "source_hash"]
-                            if hasattr(row, "updated_at"):
-                                fields.append("updated_at")
-                            row.save(update_fields=fields)
-                            if path_prefix and old_slug != row.slug:
-                                self.record_redirect(path_prefix, old_slug, row.slug)
-                            tally["updated"] += 1
-                        written[plan.wp_id] = row
+                        row, outcome = self.write_row(model, key, plan, values, existing, stale, path_prefix)
+                    written[plan.wp_id] = row
+                    tally[outcome] += 1
                 except Rejected as exc:
                     self.name_row("rejected", singular, key, plan.wp_id, str(exc))
                 except OperationalError:
                     # The database's trouble, never the row's: the run ends (decision 220.13).
                     raise
                 except DatabaseError as exc:
-                    slug = plan.values.get("slug")
-                    if slug and model.objects.filter(slug=slug, **{f"{key}__isnull": True}).exists():
-                        article = "an" if singular[0] in "aeiou" else "a"
-                        self.name_row(
-                            "rejected",
-                            singular,
-                            key,
-                            plan.wp_id,
-                            f"the slug `{slug}` belongs to {article} {singular} made in this app",
-                        )
-                    else:
-                        reason = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
-                        self.name_row("rejected", singular, key, plan.wp_id, f"does not fit the catalog: {reason}")
+                    reason = self.slug_holder(model, key, plan) if isinstance(exc, IntegrityError) else None
+                    if reason is None:
+                        detail = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
+                        reason = f"does not fit the catalog: {detail}"
+                    self.name_row("rejected", singular, key, plan.wp_id, reason)
         return written
+
+    def write_row(self, model, key, plan, values, existing, stale, path_prefix):
+        """Create, update, or leave one row; return it and the count it belongs to.
+
+        A new row whose slug a stale row still holds takes that row over, so
+        nothing is deleted and what Django owns on it stays (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        row = existing.get(plan.wp_id)
+        if row is not None and row.source_hash == plan.source_hash:
+            return row, "unchanged"
+        in_the_way = stale.get(plan.values.get("slug"))
+        if row is None and in_the_way is None:
+            row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
+            row.save()
+            return row, "created"
+
+        fields = [*values, "source_hash"]
+        taken_over = row is None
+        if taken_over:
+            row = model.objects.get(pk=in_the_way.pk)
+            old_id = getattr(row, key)
+            setattr(row, key, plan.wp_id)
+            fields.append(key)
+            if model is Brand and row.short_description == short_description_from_text(row.body_text):
+                # Nobody edited it in Django: the new brand gets its own.
+                row.short_description = plan.create_only["short_description"]
+                fields.append("short_description")
+        elif in_the_way is not None:
+            self.refuse_to_free(model, key, in_the_way)
+            model.objects.filter(pk=in_the_way.pk).update(slug=uuid4().hex)
+
+        old_slug = getattr(row, "slug", None)
+        for name, value in values.items():
+            setattr(row, name, value)
+        row.source_hash = plan.source_hash
+        if hasattr(row, "updated_at"):
+            fields.append("updated_at")
+        row.save(update_fields=fields)
+        if path_prefix and old_slug != row.slug:
+            self.record_redirect(path_prefix, old_slug, row.slug)
+
+        if in_the_way is not None:
+            del stale[row.slug]
+        if taken_over:
+            self.replaced.append((model, old_id, row))
+            self.stdout.write(
+                f"replaced {model._meta.model_name} {key}={old_id} with {key}={plan.wp_id}: WordPress no longer "
+                f"publishes {old_id}, and its slug `{row.slug}` is {plan.wp_id}'s now"
+            )
+        elif in_the_way is not None:
+            # Until this run's prune deletes it, the stale row waits at the address just given up.
+            model.objects.filter(pk=in_the_way.pk).update(slug=old_slug)
+            stale[old_slug] = in_the_way
+        return row, "updated"
+
+    def refuse_to_free(self, model, key, row):
+        """Raise `Rejected` unless this run's `--prune` will delete the stale row that holds a wanted slug (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        held = f"the slug `{row.slug}` is held by {model._meta.model_name} {key}={getattr(row, key)}, which "
+        if model is Brand and row.reviews.filter(wp_post_id__isnull=True).exists():
+            raise Rejected(f"{held}WordPress no longer publishes but which holds reviews made in this app")
+        if not self.prune:
+            raise Rejected(f"{held}WordPress no longer publishes; --prune deletes that row and frees the slug")
+
+    def slug_holder(self, model, key, plan):
+        """Return, in plain words, which other row holds the slug a plan wants, or `None` when none does.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#acceptance-criteria
+        """
+        slug, kind = plan.values.get("slug"), model._meta.model_name
+        row = model.objects.filter(slug=slug).exclude(**{key: plan.wp_id}).first() if slug else None
+        if row is None:
+            return None
+        if getattr(row, key) is None:
+            return f"the slug `{slug}` belongs to {'an' if kind[0] in 'aeiou' else 'a'} {kind} made in this app"
+        return f"the slug `{slug}` is held by {kind} {key}={getattr(row, key)}, which did not give it up in this run"
+
+    def name_kept_reviews(self):
+        """Say which brands that took over a stale row still hold reviews that are not theirs in WordPress (D45).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
+        if self.prune:
+            return
+        for model, old_id, row in self.replaced:
+            if model is not Brand:
+                continue
+            kept = row.reviews.filter(wp_post_id__isnull=False).exclude(wp_post_id__in=self.published["reviews"])
+            if number := kept.count():
+                noun = "review" if number == 1 else "reviews"
+                self.stdout.write(
+                    f"kept on brand wp_post_id={row.wp_post_id}: {number} {noun} of wp_post_id={old_id} that "
+                    "WordPress no longer publishes for it; --prune deletes them"
+                )
 
     def resolve(self, values, refs):
         """Replace the WordPress ids of foreign keys with catalog rows; raise `Rejected` when one was not imported.
