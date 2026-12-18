@@ -26,6 +26,7 @@ It prints `{"status": "ok", "database": "ok"}` twice, then `200`. Open <http://l
 - [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose.
 - [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- every requirement, its test, its proof.
 - [Change Orders](docs/DOC__ca-wp-to-django--change-orders.md) -- what we changed in a spec after the build had begun, and why.
+- [Delta Live-Fire: Finished Build](docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md) -- we asked other AI models to break this build: what held, and what happened to every hole.
 
 The rest of the Django part is [The Django Rebuild](#the-django-rebuild) below; the [code documentation](https://flavioespinoza.github.io/ca-wp-to-django/) is online. The WordPress site as it was received follows, from "Quick start".
 
@@ -298,7 +299,7 @@ accounts: created 0, existing 9, rejected 0, missing 0
 
 Each row stores a hash (a short fingerprint) of its source values, and a row whose hash has not changed is not saved.
 
-A row deleted in WordPress is kept in Django and counted `missing`. Add `--prune` to delete such rows. It refuses, and deletes nothing, when the source returns no row at all of a type Django holds. Here WordPress has deleted nothing:
+A row that WordPress deleted or no longer publishes is kept in Django and counted `missing`, and so are the reviews of such a brand. Add `--prune` to delete them; every review it deletes is counted. It refuses, and deletes nothing, when the source returns no row at all of a type Django holds. Here WordPress has deleted nothing:
 
 ```bash
 docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress --prune
@@ -312,17 +313,20 @@ reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, p
 ```
 
 - **One Cut-Over** -- after go-live, leave `WP_IMPORT_ENABLED` off. Django then owns every row ([D11](docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row)).
-- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>` or `rejected account wp_user_id=<id>: <reason>`, it is not written, and the rest is imported.
-- **Django Keeps Its Edits** -- `short_description` is filled when a brand is created and is never written by the import again. A renamed slug (the name in the address) leaves a `301` redirect from the old one.
-- **Accounts Are Created, Never Updated** -- a second run cannot undo a password or a role set since. No WordPress password is carried over, so an operator sets one before an account can log in. `administrator` becomes `editor`, `subscriber` becomes `reader`, and any other role is rejected.
-- **Exit Codes** -- `0`: finished, nothing rejected. `1`: finished, something rejected. `2`: switched off, or the source could not be read, and nothing was written.
-- **At 100 Times The Data** -- the plan is written, not built: see [module spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#the-plan-for-100-times-the-data).
+- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>` or `rejected account wp_user_id=<id>: <reason>`, it is not written, and the rest is imported. A value the import cannot take, such as an average of `NaN` or a slug no page could answer at, is named, never converted.
+- **Protected Posts Stay Private** -- a brand or review that WordPress protects with a password is skipped and named ([decision `220.23`](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions)).
+- **A Slug That Changes Hands** -- a brand made again in WordPress on the same slug takes the old row's place, and brands that swap slugs are written together ([D45](docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given)).
+- **A Script Is Named, Not Cleaned** -- each field that holds a script is named on a `noted` line and imported unchanged, and the exit code stays `0` for it ([what is looked for](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#scripts-in-the-data)).
+- **Django Keeps Its Edits** -- `short_description` is filled when a brand is created and is never written by the import again. So a brand imported before [issue #181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181) can still hold script code in its short description; a fresh import does not. A renamed slug (the name in the address) leaves a `301` redirect from the old one, and the redirect keeps the link's query string.
+- **Accounts Are Created, Never Updated** -- a second run cannot undo a password or a role set since. No WordPress password is carried over, so an operator sets one before an account can log in. `administrator` becomes `editor`, `subscriber` becomes `reader`, and any other role is rejected. <!-- Issue #180: the role mapping goes in this line. -->
+- **Exit Codes** -- `0`: finished, nothing rejected. `1`: finished, something rejected. `2`: it did not run, and one line says why: switched off, another import already running, a database that is down, or a WordPress database silent for 30 seconds. Nothing was written, unless the catalog's own database was lost halfway: then the types already finished stay, and the next run does the rest ([decision `220.13`](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions)).
+- **At 100 Times The Data** -- measured: `500` brands and `6,000` reviews import in `3.46` seconds on an Apple M4 Pro and `11.63` on a 2019 iMac, and a request for the brand list still makes `2` queries ([the numbers](docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md#at-100-times-the-data)). The batch path for more is written, not built: see [module spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#the-plan-for-100-times-the-data).
 
 The specs are [the content import](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md) and [the account import](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md).
 
 ### Add A Brand Without WordPress
 
-After cut-over (or alongside WordPress), you can create industries, reviewers, brands, and reviews directly in Django with `wp_*_id` omitted (`None`). Saving a `Brand` or `Review` derives `body_text` from `body_html` automatically, and saving a `Brand` with an empty `short_description` fills it from the first 22 words (capped at 500 characters). Every `slug` must be lower case, because `/brand/<slug>/` and `/review/<slug>/` match lower-case slugs and redirect upper-case paths to lower case:
+After cut-over (or alongside WordPress), you can create industries, reviewers, brands, and reviews directly in Django with `wp_*_id` omitted (`None`). Saving a `Brand` or `Review` derives `body_text` from `body_html` automatically, and saving a `Brand` with an empty `short_description` fills it from the first 22 words (capped at 500 characters). Every `slug` must be lower case, because `/brand/<slug>/` and `/review/<slug>/` match lower-case slugs and redirect upper-case paths to lower case. While WordPress is still the source, run the import first, or use slugs WordPress does not hold: the import rejects a WordPress industry, brand, or review whose slug a row made here already has, and names it:
 
 ```bash
 docker compose exec -T web python manage.py shell -c "
@@ -399,17 +403,20 @@ They print `401` (no token), `403` (a `reader`), and `200` (an `editor`) ([D8](d
 
 The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md)):
 
-- **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
-- **What A Body May Hold** -- exactly one key, `short_description`: a JSON string, not blank, at most 500 characters, holding no HTML tag or comment. Anything else is `400`, and nothing is written: a number such as `123`, `true`, a list, or a value with `<script>`, `<b>`, `</p>`, or `<!-- -->` in it. Text that only uses `&`, `<`, or `>`, such as `AT&T`, `rated <3 by users`, or `5 > 4`, is stored as sent ([issue #171](https://github.com/flavioespinoza/ca-wp-to-django/issues/171)).
-- **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
+- **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. For an editor, any method but `PATCH` and `OPTIONS` is `405`; the token is checked first, so anyone else gets `401` or `403`.
+- **What A Body May Hold** -- exactly one key, `short_description`: a JSON string with something visible in it, at most 500 characters, holding no HTML tag or comment. Anything else is `400`, and nothing is written: a number such as `123`, `true`, a list, or a value with `<script>`, `<b>`, `</p>`, or `<!-- -->` in it. Text that only uses `&`, `<`, or `>`, such as `AT&T`, `rated <3 by users`, or `5 > 4`, is stored as sent ([issue #171](https://github.com/flavioespinoza/ca-wp-to-django/issues/171)).
+- **The Address** -- the slug is matched in lower case, with or without the final slash, and a slug that is not in Latin letters is found at the address WordPress serves. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
 - **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
-- **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
+- **If The Key File Is Missing** -- or empty, or not a public key, the endpoint answers `503`. The public addresses go on answering.
+- **Errors Are JSON** -- under `/api/`, a `400` or a `500` is JSON and holds nothing about the error itself. An address there that does not exist still answers an HTML `404`. A `500` is in `docker compose logs web` with its path and its code lines, without the error's message, which could repeat what the caller sent.
 
 The auth service ([module spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md)):
 
 - **The Keys** -- on its first start it makes an RSA key pair. The private key stays in a volume only `auth` mounts. The public key goes to a second volume that the main app mounts read-only. No key is in the repository or in an image.
 - **The Tokens** -- an access token is signed RS256, names the account by its `uuid`, and lives `300` seconds. A refresh token lives one day and works once: of requests that send the same token at the same instant, one gets a new pair and the others get `401` ([issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131)).
 - **A Change Takes Effect At The Next Refresh** -- a new role is in the next access token, and an inactive account gets `401`. A token already issued keeps its old role for at most five minutes. That is the price of checking tokens locally.
+- **A New Password Ends Every Session** -- `set_password`, and `set_active USERNAME false`, end every earlier session at once, and setting the account active again brings none back. An access token already issued runs out within its `300` seconds.
+- **When It Cannot Check** -- login answers `503` when its database or its keys cannot be used. The answer is the same for a right password and a wrong one.
 - **Operator Commands** -- `create_account USERNAME --role reader|editor`, `set_password USERNAME`, `set_role USERNAME reader|editor`, `set_active USERNAME true|false`, and `rotate_keys`, each run with `docker compose exec -T auth python manage.py`. A password is read from standard input, never from the command line.
 - **The Emergency Lever** -- `rotate_keys` makes a new key pair. Every token issued before it stops working at once, with no restart.
 - **Not Built** -- no limit on login attempts, no registration, no password reset, and no admin site.
@@ -433,7 +440,7 @@ GET /review/return-policy-is-generous-with-caveats/ 200
 
 The brand list at <http://localhost:8000/brand/> is a React component. It is built into the `web` image and runs as part of the stack, so it has no development server of its own ([module spec 420, decision `420.17`](docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-420--2026-12-14.md)). Its filter, sort, and page live in the address, so a reload, a shared link, and Back keep the view ([D19](docs/logs/LOG__ca-wp-to-django--decisions.md#d19-the-brand-list-keeps-its-state-in-the-url)).
 
-The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, and an address with capital letters redirects to the lower case one ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-410--2026-12-14.md)).
+The pages use the compiled stylesheet. Stored HTML is cleaned through an allow-list before it is shown, an address with capital letters redirects to the lower case one, and a WordPress address in any alphabet answers here too ([module spec 410](docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md); [evidence](docs/evidence/EVIDENCE__ca-wp-to-django--module-410--2026-12-14.md)).
 
 The list's data comes from `GET /api/brands/`, 12 brands to a page, best rated first:
 
@@ -445,11 +452,11 @@ echo
 | Parameter | Values | A value it cannot honor |
 |-----------|--------|-------------------------|
 | `page` | a page number, from `1` | `404` |
-| `page_size` | a whole number from `1` to `100`; default `12` | `400`, naming `page_size` |
-| `industry` | an industry slug, repeatable; a brand matches any of them | `400`, naming `industry` |
-| `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400`, naming `ordering` |
+| `page_size` | a whole number from `1` to `100`; default `12` | `400`, naming `page_size`; also when it is given more than once |
+| `industry` | an industry slug, repeatable; a brand matches any of them; a non-Latin slug as the word or as the API shows it | `400`, naming `industry` |
+| `ordering` | `average_rating`, `-average_rating`, `review_count`, `-review_count`; default `-average_rating` | `400`, naming `ordering`; also when it is given more than once |
 
-Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the reviews, one decimal, `null` with no reviews), `review_count`, `headquarters` (an empty string when there is none), `short_description`, and `top_review` ([module spec 200](docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md)).
+Each row holds `name`, `slug`, `industry`, `average_rating` (computed from the reviews, one decimal, `null` with no reviews), `review_count`, `headquarters` (an empty string when there is none), `short_description`, and `top_review`. Names and titles are plain text: what WordPress stores as `AT&amp;T` is `AT&T` here ([module spec 200](docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md)).
 
 ## Compile The SCSS
 
@@ -491,13 +498,14 @@ The `core` group runs where Django is not installed. The `drf` group adds Django
 
 ### How A New Version Reaches Each Service
 
-Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.1` to `1.0.2`, ending with what each image now holds:
+Four steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, rebuild both images, which install that version from the package's own build, and start both services again from the new images, because a running one keeps the old version. Here it is from `1.0.1` to `1.0.2`, ending with what each image now holds:
 
 ```bash
 sed -i.bak 's/^version = "1.0.1"/version = "1.0.2"/' shared/pyproject.toml
 sed -i.bak 's/^service-auth==1.0.1/service-auth==1.0.2/' authservice/requirements.txt
 sed -i.bak 's/^service-auth\[drf\]==1.0.1/service-auth[drf]==1.0.2/' backend/requirements.txt
 docker compose build web auth
+docker compose up -d --wait web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
@@ -515,6 +523,7 @@ mv shared/pyproject.toml.bak shared/pyproject.toml
 mv authservice/requirements.txt.bak authservice/requirements.txt
 mv backend/requirements.txt.bak backend/requirements.txt
 docker compose build web auth
+docker compose up -d --wait web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 ```
@@ -678,6 +687,7 @@ backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
 
 - **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`), `AUTH_URL` (default `http://localhost:8001`), and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere. The checks above set them, and `COMPOSE_FILE`, to the tests' stack; a test run without them uses the working stack, as before.
 - **From A Git Worktree** -- the tests run `docker compose` from the repository root. The checks above need no project name, because `docker-compose.tests.yml` names the tests' stack. This page's own test stops the running stack: in a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's for it alone.
+- **Two Test Stacks At Once** -- `test_i126_architecture_010.py` publishes its own containers on ports `18135` and `18136`. Set `WEB_PORT` and `AUTH_PORT` for the second stack, or the two collide. `I115-AC6` saves while another process writes every few milliseconds, so a very busy machine can fail it: run it again alone.
 
 ## What Waits On The Company
 
@@ -685,6 +695,11 @@ Two things this build shows are for the company to decide. Neither reaches produ
 
 - **The Rating Shown** -- each brand's rating is computed from its published reviews, not read from the stored WordPress `average_rating`. The two differ on four of five brands, so visitors would see different numbers ([D16](docs/logs/LOG__ca-wp-to-django--decisions.md#d16-the-derived-rating-is-built-and-waits-on-the-companys-sign-off); [spec 000, row `1.3`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling)).
 - **The Top Review** -- the review shown on each brand card is chosen by a proposed rule: the newest published review whose text has at least 200 characters, and, when none is that long, the same choice among all published reviews. Which review speaks for a brand is company policy, so the rule is a proposal ([D40](docs/logs/LOG__ca-wp-to-django--decisions.md#d40-the-top-review-rule-is-a-proposal-and-waits-on-the-companys-sign-off); [the audit, leadership policy ownership](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#top-b); [spec 000, row `4.6`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract)).
+
+The data is the company's too. The import repairs nothing in it, so cleaning it is the company's call:
+
+- **Odd Values** -- what the import cannot take is refused and named, and what it can take is stored as it came. One number is shortened: the old WordPress average, which no page shows, is kept with one decimal, so `4.25` loses a digit ([decision `220.11`](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions)).
+- **A Script In The Data** -- it is reported and stays as it came, and no page runs it ([D46](docs/logs/LOG__ca-wp-to-django--decisions.md#d46-a-script-in-the-companys-data-is-reported-not-changed-and-never-run); [what is looked for](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#scripts-in-the-data)).
 
 ## Decisions
 
@@ -699,10 +714,11 @@ Two things this build shows are for the company to decide. Neither reaches produ
 
 ### With More Time
 
-- Build the batch path for 100 times the data ([spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#not-proven)).
-- Limit login attempts ([spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#not-proven)).
+- Batch the import ([spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#not-proven)).
+- Limit logins; cap refresh chains; purge token rows ([spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#not-proven)).
 - Test a user with two roles ([spec 320](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#not-proven)).
 - Try another operating system ([spec 500](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#not-proven)).
+- Holes [6, 33, 47](docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md#every-hole): stricter token types, faster deep pages, one unused subquery.
 
 ### Where I Went With The AI's Proposal
 
@@ -713,7 +729,7 @@ Two things this build shows are for the company to decide. Neither reaches produ
 ## How This Was Built
 
 - The brief: [CHALLENGE.md](CHALLENGE.md), the only source of requirements ([D14](docs/logs/LOG__ca-wp-to-django--decisions.md#d14-challengemd-is-the-only-source-of-requirements)), and [the Architect's brief](docs/briefs/BRIEF__architect--ca-wp-to-django--2026-12-12.md).
-- The audit: [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md).
+- The audit: [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md) of the WordPress site, before the build, and [Delta Live-Fire: Finished Build](docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md), after it.
 - The decisions: [the decision log](docs/logs/LOG__ca-wp-to-django--decisions.md), each entry with its proof.
 - The changelog: [CHANGELOG.md](CHANGELOG.md), what was added, changed, fixed, and removed, and which commit still holds each removed file.
 - The specs: [the canonical spec](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) and one spec per module in [`docs/specs/`](docs/specs/), built in the order of [the build timeline](docs/DOC__ca-wp-to-django--build-timeline.md).
