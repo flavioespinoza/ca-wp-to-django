@@ -55,7 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
-- The brand list shows its error and Retry when the API has not answered after 15 seconds, and Back and Forward no longer lose the keyboard's place on the page (issue [#184](https://github.com/flavioespinoza/ca-wp-to-django/issues/184)).
+- The brand list shows its error and Retry when the API has not answered after 15 seconds, and Back and Forward no longer lose the keyboard's place on the page. One brand in the wrong shape no longer empties the page, an answer that is not a list is an error and not "no matches", a review with no reviewer name is linked as Anonymous, and an industry in the address may be its plain non-Latin word (issue [#184](https://github.com/flavioespinoza/ca-wp-to-django/issues/184)).
 
 ### Removed
 

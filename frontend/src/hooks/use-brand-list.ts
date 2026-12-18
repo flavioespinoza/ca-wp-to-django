@@ -4,6 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { BrandRow, FetchStatus, ListParams } from "../types/brand-types.ts";
+import { readBrandAnswer } from "../utils/brand-answer.ts";
 import { formatListQuery } from "../utils/list-params.ts";
 
 /** How long one request may take, its whole answer included, before it counts as failed (decision 420.7). */
@@ -24,25 +25,29 @@ export function useBrandList(
   params: ListParams,
   onPagePastEnd: () => void,
 ): BrandListState & { retry: () => void } {
-  const [state, setState] = useState<BrandListState>({
-    status: "loading",
-    results: [],
-    count: 0,
-  });
   const [attempt, setAttempt] = useState(0);
   const seqRef = useRef(0);
   const onPagePastEndRef = useRef(onPagePastEnd);
   onPagePastEndRef.current = onPagePastEnd;
 
   const query = formatListQuery(params, true);
+  // The state belongs to one request. Until the present one is settled, the list is loading in the same draw as its
+  // address: drawn later, a control of the old page could take the focus and go away with it (rule F).
+  const request = `${attempt} ${query}`;
+  const [state, setState] = useState<BrandListState & { request: string }>({
+    request: "",
+    status: "loading",
+    results: [],
+    count: 0,
+  });
 
   useEffect(() => {
     const seq = ++seqRef.current;
     const controller = new AbortController();
-    setState((prev) => ({ ...prev, status: "loading" }));
+    const fail = () => setState({ request, status: "error", results: [], count: 0 });
     const timeLimit = setTimeout(() => {
       controller.abort();
-      setState({ status: "error", results: [], count: 0 });
+      fail();
     }, REQUEST_TIMEOUT_MS);
 
     fetch(`/api/brands/${query}`, { signal: controller.signal })
@@ -53,23 +58,21 @@ export function useBrandList(
           return;
         }
         if (!resp.ok) {
-          setState({ status: "error", results: [], count: 0 });
+          fail();
           return;
         }
-        const data = await resp.json();
+        const answer = readBrandAnswer(await resp.json());
         if (seq !== seqRef.current) return;
-        const rows: BrandRow[] = Array.isArray(data.results) ? data.results : [];
-        const total = typeof data.count === "number" ? data.count : rows.length;
-        setState({
-          status: rows.length === 0 ? "empty" : "ready",
-          results: rows,
-          count: total,
-        });
+        if (answer === null) {
+          fail();
+          return;
+        }
+        setState({ request, status: answer.results.length === 0 ? "empty" : "ready", ...answer });
       })
       .catch((err: unknown) => {
         if (seq !== seqRef.current) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
-        setState({ status: "error", results: [], count: 0 });
+        fail();
       })
       .finally(() => clearTimeout(timeLimit));
 
@@ -77,8 +80,9 @@ export function useBrandList(
       clearTimeout(timeLimit);
       controller.abort();
     };
-  }, [query, params.page, attempt]);
+  }, [request, query, params.page]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
-  return { ...state, retry };
+  const { results, count } = state;
+  return { status: state.request === request ? state.status : "loading", results, count, retry };
 }

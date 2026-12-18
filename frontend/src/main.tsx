@@ -4,6 +4,7 @@
 
 import { createRoot } from "react-dom/client";
 import { BrandList } from "./components/brand-list.tsx";
+import { ErrorBoundary } from "./components/error-boundary.tsx";
 import type { IndustryOption } from "./types/brand-types.ts";
 
 const rootEl = document.getElementById("brand-list-root");
@@ -21,5 +22,9 @@ if (rootEl) {
       industries = [];
     }
   }
-  createRoot(rootEl).render(<BrandList industries={industries} />);
+  createRoot(rootEl).render(
+    <ErrorBoundary>
+      <BrandList industries={industries} />
+    </ErrorBoundary>,
+  );
 }
