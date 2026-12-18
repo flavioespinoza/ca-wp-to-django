@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v5 | Thu Dec 17 2026 - 05:27 AM (MST)
+v6 | Thu Dec 17 2026 - 11:20 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -38,21 +38,25 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.1` The command | `manage.py import_wordpress`, in the app `backend/catalog/`. It takes one option, `--prune`. Reason: [spec 000, row `3.2`][s000-3]. |
 | `220.2` The source | The WordPress MariaDB, reached over the compose network with PyMySQL as a plain database connection. It is not a second Django database: the import needs a handful of `SELECT` statements and nothing of the ORM. The whole run reads inside one read-only transaction with one consistent snapshot, so it cannot write to the source even by mistake and sees one moment of it. Reason: [spec 000, row `3.1`][s000-3], [finding `P`][f-p], [finding `BA`][f-ba]. |
 | `220.3` The switch | The command runs only when `WP_IMPORT_ENABLED` is `1`. Compose leaves it unset, so a stack that is simply brought up cannot import by accident, and switching the import off at go-live is the default state. Reason: [D11][d11], [spec 000, row `3.4`][s000-3]. |
-| `220.4` What is read | Posts of type `brand` and `review` with status `publish`; their postmeta, by the value keys only, plus the two Yoast keys for the title and the description; the terms of the `industry` taxonomy; and from `wp_users`, the id and display name of each author of a published review. The underscore-prefixed twin keys are never read. Reason: [finding `O`][f-o], [finding `AW`][f-aw], [spec 000, rows `2.1` to `2.3`][s000-2]. |
+| `220.4` What is read | Posts of type `brand` and `review` that WordPress shows to everyone (decision `220.19`); their postmeta, by the value keys only, plus the two Yoast keys for the title and the description; the terms of the `industry` taxonomy; and from `wp_users`, the id and display name of each author of a published review. The underscore-prefixed twin keys are never read. Reason: [finding `O`][f-o], [finding `AW`][f-aw], [spec 000, rows `2.1` to `2.3`][s000-2]. |
 | `220.5` The order | Industries, reviewers, brands, reviews. Each type is written in its own transaction, and each row inside its own savepoint. Reason: [finding `S`][f-s], [finding `N`][f-n]. |
 | `220.6` Matching and the hash | A row is matched on its WordPress id. Each imported row stores `source_hash`, a SHA-256 of its source values in a fixed order; one new migration adds that field to the four models. The field is text, and it is empty on a row that did not come from the import, so a row planted without it still loads, as the sealed tests of modules 200 and 210 plant theirs. A row whose hash has not changed is not written. Reason: [finding `J`][f-j], [spec 000, row `3.3`][s000-3]. |
 | `220.7` Who owns a field | The import owns every field it reads from WordPress, and writes them on create and on change. Django owns `short_description`: the import fills it when it creates a brand and never writes it again. Reason: [D11][d11], [finding `G`][f-g], [finding `K`][f-k]. |
 | `220.8` The short description | The first 22 words of the brand's plain text, ending in `…` when the text is longer. It is cut by the same function module `210` defines for snippets. Reason: [spec 000, row `1.11`][s000-1], [finding `G`][f-g]. |
 | `220.9` The body, twice | `body_html` is `post_content` exactly as the database holds it. `body_text` is made from it at import and on every model save that writes `body_html` ([module spec 230][s230]): every tag is replaced by a space, character references are decoded, every run of white space becomes one space, and the ends are trimmed. Reason: [spec 000, row `1.9`][s000-1], [finding `I`][f-i]. |
 | `220.10` Dates | `published_at` is `post_date_gmt`, read as UTC. Reason: [finding `F`][f-f]. |
-| `220.11` What rejects a row | A brand with no industry term or more than one; a review whose brand, author, or rating is missing; a rating that is not a whole number from 1 to 5; and any value that does not fit its field. A rejected row is not written, and what the destination already holds for it is left as it is. Reason: [finding `N`][f-n], [finding `H`][f-h], [spec 000, rows `1.8` and `1.12`][s000-1]. |
+| `220.11` What rejects a row | A brand with no industry term or more than one; a review whose brand, author, or rating is missing; a rating that is not a whole number from 1 to 5; a founded year that is not a whole number from 1800 to 2100 or a stored average that is not a number from 0 to 5, the ranges of WordPress's own fields; a number not written in the digits `0` to `9`; and any value that does not fit its field. The value is named, never converted. A rejected row is not written, and what the destination already holds for it is left as it is. Reason: [finding `N`][f-n], [finding `H`][f-h], [spec 000, rows `1.8` and `1.12`][s000-1]. |
 | `220.12` Skipped is not rejected | A review whose brand was not imported, because the brand is not published or was rejected, is skipped and named. Skipping is the rule working; rejecting is the data being wrong. Reason: [finding `O`][f-o], [spec 000, row `1.10`][s000-1]. |
-| `220.13` Exit codes | `0`: the run finished and rejected no row. `1`: the run finished and rejected at least one row. `2`: the run refused to start or could not read the source, and wrote nothing. Reason: [finding `N`][f-n]. |
-| `220.14` Deletes | A row that is gone from the source, or no longer published, is left in the catalog and counted as missing. `--prune` deletes such rows. `--prune` refuses, with exit code `2` and nothing deleted, when the source returns no row at all of a type the catalog holds. Reason: [finding `L`][f-l], [spec 000, row `3.6`][s000-3]. |
+| `220.13` Exit codes | `0`: the run finished and rejected no row. `1`: the run finished and rejected at least one row. `2`: the run refused to start, could not read the source, or could not use the catalog's database. The one line it prints says which. Only a catalog database lost halfway leaves something written: the types already finished, and the next run does the rest. Reason: [finding `N`][f-n]. |
+| `220.14` Deletes | A row that is gone from the source, or no longer published, is left in the catalog and counted as missing, and so is a review whose brand is. `--prune` deletes such rows and counts each one; a review that only the delete of its brand reaches is named too. No run deletes a row without `--prune`. `--prune` refuses, with exit code `2` and nothing deleted, when the source returns no row at all of a type the catalog holds. Reason: [finding `L`][f-l], [spec 000, row `3.6`][s000-3]. |
 | `220.15` Renamed slugs | When the slug of a known brand or review changes in the source, the import updates the slug and records a permanent redirect from the old address to the new one, with `django.contrib.redirects`. That app needs `django.contrib.sites`; both are installed, with one site. Reason: [finding `M`][f-m], [spec 000, row `3.7`][s000-3]. |
 | `220.16` One new package | `PyMySQL==1.2.4` is added to `backend/requirements.txt`. It is pure Python, so the image needs no compiler. Reason: [spec 000, row `0.2`][s000-0]. |
 | `220.17` Tests never write to the shipped data | A test that needs a changed source builds a scratch database inside the `db` container, as a copy of the six tables the import reads, changes the copy, points the import at it with `WP_DB_NAME`, and drops it afterwards. The shipped `wp` database is only read. Reason: [D28][d28], [finding `P`][f-p]. |
 | `220.18` The ported proof | The audit's probe of the stored average against the reviews (run 1 N01), printed in the audit with its output, is run by a test against the source, and its numbers are compared with what the API returns after the import. Reason: [the audit, Decision 1, the probe][d1-d6], [Open Items][open-items]. |
+| `220.19` Protected posts | A post with a password has the status `publish`, and WordPress shows visitors a form in place of its text. The import treats it as not published: skipped and named, its password never printed. One that was imported before it was protected is missing, and stays until `--prune`. Reason: [finding `O`][f-o], [spec 000, row `1.10`][s000-1]. |
+| `220.20` One import at a time | Before it reads anything, the import takes an advisory lock in the catalog's PostgreSQL database. A second run started meanwhile exits `2` and writes nothing. The lock ends with the connection, so a run that dies cannot leave it behind. Reason: [finding `N`][f-n]. |
+| `220.21` A silent source | 30 seconds without a byte from the source, on a read or a write, ends the run with exit code `2`. A long answer that keeps coming is not cut. Reason: [finding `BA`][f-ba]. |
+| `220.22` A slug that changes hands | One run settles it. A row that gives up a slug is written before the row that takes it, and rows that pass their slugs round, such as two that swap, are written together or not at all. A new post on the slug of a row WordPress no longer publishes takes that row over. A known row that wants such a slug gets it when `--prune` runs, and is rejected with the reason when it does not. Reason: [D45][d45], [finding `M`][f-m], [finding `L`][f-l]. |
 
 ## Design
 
@@ -69,7 +73,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ### What The Command Prints
 
-- **`A`**: `One Line Per Named Row` -- for every rejected or skipped row, one line: the word `rejected` or `skipped`, the type, the WordPress id as `wp_post_id=12`, a colon, and the reason in plain words. The line MUST NOT hold a password, a connection string, or a stack trace.
+- **`A`**: `One Line Per Named Row` -- for every rejected or skipped row, one line: the word `rejected` or `skipped`, the type, the WordPress id as `wp_post_id=12`, a colon, and the reason in plain words. The line MUST NOT hold a password, a connection string, or a stack trace. Three more lines name what a run did to rows WordPress no longer publishes: `replaced`, `kept on brand`, and `pruned review` (decisions `220.14` and `220.22`).
 - **`B`**: `Four Summary Lines` -- last, one line for each type, in the order of the import, in exactly this form:
 
 ```txt
@@ -85,10 +89,10 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 
 - **`A`**: `Read Only` -- the command MUST open its source transaction as read-only before its first query and MUST NOT run a statement that writes to the source.
 - **`B`**: `Unchanged Means Untouched` -- a row whose hash is unchanged MUST NOT be saved, so its `updated_at` does not move.
-- **`C`**: `Never Django's Fields` -- an update MUST name the fields it writes, and `short_description` MUST NOT be among them.
+- **`C`**: `Never Django's Fields` -- an update MUST name the fields it writes, and `short_description` MUST NOT be among them. The one exception is a brand that takes over a stale row (decision `220.22`) whose `short_description` nobody edited: it gets the new brand's.
 - **`D`**: `Stored Slugs` -- a slug MUST be `post_name` as stored. It MUST NOT be built from a title.
 - **`E`**: `Reviewers` -- a reviewer row MUST be made for each author of at least one published review, with `wp_user_id` and the display name. The location and the byline stay on each review.
-- **`F`**: `One Row Fails Alone` -- an error while writing one row MUST roll back that row's savepoint only.
+- **`F`**: `One Row Fails Alone` -- an error while writing one row MUST roll back that row's savepoint only. Rows that pass their slugs round share one savepoint (decision `220.22`).
 - **`G`**: `A Refusal Writes Nothing` -- every check that can end in exit code `2` MUST happen before the first write.
 
 ### The Plan For 100 Times The Data
@@ -129,6 +133,7 @@ backend/
     wp_source.py                         the read-only connection and the SELECT statements
     management/commands/import_wordpress.py
   tests/acceptance/test_i36_module_220.py
+  tests/acceptance/test_i179_importer.py  twelve tests for the holes found in the finished build
 docker-compose.yml                       the WP_ settings added to the web service
 README.md                                one section added: Run The Migration, and run it again
 docs/evidence/                           the evidence file for this module's build
@@ -214,7 +219,9 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
+| Dec 17 2026 | v6 | Nine holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.19` to `220.22` are new: protected posts, one import at a time, a silent source, and a slug that changes hands ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC12` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. No criterion of this spec and no sealed test changed. |
 
+[d45]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
 [s000-2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#2-postmeta-strategy
