@@ -36,9 +36,9 @@ IMPORT_LOCK = 220_020
 # What WordPress's own field takes as a founded year (`wp-content/mu-plugins/acf-fields.php`).
 FOUNDED_YEARS = range(1800, 2101)
 # Where WordPress keeps each text the import stores, so a note can name the table and the field (decision 220.24).
-# A field left out here is not searched: a new text field gets its line here too.
+# A field left out here is not searched: a new text field gets its line here too. A slug cannot hold a script.
 WP_PLACES = {
-    Industry: {"name": "terms.name", "slug": "terms.slug"},
+    Industry: {"name": "terms.name"},
     Reviewer: {"display_name": "users.display_name"},
     Brand: {
         "name": "posts.post_title",
@@ -91,13 +91,13 @@ def whole_number(value, what):
         raise Rejected(f"{what} {value!r} is not a whole number") from None
 
 
-def usable_slug(value):
-    """Return a stored slug unchanged, or raise `Rejected` when no page could answer at it (decision 220.11).
+def usable_slug(value, so="no page could answer at it"):
+    """Return a stored slug unchanged, or raise `Rejected` when it is not usable; `so` says why (decision 220.11).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-e
     """
     if not SLUG_RE.fullmatch(value):
-        raise Rejected(f"slug {value!r} is not one WordPress writes, so no page could answer at it")
+        raise Rejected(f"slug {value!r} is not one WordPress writes, so {so}")
     return value
 
 
@@ -264,10 +264,14 @@ class Command(BaseCommand):
         self.published = published = {}
         self.replaced = []
 
-        industry_plans = [
-            Plan(row["term_id"], {"name": row["name"], "slug": row["slug"]}) for row in data["industries"]
-        ]
-        published["industries"] = {plan.wp_id for plan in industry_plans}
+        industry_plans = []
+        published["industries"] = {row["term_id"] for row in data["industries"]}
+        for row in data["industries"]:
+            try:
+                values = {"name": row["name"], "slug": usable_slug(row["slug"], "the filter could not use it")}
+                industry_plans.append(Plan(row["term_id"], values))
+            except Rejected as exc:
+                self.name_row("rejected", "industry", "wp_term_id", row["term_id"], str(exc))
         industries = self.write("industries", Industry, "wp_term_id", industry_plans, {})
 
         reviewer_plans = [Plan(uid, {"display_name": name}) for uid, name in sorted(data["users"].items())]
