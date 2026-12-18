@@ -400,7 +400,7 @@ They print `401` (no token), `403` (a `reader`), and `200` (an `editor`) ([D8](d
 The endpoint ([module spec 330](docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md)):
 
 - **The Answers** -- no token or a bad one, a refresh token included, is `401`. A `reader` is `403`. An `editor` is `200` with the brand's row. An unknown slug is `404`. Any method but `PATCH` and `OPTIONS` is `405`.
-- **What A Body May Hold** -- exactly one key, `short_description`: text, not blank, at most 500 characters. Anything else is `400`, and nothing is written.
+- **What A Body May Hold** -- exactly one key, `short_description`: a JSON string, not blank, at most 500 characters, holding no HTML tag or comment. Anything else is `400`, and nothing is written: a number such as `123`, `true`, a list, or a value with `<script>`, `<b>`, `</p>`, or `<!-- -->` in it. Text that only uses `&`, `<`, or `>`, such as `AT&T`, `rated <3 by users`, or `5 > 4`, is stored as sent ([issue #171](https://github.com/flavioespinoza/ca-wp-to-django/issues/171)).
 - **The Address** -- the slug is matched in lower case, with or without the final slash. A write is never redirected for a missing slash (when `DJANGO_SECURE_SSL_REDIRECT=1` is on, a `PATCH` over plain HTTP still answers `301` to HTTPS).
 - **Public Stays Public** -- `GET /api/brands/` and the pages check no token.
 - **If The Key File Is Missing** -- the endpoint answers `503`. The public addresses go on answering.
@@ -571,7 +571,7 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-173 passed
+184 passed
 39 passed
 18 passed, 1 deselected
 6 passed
@@ -653,7 +653,7 @@ evidence ok: 14/14 criteria verified
 evidence ok: 34/34 criteria verified
 evidence ok: 38/38 criteria verified
 evidence ok: 15/15 criteria verified
-docstrings ok: 145 files checked
+docstrings ok: 146 files checked
 ```
 
 The exceptions are modules 200, 210, 300, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
