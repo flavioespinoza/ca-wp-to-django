@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v10 | Fri Dec 18 2026 - 03:24 AM (MST)
+v11 | Fri Dec 18 2026 - 09:19 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -49,7 +49,7 @@ The second Django project: the auth service, in its own container with its own d
 | `310.12` Settings from the environment | `AUTH_SECRET_KEY`, `AUTH_DEBUG` (off unless `1`), `AUTH_ALLOWED_HOSTS` (never `*`), the database settings, `AUTH_TOKEN_ISSUER`, and `AUTH_TOKEN_AUDIENCE`, each with a local default in compose. Reason: [finding `BB`][f-bb]. |
 | `310.13` Health | `GET /healthz/` answers as the main app's does: `200` with `ok` and `ok`, or `503` when its database cannot be reached. Reason: [finding `BB`][f-bb]. |
 | `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted inside a locked transaction so concurrent refreshes allow at most one winner, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
-| `310.15` Unusable signing keys, and other errors | When the private or public key file is missing, unreadable, empty, or not a valid key on login or refresh, the service answers `503` with a plain JSON error body and logs the unusable path (never the key content) rather than crashing `500`. Login loads both keys before it checks the password, so the answer is the same `503` for a right password, a wrong one, and an unknown name. A database that cannot be reached is a JSON `503` too, an unhandled error is a JSON `500`, and a request refused before any view is a JSON `400`, each with one fixed `detail`. Every `503` and `500` is written to the log with its path, and an error with its class and its code lines and without its message, which can repeat what the caller sent. Reason: [spec 000, row `7.2`][s000-7], [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178). |
+| `310.15` Unusable signing keys, and other errors | When the private or public key file is missing, unreadable, empty, or not a valid key on login or refresh, the service answers `503` with a plain JSON error body and logs the unusable path (never the key content) rather than crashing `500`. Login loads both keys before it checks the password, so the answer is the same `503` for a right password, a wrong one, and an unknown name. A database that cannot be reached is a JSON `503` too, an unhandled error is a JSON `500`, a request refused before any view is a JSON `400`, and an address the service does not have, such as `/api/token` without its last slash, is a JSON `404`, each with one fixed `detail`. Every `503` and `500` is written to the log with its path, and an error with its class and its code lines and without its message, which can repeat what the caller sent. Reason: [spec 000, row `7.2`][s000-7], [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), [issue #210](https://github.com/flavioespinoza/ca-wp-to-django/issues/210). |
 | `310.16` A health check on `auth` | `auth` has a container health check that asks its own `/healthz/` on port `8001` from inside the container, with the Python the image already holds, sending the first host of `AUTH_ALLOWED_HOSTS` as the Host header. `docker compose up --wait` then returns only once the service answers. Reason: [issue #188][i188], [finding `BB`][f-bb]. |
 
 ## Design
@@ -62,7 +62,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`B`**: `Refresh` -- `POST /api/token/refresh/` takes JSON with `refresh`. `200`: a new `access` and a new `refresh`. `401`: the token is not a refresh token, was already used, has expired, was issued before the account's password was last set or the account was last set inactive, or belongs to an account that is not active. `400` and `503`: as for a login.
 - **`C`**: `What An Access Token Holds` -- exactly `sub`, `role`, `token_type`, `ver`, `iss`, `aud`, `iat`, `exp`, and `jti`, and nothing else: no username, no email, no internal id.
 - **`D`**: `What A Refresh Token Is For` -- it MUST be refused by anything that expects an access token, and an access token MUST be refused by the refresh endpoint.
-- **`E`**: `Nothing Else Is Served` -- the service has these two endpoints and `/healthz/`. Any other path answers `404`.
+- **`E`**: `Nothing Else Is Served` -- the service has these two endpoints and `/healthz/`. Any other path answers `404`, as JSON (decision `310.15`).
 
 ### Rules
 
@@ -98,6 +98,7 @@ authservice/
     keys.py                     load, make, and rotate the key pair
     management/commands/        create_account, set_password, set_role, set_active, rotate_keys
   tests/acceptance/test_i34_module_310.py
+  tests/acceptance/test_i210_module_310.py  one test for an address the service does not have
 docker-compose.yml              two services added: auth, auth-db; two volumes for keys
 README.md                       one section added: the auth service, and how to get a token
 docs/evidence/                  the evidence file for this module's build
@@ -142,15 +143,16 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I131-AC4`**: Given an editor who logged in and was then given the role `reader`, When `POST /api/token/refresh/` is called with the refresh token, Then both the new access token and the new refresh token carry the role `reader`, and the new refresh token is still refused by `verify_access_token` with the reason `wrong_type`. Planted fault: rotation copies the old `role` claim onto the new refresh token. Prior proof: none.
 - **`I131-AC5`**: Given an editor's refresh token, When eight concurrent `POST /api/token/refresh/` requests send that same token at once against PostgreSQL, Then exactly one answers `200` and the other seven answer `401`. Planted fault: refresh blacklisting runs without a transaction lock and ignores whether the blacklist row was newly created, allowing multiple concurrent refreshes to succeed. Prior proof: none.
 - **`I131-AC6`**: Given an existing private or public key file that is empty or contains non-key text such as `garbage`, When `POST /api/token/` or `POST /api/token/refresh/` is called, Then the status is `503` with a plain JSON error body that does not leak the key path, key content, or a traceback, and the server log records the unusable key path without logging its contents. Planted fault: `load_private_key` or `load_public_key` only catches `OSError` and returns the empty or invalid text, so PyJWT raises `InvalidKeyError` and the endpoint answers `500`. Prior proof: none.
+- **`I210-AC1`**: Given the stack up, When an address the service does not have is called, `/api/token` and `/api/token/refresh` without their last slash among them, Then the status is `404`, the content type is `application/json`, and the body is one fixed text. Planted fault: no `handler404` is set, so the framework's HTML page answers. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 36 |
-| `runtime_seconds_max` | 360 |
+| `test_count_max` | 38 |
+| `runtime_seconds_max` | 390 |
 
-- **`A`**: `Where The Numbers Come From` -- 24 criteria (18 original plus `I131-AC1` to `I131-AC6`), with half again as headroom, rounded up (`ceil(24 * 1.5)`), gives 36 tests. The run time is an estimate, not a measurement on PostgreSQL: 10 seconds a test for 36 tests gives 360 seconds (already a multiple of 30). Both numbers are tuned once the new criteria are timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 25 criteria (18 original, `I131-AC1` to `I131-AC6`, and `I210-AC1`), with half again as headroom, rounded up (`ceil(25 * 1.5)`), gives 38 tests. The run time is an estimate, not a measurement on PostgreSQL: 10 seconds a test for 38 tests gives 380 seconds, rounded up to the next 30. Both numbers are tuned once the new criteria are timed on Docker and PostgreSQL. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -185,6 +187,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 18 2026 | v8 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), its auth half of four holes: decision `310.10` says `set_active false` ends every earlier session, decision `310.15` says how a database that is down and an unhandled error are answered and logged, and Contract `A` and `B` name a body nested too deeply. The tests are in `authservice/tests/acceptance/test_i178_errors_module_310.py`. No criterion and no sealed test changed. |
 | Dec 18 2026 | v9 | Added decision `310.16`, a container health check on `auth`; its tests are in `backend/tests/acceptance/test_i188_health_checks.py` (spec 100, decision `100.14`). No criterion changed. |
 | Dec 18 2026 | v10 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `310.3` gives the account the service's own username rule, Django's characters with spaces between them, in migration `0002_username_with_spaces`. No stored row, no criterion, and no sealed test changed. |
+| Dec 18 2026 | v11 | For [issue #210](https://github.com/flavioespinoza/ca-wp-to-django/issues/210): decision `310.15` and Contract `E` say that an address the service does not have is a JSON `404`, with `I210-AC1` in `authservice/tests/acceptance/test_i210_module_310.py` (25 criteria in all). The budget is 38 tests and 390 seconds, by the same rule as before. No other decision, no other criterion, and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach

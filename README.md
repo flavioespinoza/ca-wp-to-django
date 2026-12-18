@@ -313,7 +313,7 @@ reviews: created 0, updated 0, unchanged 60, rejected 0, skipped 0, missing 0, p
 ```
 
 - **One Cut-Over** -- after go-live, leave `WP_IMPORT_ENABLED` off. Django then owns every row ([D11](docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row)).
-- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>` or `rejected account wp_user_id=<id>: <reason>`, it is not written, and the rest is imported. A value the import cannot take, such as an average of `NaN` or a slug no page could answer at, is named, never converted.
+- **A Bad Row Is One Bad Row** -- it is printed as `rejected <type> wp_post_id=<id>: <reason>` (`wp_term_id` for an industry) or `rejected account wp_user_id=<id>: <reason>`, it is not written, and the rest is imported. A value the import cannot take, such as an average of `NaN` or a slug no page could answer at and no filter could use, is named, never converted.
 - **Protected Posts Stay Private** -- a brand or review that WordPress protects with a password is skipped and named ([decision `220.23`](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions)).
 - **A Slug That Changes Hands** -- a brand made again in WordPress on the same slug takes the old row's place, and brands that swap slugs are written together ([D45](docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given)).
 - **A Script Is Named, Not Cleaned** -- each field that holds a script is named on a `noted` line and imported unchanged, and the exit code stays `0` for it ([what is looked for](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#scripts-in-the-data)).
@@ -581,8 +581,8 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-283 passed
-59 passed
+287 passed
+64 passed
 22 passed, 1 deselected
 11 passed
 1 passed
@@ -647,7 +647,7 @@ gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
   --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116), then the band and content classes (issue #161)"
 gate 500 a331a7e backend/tests/acceptance/test_i28_module_500.py \
-  --allow-seal-break "the upgrade example follows the library's patch release 1.0.1 (issue #162)"
+  --allow-seal-break "the upgrade example follows the library's patch release 1.0.1 (issue #162), then the test tells a block that runs it from a block that names it (issue #209)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -655,23 +655,23 @@ python3 scripts/trust-gates/check-docstrings.py
 evidence ok: 10/10 criteria verified
 evidence ok: 24/24 criteria verified
 evidence ok: 19/19 criteria verified
-evidence ok: 23/23 criteria verified
+evidence ok: 25/25 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 22/22 criteria verified
-evidence ok: 24/24 criteria verified
-evidence ok: 18/18 criteria verified
+evidence ok: 25/25 criteria verified
+evidence ok: 19/19 criteria verified
 evidence ok: 19/19 criteria verified
 evidence ok: 16/16 criteria verified
 evidence ok: 16/16 criteria verified
 evidence ok: 34/34 criteria verified
 evidence ok: 48/48 criteria verified
-evidence ok: 15/15 criteria verified
-docstrings ok: 179 files checked
+evidence ok: 17/17 criteria verified
+docstrings ok: 183 files checked
 ```
 
-The exceptions are modules 200, 210, 300, 320, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). Module 320's test of an unknown role planted `author`; the import gives an author an account since [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), so the test plants `moderator`, a role WordPress does not have ([evidence of module 320](docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 200, 210, 300, 320, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). This module's test also took the block above for the one that runs it, because the block names its file, and left it out; since [issue #209](https://github.com/flavioespinoza/ca-wp-to-django/issues/209) only a block that runs `pytest` on the file or its folder counts ([evidence of this module](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#which-block-runs-this-test)). Module 320's test of an unknown role planted `author`; the import gives an author an account since [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), so the test plants `moderator`, a role WordPress does not have ([evidence of module 320](docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Code Documentation
 
