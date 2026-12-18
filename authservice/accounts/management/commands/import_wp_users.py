@@ -90,7 +90,9 @@ class Command(BaseCommand):
 
         An existing `wp_user_id` is checked first, so such an account is never
         written (decision 320.7). A taken `username` rejects the WordPress user
-        and leaves the account that holds it untouched (decision 320.9).
+        and leaves the account that holds it untouched (decision 320.9). Normalizing
+        a login can add a plain space, as it does for a no-break one; such a login
+        is rejected, not changed (decision 320.5).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ai
         """
@@ -107,6 +109,9 @@ class Command(BaseCommand):
                 self.reject(tally, wp_user_id, reason)
                 continue
             username = Account.normalize_username(user["user_login"] or "")
+            if username.count(" ") != (user["user_login"] or "").count(" "):
+                self.reject(tally, wp_user_id, "username: normalizing the login would put a plain space in it")
+                continue
             if Account.objects.filter(username=username).exists():
                 self.reject(tally, wp_user_id, f"the username {username!r} belongs to another account")
                 continue
