@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v28 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
+v31 | Updated: Fri Dec 18 2026 - 03:25 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -389,3 +389,11 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** separating where the app runs from how it behaves avoids silent defaults (which could hide a preview watermark or leak a development watermark in production) and keeps debugging, host allow-lists, and credentials independent per Twelve-Factor App configuration ([issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116)).
 - **Proof:** `backend/config/settings.py` (`ENVIRONMENT = _environment()`) and criteria `I116-AC1`, `I116-AC2` of module spec 100.
 - **Session point:** issue #116.
+
+## D47. Every Role WordPress Ships Gets An Account
+
+- **Time:** Fri Dec 18 2026 - 03:25 AM (MST)
+- **What:** the account import maps the five roles WordPress ships. `administrator` and `editor` become `editor`; `author`, `contributor`, and `subscriber` become `reader`. The stored value is read strictly, as PHP's serialized array of role names to true or false, and exactly one role must be true. A malformed value, any other role, more than one, or none is rejected and named. This replaces decision `320.6` of [module spec 320](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#decisions), which mapped `administrator` and `subscriber` only and searched the text for the name. One sealed test changed with it: `I33-AC12` planted `author` as its unknown role, and now plants `moderator`, a role WordPress does not have.
+- **Why:** `CHALLENGE.md` line 85 asks that the `wp_users` accounts exist in the auth service after migration, and an editor, an author, or a contributor had none. An editor keeps the right to edit; an author and a contributor get the role that can change nothing, and an operator can raise it. The search took a role's name from inside another string, or from a value WordPress itself could not read, and made an `editor` of it; three reviews of the finished build showed that. A reader for this one shape is some forty lines and uses plain string methods ([D13](#d13-two-code-conventions-for-this-repository)), so no package was added. The shipped data holds only administrators and subscribers, each well formed ([finding `AG`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ag)), so a run on it gives the same nine accounts as before.
+- **Proof:** [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), which holds the lead's decision on the roles, and `authservice/tests/acceptance/test_i180_roles_module_320.py`. The change to the sealed test, with the lead's answer, is item `AE` of [the evidence of module 320](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break).
+- **Session point:** issue #180, item B.

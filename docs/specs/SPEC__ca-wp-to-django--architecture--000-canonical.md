@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md`
 
-v10 | Thu Dec 17 2026 - 05:27 AM (MST)
+v11 | Fri Dec 18 2026 - 03:25 AM (MST)
 
 **Status:** Active
 **Type:** Architecture Spec
@@ -87,7 +87,7 @@ Six rows rest on no audit finding: `0.7`, `5.1`, `5.2`, `5.4`, `5.5`, and `5.6`.
 | `3.8` One hundred times the data | The same command, switched to batches: read the source in key order by primary key, compare hashes a batch at a time, and write changed rows with one bulk upsert per batch. This path is designed here and not built for 65 rows. Reason: [finding `R`][f-r]. |
 | `3.9` Importing accounts | Create only. A re-run never changes the password, the role, or the active flag of an account that already exists. Reason: [finding `AI`][f-ai]. |
 | `3.10` Passwords | Reset. An imported account gets no usable password, and an operator sets one with a management command. No WordPress hash is carried over, so no custom hasher is written and the seeded `changeme` and `admin` passwords do not survive. Reason: [finding `AF`][f-af]. |
-| `3.11` Roles | WordPress `administrator` becomes `editor`; `subscriber` becomes `reader`. Reason: [finding `AG`][f-ag]. |
+| `3.11` Roles | WordPress `administrator` and `editor` become `editor`; `author`, `contributor`, and `subscriber` become `reader`. Any other role is rejected. Reason: [D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account), [finding `AG`][f-ag]. |
 
 ### 4. API Contract
 
@@ -213,6 +213,7 @@ MariaDB (read-only connection) --> import_wordpress
 | Dec 15 2026 | v8 | Row `6.4` says what the app layer may do to a block of the theme: add to it, and not change it. The first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113) found that nothing held it to that. Row `6.1` says that both layers use `abstracts/`. |
 | Dec 15 2026 | v9 | Row `4.5` adds `headquarters` (text, empty when the brand has none) to a brand row on `GET /api/brands/` with no other field changed, and row `5.3` notes that an empty headquarters shows no city line ([issue #139][i139]). |
 | Dec 17 2026 | v10 | Replaced the non-existent `wpimport/` path in the repository layout with `backend/catalog/management/commands/import_wordpress.py` (issue #150). |
+| Dec 18 2026 | v11 | Row `3.11` maps the five roles WordPress ships, not two ([issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), [D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account)). |
 
 [d1-e1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d1-e1
 [d2-d2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#d2-d2

@@ -56,7 +56,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
 - `set_password` and `set_active false` end every earlier session of the account; a key file that cannot be used answers `503` everywhere, so the write endpoint no longer says `401` to a good token and login no longer tells a right password from a wrong one; and the auth service answers its errors as JSON, writes each `500` and `503` to the log without the error's message, and answers `400` to JSON nested too deeply (issue [#178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178)).
-- `import_wp_users` makes an account for a WordPress login that holds spaces, such as `mike t`, which was rejected before (issue [#180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180)).
+- `import_wp_users` makes an account for every role WordPress ships: `editor` becomes `editor`, `author` and `contributor` become `reader`. It reads the stored roles strictly, so a malformed value is rejected and never makes an `editor`. It takes a login that holds spaces, such as `mike t`, and rejects and names one that would be stored other than WordPress wrote it. One sealed test changed with the roles, the ninth recorded exception (issue [#180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180)).
 
 ### Removed
 
