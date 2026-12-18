@@ -233,6 +233,29 @@ test("I184-AC4: Back with Previous focused, and Forward with Next focused, move 
   }
 });
 
+// Planted fault: the new page number is drawn over the old rows first, and the loading state comes in a later draw. A
+// control that takes the focus in between goes away with it.
+test("I184-AC4: once the next page is asked for, no control of the old page can take the focus", async () => {
+  await withPage(chromium, async (page) => {
+    await openList(page);
+    await cards(page).nth(11).waitFor();
+    await page.evaluate(() => {
+      window.__overOldRows = 0;
+      new MutationObserver(() => {
+        const paging = document.querySelector(".pagination__status")?.textContent ?? "";
+        if (!paging.startsWith("Page 2") || document.querySelectorAll("article.card").length !== 12) return;
+        window.__overOldRows += 1;
+        document.querySelector(".pagination button").focus();
+      }).observe(document.getElementById("brand-list-root"), { childList: true, subtree: true, characterData: true });
+    });
+    await tabTo(page, "button", "Next");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.querySelectorAll("article.card").length === 1);
+    const { focus } = await view(page);
+    assert.deepEqual({ overOldRows: await page.evaluate(() => window.__overOldRows), focus }, { overOldRows: 0, focus: "brand-list-heading" });
+  });
+});
+
 // Planted fault: only the paging buttons are looked after.
 for (const { name, plan, reach } of [
   {
