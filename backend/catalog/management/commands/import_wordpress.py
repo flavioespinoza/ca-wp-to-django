@@ -146,6 +146,33 @@ class Plan:
         self.source_hash = source_hash(self.values)
 
 
+def write_order(plans, existing):
+    """Return the plans in groups, so that a row gives up its slug before another takes it (D45).
+
+    A group is one plan, or a ring: rows that pass their slugs round, such as
+    two that swap. In a ring the first plan wants the slug of the last, and
+    every other plan wants the slug of the one before it.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    holders = {row.slug: wp_id for wp_id, row in existing.items() if hasattr(row, "slug")}
+    by_id = {plan.wp_id: plan for plan in plans}
+    placed, groups = set(), []
+    for plan in plans:
+        chain = []
+        while plan is not None and plan.wp_id not in placed:
+            placed.add(plan.wp_id)
+            chain.append(plan)
+            row = existing.get(plan.wp_id)
+            unchanged = row is not None and row.source_hash == plan.source_hash
+            plan = None if unchanged else by_id.get(holders.get(plan.values.get("slug")))
+        ring = next((place for place, link in enumerate(chain) if link is plan), len(chain))
+        if ring < len(chain):
+            groups.append(chain[ring:][::-1])
+        groups.extend([link] for link in reversed(chain[:ring]))
+    return groups
+
+
 class Command(BaseCommand):
     """Import industries, reviewers, brands, and reviews from WordPress; `--prune` deletes rows gone from it.
 
@@ -373,6 +400,8 @@ class Command(BaseCommand):
     def write(self, label, model, key, plans, refs, path_prefix=None):
         """Write one type's plans in one transaction, each row in its own savepoint; return `{wp id: row}`.
 
+        Rows that pass their slugs round share one savepoint: all of them are written or none (D45).
+
         A row whose hash is unchanged is not saved. An update names the fields
         it writes, never `short_description`. A row that fails rolls back alone.
 
@@ -386,25 +415,46 @@ class Command(BaseCommand):
         stale = {row.slug: row for row in gone.values() if hasattr(row, "slug")}
         written = {}
         with transaction.atomic():
-            for plan in plans:
+            for group in write_order(plans, existing):
+                done = []
                 try:
                     with transaction.atomic():
-                        values = self.resolve(plan.values, refs)
-                        row, outcome = self.write_row(model, key, plan, values, existing, stale, path_prefix)
-                    written[plan.wp_id] = row
-                    tally[outcome] += 1
-                except Rejected as exc:
-                    self.name_row("rejected", singular, key, plan.wp_id, str(exc))
+                        if len(group) > 1:
+                            # The last row of a ring lets go of its slug first; this name is never committed.
+                            last = existing[group[-1].wp_id]
+                            model.objects.filter(pk=last.pk).update(slug=uuid4().hex)
+                        for plan in group:
+                            values = self.resolve(plan.values, refs)
+                            done.append(self.write_row(model, key, plan, values, existing, stale, path_prefix))
+                        if len(group) > 1 and path_prefix:
+                            for plan in group:
+                                self.clear_redirect(path_prefix, plan.values["slug"])
                 except OperationalError:
                     # The database's trouble, never the row's: the run ends (decision 220.13).
                     raise
-                except DatabaseError as exc:
-                    reason = self.slug_holder(model, key, plan) if isinstance(exc, IntegrityError) else None
-                    if reason is None:
-                        detail = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
-                        reason = f"does not fit the catalog: {detail}"
-                    self.name_row("rejected", singular, key, plan.wp_id, reason)
+                except (Rejected, DatabaseError) as exc:
+                    failed = group[min(len(done), len(group) - 1)]
+                    self.name_row("rejected", singular, key, failed.wp_id, self.why_rejected(model, key, failed, exc))
+                    for plan in group:
+                        if plan is not failed:
+                            self.name_row("rejected", singular, key, plan.wp_id, self.slug_holder(model, key, plan))
+                else:
+                    for plan, (row, outcome) in zip(group, done, strict=True):
+                        written[plan.wp_id] = row
+                        tally[outcome] += 1
         return written
+
+    def why_rejected(self, model, key, plan, exc):
+        """Return the reason one row was rejected, in plain words where the cause is a slug another row holds.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
+        """
+        if isinstance(exc, Rejected):
+            return str(exc)
+        if isinstance(exc, IntegrityError) and (reason := self.slug_holder(model, key, plan)):
+            return reason
+        detail = str(exc).strip().splitlines()[0] if str(exc).strip() else exc.__class__.__name__
+        return f"does not fit the catalog: {detail}"
 
     def write_row(self, model, key, plan, values, existing, stale, path_prefix):
         """Create, update, or leave one row; return it and the count it belongs to.
@@ -421,6 +471,8 @@ class Command(BaseCommand):
         if row is None and in_the_way is None:
             row = model(**{key: plan.wp_id}, **values, **plan.create_only, source_hash=plan.source_hash)
             row.save()
+            if path_prefix:
+                self.clear_redirect(path_prefix, row.slug)
             return row, "created"
 
         fields = [*values, "source_hash"]
@@ -459,6 +511,7 @@ class Command(BaseCommand):
         elif in_the_way is not None:
             # Until this run's prune deletes it, the stale row waits at the address just given up.
             model.objects.filter(pk=in_the_way.pk).update(slug=old_slug)
+            in_the_way.slug = old_slug
             stale[old_slug] = in_the_way
         return row, "updated"
 
@@ -525,8 +578,15 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
         """
         old_path, new_path = f"/{path_prefix}/{old_slug}/", f"/{path_prefix}/{new_slug}/"
-        Redirect.objects.filter(site_id=settings.SITE_ID, old_path=new_path).delete()
+        self.clear_redirect(path_prefix, new_slug)
         Redirect.objects.update_or_create(site_id=settings.SITE_ID, old_path=old_path, defaults={"new_path": new_path})
+
+    def clear_redirect(self, path_prefix, slug):
+        """Remove the redirect from an address a row now holds, so it can never send a reader away from that row.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
+        """
+        Redirect.objects.filter(site_id=settings.SITE_ID, old_path=f"/{path_prefix}/{slug}/").delete()
 
     def missing_and_prune(self, label, model, key, published_ids, prune):
         """Count catalog rows gone from the source as missing; with `--prune`, delete them (decision 220.14).
