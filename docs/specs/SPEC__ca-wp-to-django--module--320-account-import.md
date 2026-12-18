@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`
 
-v5 | Fri Dec 18 2026 - 03:25 AM (MST)
+v6 | Fri Dec 18 2026 - 07:41 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -47,6 +47,7 @@ One command in the auth service, `manage.py import_wp_users`, that creates an ac
 | `320.12` Tests never write to the shipped data | A test that needs a changed source uses a scratch database it builds and drops inside the `db` container, as the content import's tests do. Reason: [D28][d28], [module spec 220, decision `220.17`][s220], [finding `P`][f-p]. |
 | `320.13` One new package | `PyMySQL==1.2.4` is added to `authservice/requirements.txt`. Reason: [spec 000, row `0.2`][s000-0]. |
 | `320.14` The roles WordPress ships | Replaces decision `320.6`. WordPress `administrator` and `editor` become `editor`; `author`, `contributor`, and `subscriber` become `reader`. The stored value is read as what it is, PHP's serialized array of role names to true or false, from its first byte to its last (`accounts/wp_roles.py`, no new package). Exactly one role must be set to true. A user whose value is malformed, or who has another role, more than one, or none, is rejected and named, so nobody is given a role by a guess. Reason: [D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account), [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag], [D13][d13]. |
+| `320.15` One import at a time | Before it reads anything, the import takes an advisory lock in the auth service's PostgreSQL database, as the content import does in the catalog's ([module spec 220, decision `220.20`][s220]). A second run started meanwhile writes nothing, prints `another import is running; nothing was written`, and exits `2`. The lock ends with the connection, so a run that dies cannot leave it behind. Its number is `320015`, and the content import's is `220020`: they are in two databases and could not meet, and two numbers leave nobody wondering. Reason: [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207), [finding `N`][f-n]. |
 
 ## Design
 
@@ -83,6 +84,7 @@ authservice/
     wp_roles.py                            the strict reader of the stored roles value
     management/commands/import_wp_users.py
   tests/acceptance/test_i33_module_320.py
+  tests/acceptance/test_i207_module_320.py  three tests for one import at a time
 docker-compose.yml                         the WP_ settings added to the auth service
 README.md                                  the migration section gains the account import and the password step
 docs/evidence/                             the evidence file for this module's build
@@ -116,15 +118,18 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I33-AC13`**: Given an account named `mike_t` made by an operator with the role `editor`, and then the shipped source imported, When the accounts are dumped, Then the output of the import holds a line starting `rejected account wp_user_id=3:`, and the `mike_t` account still has the role `editor` and no `wp_user_id`. Planted fault: the import takes the existing account over and gives it the WordPress user's id and role. Prior proof: finding `AH` (run 4 F67).
 - **`I33-AC14`**: Given the scratch source imported, a password set for `kenji_o`, and user 9 then deleted from the scratch source, When the import is run again and `kenji_o` logs in, Then the last line reads missing `1`, and the login answers `200`. Planted fault: the import deletes an account whose WordPress user is gone. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
 - **`I33-AC15`**: Given the scratch source imported and a tenth user then added to it with the role `subscriber`, When the import is run again, Then the last line reads `created 1, existing 9`. Planted fault: the import refuses to run once any account exists. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
+- **`I207-AC1`**: Given the shipped source and an import that is held at its first account, When a second import is run, Then it exits `2`, its one line reads `another import is running; nothing was written`, and no account was written; the first run then ends with created `9`, and a run after both reads `created 0, existing 9`. Planted fault: no lock is taken. Prior proof: none.
+- **`I207-AC2`**: Given the shipped source and an import that is killed while it holds the lock, When the import is run again, Then the exit code is `0` and the last line reads created `9`. Planted fault: the lock is a row in a table, which a killed run leaves there. Prior proof: none.
+- **`I207-AC3`**: Given the auth database cannot be reached, When the import is run, Then the exit code is `2` and the output is one line that names the auth database and not its host. Planted fault: the lock is taken outside the block that catches a database error. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 23 |
-| `runtime_seconds_max` | 360 |
+| `test_count_max` | 27 |
+| `runtime_seconds_max` | 420 |
 
-- **`A`**: `Where The Numbers Come From` -- 15 criteria, with half again as headroom, rounded up, gives 23 tests. The run time is an estimate, not a measurement: 15 seconds a test, for tests that build and drop a scratch database and run the import, is 345 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 18 criteria (15 original plus `I207-AC1` to `I207-AC3`), with half again as headroom, gives 27 tests. The run time is an estimate, not a measurement: 15 seconds a test, for tests that build and drop a scratch database and run the import, is 405 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -151,6 +156,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 23 tests, and at most 360 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 18 2026 | v4 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `320.5` takes a WordPress login that holds spaces, which was rejected before, and names one the rule still refuses. The tests are in `authservice/tests/acceptance/test_i180_module_320.py`. The role map of decision `320.6`, the criteria, and the sealed tests did not change. |
 | Dec 18 2026 | v5 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `320.14` replaces `320.6`, maps the five roles WordPress ships, and reads the stored value strictly instead of searching it for a name ([D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account)); decision `320.5` refuses a login that would be stored changed. `I33-AC12` plants `moderator` in place of `author`, which is mapped now: one recorded change to its sealed test, item `AE` of [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break). |
+| Dec 18 2026 | v6 | For [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207): decision `320.15`, one account import at a time, with `I207-AC1` to `I207-AC3` in `authservice/tests/acceptance/test_i207_module_320.py` (18 criteria in all). The budget is 27 tests and 420 seconds, by the same rule as before. No other decision, no other criterion, and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

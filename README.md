@@ -582,7 +582,7 @@ In order, the results include:
 All checks passed!
 files already formatted
 283 passed
-56 passed
+59 passed
 22 passed, 1 deselected
 11 passed
 1 passed
@@ -661,14 +661,14 @@ evidence ok: 22/22 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 22/22 criteria verified
 evidence ok: 24/24 criteria verified
-evidence ok: 15/15 criteria verified
+evidence ok: 18/18 criteria verified
 evidence ok: 19/19 criteria verified
 evidence ok: 16/16 criteria verified
 evidence ok: 16/16 criteria verified
 evidence ok: 34/34 criteria verified
 evidence ok: 48/48 criteria verified
 evidence ok: 15/15 criteria verified
-docstrings ok: 178 files checked
+docstrings ok: 179 files checked
 ```
 
 The exceptions are modules 200, 210, 300, 320, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). Module 320's test of an unknown role planted `author`; the import gives an author an account since [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), so the test plants `moderator`, a role WordPress does not have ([evidence of module 320](docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
