@@ -146,9 +146,11 @@ test("I184-AC1: an answer that starts and never ends is the same error", async (
     await withPage(chromium, async (page) => {
       await page.clock.install();
       await page.route(API, (route) => route.continue({ url: `http://127.0.0.1:${half.address().port}/` }));
-      const started = page.waitForResponse(API);
+      // The browser reports this response under the address it was sent on to, so it is known by its kind.
+      const started = page.waitForResponse((response) => response.request().resourceType() === "fetch");
       await openList(page);
       assert.equal((await started).status(), 200);
+      assert.equal((await view(page)).busy, "true");
       await page.clock.runFor(60_000);
       await expectError(page, "chromium");
     });
