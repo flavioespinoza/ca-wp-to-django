@@ -6,6 +6,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BrandRow, FetchStatus, ListParams } from "../types/brand-types.ts";
 import { formatListQuery } from "../utils/list-params.ts";
 
+/** How long one request may take, its whole answer included, before it counts as failed (decision 420.7). */
+const REQUEST_TIMEOUT_MS = 15_000;
+
 export interface BrandListState {
   status: FetchStatus;
   results: BrandRow[];
@@ -13,6 +16,7 @@ export interface BrandListState {
 }
 
 /** Fetch brands for the current URL state, cancelling superseded requests.
+ * A request that has not answered in full after `REQUEST_TIMEOUT_MS` ends in the error state, with Retry.
  * Handles `404` on an out-of-range page by resetting `page` to 1 via `replaceState`.
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
@@ -36,6 +40,10 @@ export function useBrandList(
     const seq = ++seqRef.current;
     const controller = new AbortController();
     setState((prev) => ({ ...prev, status: "loading" }));
+    const timeLimit = setTimeout(() => {
+      controller.abort();
+      setState({ status: "error", results: [], count: 0 });
+    }, REQUEST_TIMEOUT_MS);
 
     fetch(`/api/brands/${query}`, { signal: controller.signal })
       .then(async (resp) => {
@@ -62,9 +70,13 @@ export function useBrandList(
         if (seq !== seqRef.current) return;
         if (err instanceof DOMException && err.name === "AbortError") return;
         setState({ status: "error", results: [], count: 0 });
-      });
+      })
+      .finally(() => clearTimeout(timeLimit));
 
-    return () => controller.abort();
+    return () => {
+      clearTimeout(timeLimit);
+      controller.abort();
+    };
   }, [query, params.page, attempt]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);

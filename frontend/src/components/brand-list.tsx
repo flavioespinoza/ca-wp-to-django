@@ -24,8 +24,15 @@ export interface BrandListProps {
  */
 export function BrandList({ industries }: BrandListProps) {
   const allowedIndustries = useMemo(() => new Set(industries.map((i) => i.slug)), [industries]);
-  const { params, updateParams } = useListParams(allowedIndustries);
   const headingRef = useRef<HTMLHeadingElement>(null);
+
+  // Back and Forward redraw the results and the paging. A control in there that holds the focus goes away, or turns
+  // inert, and would drop the focus on the page body (rule F).
+  const handleHistoryMove = useCallback(() => {
+    if (document.activeElement?.closest(".brand-list__results, .pagination")) headingRef.current?.focus();
+  }, []);
+
+  const { params, updateParams } = useListParams(allowedIndustries, handleHistoryMove);
 
   const handlePagePastEnd = useCallback(() => {
     updateParams({ ...params, page: 1 }, true);

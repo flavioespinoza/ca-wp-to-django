@@ -7,9 +7,14 @@ import type { ListParams } from "../types/brand-types.ts";
 import { formatListQuery, parseListParams } from "../utils/list-params.ts";
 
 /** Synchronize `ListParams` with the browser URL and `popstate` events.
+ * `onHistoryMove` runs when Back or Forward leads to another list, before that list is drawn, so what is on
+ * the page, and what holds the focus, can still be read.
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
-export function useListParams(allowedIndustries: ReadonlySet<string>): {
+export function useListParams(
+  allowedIndustries: ReadonlySet<string>,
+  onHistoryMove: () => void,
+): {
   params: ListParams;
   updateParams: (next: ListParams, replace?: boolean) => void;
 } {
@@ -24,11 +29,16 @@ export function useListParams(allowedIndustries: ReadonlySet<string>): {
     }
   }, [dirty, params]);
 
+  const query = formatListQuery(params);
   useEffect(() => {
-    const onPopState = () => setTick((t) => t + 1);
+    const onPopState = () => {
+      const next = parseListParams(window.location.search, allowedIndustries).params;
+      if (formatListQuery(next) !== query) onHistoryMove();
+      setTick((t) => t + 1);
+    };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [allowedIndustries, query, onHistoryMove]);
 
   const updateParams = useCallback((next: ListParams, replace = false) => {
     const nextUrl = `${window.location.pathname}${formatListQuery(next)}`;
