@@ -19,7 +19,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib.redirects.models import Redirect
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, connection, transaction
+from django.db import DatabaseError, InterfaceError, OperationalError, connection, transaction
 from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
@@ -147,15 +147,24 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         """Refuse, or read the source, write it, print one line per named row and four summary lines.
 
-        Exit code `0`: no row rejected. `1`: at least one rejected. `2`: refused
-        or the source unreadable, and nothing written (decision 220.13).
+        Exit code `0`: no row rejected. `1`: at least one rejected. `2`: refused,
+        or a database could not be used; the line says which (decision 220.13).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
         """
         if not settings.WP_IMPORT_ENABLED:
             raise CommandError("WP_IMPORT_ENABLED is not 1; the import is switched off", returncode=2)
-        with one_import_at_a_time():
-            self.import_all(options)
+        self.writing = False
+        try:
+            with one_import_at_a_time():
+                self.import_all(options)
+        except (OperationalError, InterfaceError):
+            # The driver's own message names the host and the account, so it is not printed.
+            if self.writing:
+                reason = "lost the catalog database while writing; what was saved stays, run the import again"
+            else:
+                reason = "cannot use the catalog database; nothing was written"
+            raise CommandError(reason, returncode=2) from None
 
     def import_all(self, options):
         """Read the source, write it, and print what happened, with the import's lock held.
@@ -170,6 +179,7 @@ class Command(BaseCommand):
         if options["prune"]:
             self.refuse_empty_prune(data)
 
+        self.writing = True
         self.tallies = {name: dict.fromkeys(COUNTS, 0) for name in ("industries", "reviewers", "brands", "reviews")}
         published = {}
 
@@ -378,6 +388,9 @@ class Command(BaseCommand):
                         written[plan.wp_id] = row
                 except Rejected as exc:
                     self.name_row("rejected", singular, key, plan.wp_id, str(exc))
+                except OperationalError:
+                    # The database's trouble, never the row's: the run ends (decision 220.13).
+                    raise
                 except DatabaseError as exc:
                     slug = plan.values.get("slug")
                     if slug and model.objects.filter(slug=slug, **{f"{key}__isnull": True}).exists():
@@ -438,6 +451,8 @@ class Command(BaseCommand):
                         lost = list(row.reviews.order_by("wp_post_id").values_list("wp_post_id", flat=True))
                     row.delete()
                 tally["pruned"] += 1
+            except OperationalError:
+                raise
             except (ProtectedError, DatabaseError):
                 continue
             # Django deletes a brand's reviews with it: each is counted and named here.
