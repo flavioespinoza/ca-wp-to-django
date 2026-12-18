@@ -6,9 +6,28 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp
 import uuid
 
 from django.contrib.auth.base_user import AbstractBaseUser, BaseUserManager
-from django.contrib.auth.validators import UnicodeUsernameValidator
+from django.core.validators import RegexValidator
 from django.db import models
+from django.utils.deconstruct import deconstructible
 from service_auth.contract import ROLE_EDITOR, ROLE_READER
+
+
+@deconstructible
+class UsernameValidator(RegexValidator):
+    """Django's own username characters, and spaces between them, because a WordPress login may hold spaces.
+
+    A space at either end is refused: the login endpoint trims what it is
+    sent, so an account with such a name could never log in (decision 310.3).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+
+    regex = r"^[\w.@+-]+(?: +[\w.@+-]+)*\Z"
+    message = (
+        "Enter a valid username. This value may contain only letters, numbers, "
+        "and @/./+/-/_ characters, with spaces only between them."
+    )
+    flags = 0
 
 
 def format_validation_error(error):
@@ -56,7 +75,7 @@ class Account(AbstractBaseUser):
     ROLE_CHOICES = [(ROLE_READER, "reader"), (ROLE_EDITOR, "editor")]
 
     uuid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
-    username = models.CharField(max_length=150, unique=True, validators=[UnicodeUsernameValidator()])
+    username = models.CharField(max_length=150, unique=True, validators=[UsernameValidator()])
     email = models.EmailField(blank=True)
     display_name = models.CharField(max_length=255, blank=True)
     role = models.CharField(max_length=16, choices=ROLE_CHOICES, default=ROLE_READER)
