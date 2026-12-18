@@ -2,9 +2,9 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--architecture--010-deploy-security-headers.md`
 
-v6 | Tue Dec 15 2026 - 02:22 PM (MST)
+v7 | Thu Dec 17 2026 - 02:36 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Architecture Spec
 **Created:** Dec 15 2026
 **Governs:** `backend/config/settings.py`, `authservice/config/settings.py`, `docker-compose.yml`, `README.md`
@@ -45,6 +45,7 @@ Running `manage.py check --deploy` with debug off currently emits `security.W004
 | **010.5 -- Strict Startup Validation** | Boolean envars accept only unset, `""`, `"0"`, or `"1"`. `*_SECURE_HSTS_SECONDS` accepts only unset, `""`, or a non-negative integer in the digits `0` to `9`. `*_SECURE_PROXY_SSL_HEADER` accepts only unset, `""`, or `HEADER,value` where `HEADER` matches `^HTTP_[A-Z0-9_]+$` (ASCII uppercase letters, digits, and underscores only after `HTTP_`, rejecting WSGI-impossible names like `HTTP_X-FORWARDED-PROTO`) and `value` is non-empty. Any other value raises `ImproperlyConfigured` naming the variable ([audit finding BB](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-bb)). |
 | **010.6 -- HSTS Subdomains and Preload Rollout** | Setting `*_SECURE_HSTS_SECONDS=31536000` without `*_SECURE_HSTS_INCLUDE_SUBDOMAINS=1` and `*_SECURE_HSTS_PRELOAD=1` clears `W004` while intentionally leaving `security.W005` and `security.W021`. Because HSTS preload is difficult to undo on a real domain (browser preload removal takes months and breaks any non-HTTPS subdomain), production operators SHOULD ramp `SECURE_HSTS_SECONDS` up gradually (e.g., `300` -> `31536000`), enable `INCLUDE_SUBDOMAINS=1` only after every subdomain serves HTTPS, and enable `PRELOAD=1` only as a final deliberate commitment. |
 | **010.7 -- Preserve `.env.example`** | Document all security envars in `README.md` and `docker-compose.yml` only; `.env.example` MUST NOT be modified. |
+| **010.8 -- An Empty Secret Key Reaches The Service And Stops It** | `docker-compose.yml` gives each service its secret key as `${DJANGO_SECRET_KEY-...}` and `${AUTH_SECRET_KEY-...}`, which uses the local placeholder only when the variable is not set at all. A variable that is set but empty (an operator who left the production block's key empty) reaches the service empty, and the service refuses to start and names the variable (`... must be set`). Reason: a forgotten key must never run on the public placeholder. Proven by two tests in `backend/tests/acceptance/test_i126_architecture_010.py` that no criterion names: the compose output for each case, and the refusal to start (issue #126, added Dec 16 2026 in `2710045`). |
 
 ## Design
 
@@ -84,7 +85,7 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 
 | Metric | Value | Source |
 |--------|-------|--------|
-| `test_count_max` | 14 | 7 criteria, and 14 tests: a review asked for three more, on swapped flags, Unicode digits and hyphens, and what Compose passes on. |
+| `test_count_max` | 16 | 7 criteria, and 16 tests: a review asked for three more, on swapped flags, Unicode digits and hyphens, and what Compose passes on; two more on Dec 16 2026 for an empty secret key (`010.8`). |
 | `runtime_seconds_max` | 90 | An estimate for 14 tests from `11 passed in 55.04s` on PostgreSQL through Docker, where each test starts containers of its own. The 14 passed in `484.60s` on a Mac busy with other work, so the time still has to be measured on a quiet one. |
 
 ## Not Proven
@@ -111,3 +112,4 @@ The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT", "SHOULD", "S
 | Dec 15 2026 | v4 | After the blind tests: the budget is the measured time, `I126-AC6` names the header as a client sends it, a number must be plain digits `0` to `9`, and three drawbacks are written down. |
 | Dec 15 2026 | v5 | Documented the redirect-loop hazard when `*_SECURE_SSL_REDIRECT=1` is set behind a TLS proxy without `*_SECURE_PROXY_SSL_HEADER`, added a production `.env` example and `check --deploy` command to README, tightened proxy header name validation to `HTTP_[A-Z0-9_]+`, and corrected three inaccurate statements in Spec 010 and README. |
 | Dec 15 2026 | v6 | Three more blind tests after the review; the budget is 14 tests, and its time is an estimate. |
+| Dec 17 2026 | v7 | Brought in line with the build: decision `010.8` records that an empty secret key reaches the service and stops it, which two tests of Dec 16 2026 (`2710045`, pull request #130) already proved and no spec row said; the budget is 16 tests. No criterion was added and no test changed. |

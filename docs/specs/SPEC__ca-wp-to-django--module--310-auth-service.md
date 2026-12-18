@@ -158,7 +158,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`C`**: `Other Services After A Key Rotation` -- that the main app picks up a new public key is module `330`'s to show.
 - **`D`**: `The Key's Strength And Storage` -- a 2048-bit key in a volume is right for a laptop. A real deployment keeps the private key in a secrets store; nothing here shows that.
 - **`E`**: `Secrets In Logs` -- Rule `A` and Rule `E` are shown by reading the code and one sample of the logs in the evidence file, not by a criterion.
-- **`F`**: `The Package On This Django` -- `djangorestframework-simplejwt` 5.5.1 is dated before Django 6.1. The audit ran the two together; this repository has not yet.
+- **`F`**: `The Package On This Django` -- `djangorestframework-simplejwt` 5.5.1 is dated before Django 6.1. The audit ran the two together, and this repository does now: the auth service pins both, and its gate passes.
 
 ## Alternatives Considered
 

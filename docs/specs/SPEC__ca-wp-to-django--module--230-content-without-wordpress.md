@@ -4,7 +4,7 @@
 
 v6 | Tue Dec 15 2026 - 06:47 PM (MST)
 
-**Status:** Draft
+**Status:** Active
 **Type:** Module Spec
 **Created:** Dec 15 2026
 **Governs:** `backend/catalog/models.py`, `backend/catalog/migrations/0003_*.py`, `backend/catalog/management/commands/import_wordpress.py`

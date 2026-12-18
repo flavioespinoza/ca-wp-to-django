@@ -185,7 +185,7 @@ MariaDB (read-only connection) --> import_wordpress
 ## Not Proven
 
 - **`A`**: `Our Own Code` -- every destination finding was proven on code Delta wrote for its runs. None of it is in this repository. Each module's tests have to prove the same behavior again on this build.
-- **`B`**: `Library Choices Not Yet Checked` -- the HTML sanitizer, the MariaDB driver, the static file server, the filter package, and the JWT settings for RS256 are named in their module specs only after a check through Context7 at the pinned versions. Only Django 6.1.4 and Django REST Framework 3.18.3 are checked so far ([D10][d10]).
+- **`B`**: `Library Choices Checked Later` -- the HTML sanitizer, the MariaDB driver, the static file server, the filter package, and the JWT settings for RS256 are named in their module specs only after a check through Context7 at the pinned versions. When this was written, only Django 6.1.4 and Django REST Framework 3.18.3 were checked ([D10][d10]); the others are pinned in `backend/requirements.txt` and `authservice/requirements.txt` now.
 - **`C`**: `The Batch Path` -- row `3.8` is a design. Nothing here shows it running at 100 times the data.
 - **`D`**: `The Top Review Rule On Real Dates` -- all 60 seeded reviews were created within 99 seconds, so on the shipped data "newest" means "seeded last", and the 200-character filter and the tie-breakers never change the pick. Their criteria need planted rows.
 - **`E`**: `Policy` -- rows `1.3` and `4.6` are proposals. No sign-off from the company exists.

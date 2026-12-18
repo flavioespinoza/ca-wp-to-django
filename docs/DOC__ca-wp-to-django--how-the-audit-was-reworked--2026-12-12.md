@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-the-audit-was-reworked--2026-12-12.md`
 
-v1.2.0 | Tue Dec 15 2026 - 12:54 PM (MST)
+v1.2.1 | Thu Dec 17 2026 - 07:24 AM (MST)
 
 This page summarizes work done offline between two points of the recorded session: the record jumps from 12:58 PM to 1:49 PM on Sat Dec 12 2026, and this page explains what happened in between and after to rework the "Delta Live-Fire Audit" document.
 
@@ -31,7 +31,7 @@ The diagrams changed from Mermaid to images drawn in the style of the lead's own
 
 ## Step 5: Check Drafts Against the Original by Script
 
-A script checked two independent Gemini drafts of the new layout against the original document. Both drafts kept all 58 finding ids of the original document, all 290 run and claim references, and all 15 key numbers. The team chose one draft and finalized it as version 1.1.0. The audit has been revised since; its current version is v1.3.2, and it counts 57 findings that force a decision.
+A script checked two independent Gemini drafts of the new layout against the original document. Both drafts kept all 57 finding ids of the original document, all 290 distinct run and claim references, and all 15 key numbers. The team chose one draft and finalized it as version 1.1.0. The audit has been revised since; its current version is v1.3.2, and it counts 57 findings that force a decision.
 
 ## Step 6: Define "Top Review"
 

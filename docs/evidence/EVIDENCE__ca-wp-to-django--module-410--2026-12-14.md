@@ -61,6 +61,7 @@
   - `home /: status=200 queries=2`
   - `brand /brand/brand-01/: status=200 queries=3`
   - `review /review/review-1/: status=200 queries=1`
+- **`D`**: `The After Picture Of #146` -- the not-found page of the running stack of `main` at the merge of #144 (`ca477ee`), in development mode, taken headless at exact window sizes on Dec 17 2026, 4:16 PM MST. At `1728` by `1083` pixels, the size of the [before picture](../img/IMG__bug--not-found-page--mark-cut-off--2026-12-16.png): the band is as wide as the window and the whole word DEVELOPMENT stands inside it, from `175` to `1553` pixels ([picture](../img/IMG__after--not-found-page--1728--2026-12-17.png)). At `390` by `844` pixels: from `16` to `374` pixels in a window `390` wide, with no sideways scroll ([picture](../img/IMG__after--not-found-page--390--2026-12-17.png)). Item `H` of #146.
 
 ## Not Proven
 

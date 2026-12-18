@@ -1,22 +1,39 @@
+# ca-wp-to-django: A WordPress Site Rebuilt In Django
+
+A small consumer-reviews directory (brands and their reviews) came as a WordPress site. This repository is the answer: the same site rebuilt in Django, running beside the original, with every decision logged and every requirement tested.
+
+**The Django site is the answer. The WordPress site is what we were given.** Both start from one `docker-compose.yml`. The task is [CHALLENGE.md](CHALLENGE.md).
+
+## Start The Django Site
+
+You need Docker. Run these from the root folder of a clone of this repository:
+
+```bash
+cp .env.example .env
+docker compose up -d --build --wait
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8000/healthz/
+echo
+curl -s --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8001/healthz/
+echo
+curl -s --retry 30 --retry-delay 2 --retry-all-errors -o /dev/null -w '%{http_code}\n' http://localhost:8080/
+```
+
+It prints `{"status": "ok", "database": "ok"}` twice, then `200`. Open <http://localhost:8000> (the Django site), <http://localhost:8001/healthz/> (the auth service), and <http://localhost:8080> (WordPress, as shipped).
+
+## Read These First
+
+- [The canonical spec, sections 1 to 8](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight decisions that `CHALLENGE.md` asks about.
+- [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose.
+- [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- every requirement, its test, its proof.
+- [Change Orders](docs/DOC__ca-wp-to-django--change-orders.md) -- what we changed in a spec after the build had begun, and why.
+
+The rest of the Django part is [The Django Rebuild](#the-django-rebuild) below; the [code documentation](https://flavioespinoza.github.io/ca-wp-to-django/) is online. The WordPress site as it was received follows, from "Quick start".
+
 # Brand Reviews WordPress (Interview Challenge Source)
 
 Self-contained, reproducible WordPress site used as the source for a WP → Django migration challenge.
 
-The Django answer starts at [The Django Rebuild](#the-django-rebuild); from `Quick start` to The Django Rebuild, this page describes the WordPress site as it was received. The code documentation, built from the code comments, is [online](https://flavioespinoza.github.io/ca-wp-to-django/).
-
 The site is a small consumer-reviews directory: **brands** with profile pages plus user-submitted **reviews** linked to each brand. Two custom post types, one taxonomy, ACF fields, Yoast SEO metadata.
-
-Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
-
-The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log.
-
-## What To Read First
-
-- [The Django Rebuild](#the-django-rebuild) -- how to start the stack, import WordPress data, call the API, and run every check.
-- [The Canonical Spec (sections 1 to 8)](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling) -- the eight architectural decisions that `CHALLENGE.md` names.
-- [What We Caught In The Old Site](docs/DOC__ca-wp-to-django--what-we-caught-in-the-old-site.md) -- which numbers differ from WordPress on purpose and what the audit proved.
-- [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) -- how every requirement maps to its spec, tests, and evidence.
-- [The Build Timeline](docs/DOC__ca-wp-to-django--build-timeline.md) -- the build plan written after module 100: the order of the remaining modules, what each depends on, and what it must pass.
 
 ## Quick start
 
@@ -700,5 +717,6 @@ Two things this build shows are for the company to decide. Neither reaches produ
 - The decisions: [the decision log](docs/logs/LOG__ca-wp-to-django--decisions.md), each entry with its proof.
 - The changelog: [CHANGELOG.md](CHANGELOG.md), what was added, changed, fixed, and removed, and which commit still holds each removed file.
 - The specs: [the canonical spec](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md) and one spec per module in [`docs/specs/`](docs/specs/), built in the order of [the build timeline](docs/DOC__ca-wp-to-django--build-timeline.md).
-- The proof: one evidence file per module in [`docs/evidence/`](docs/evidence/), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
+- The proof: one evidence file for each of the first twelve modules in [`docs/evidence/`](docs/evidence/) (modules `230` and `510` have none yet), and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md).
+- The Gemini log: [how Gemini models were used on the project, what was checked, and where each answer went](docs/gemini/README.md).
 - The method: [how it improved during the build](docs/DOC__ca-wp-to-django--how-the-method-improved.md).

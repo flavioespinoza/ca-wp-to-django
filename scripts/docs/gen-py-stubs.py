@@ -1,14 +1,19 @@
 #!/usr/bin/env python3
-"""Generate Markdown stub pages for Python modules in backend/, authservice/, and shared/.
+"""Copy root docs pages and generate Python stub pages for backend/, authservice/, and shared/.
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md#piece-1----python-mkdocstrings-python
 """
 import argparse
 import os
+import shutil
 from pathlib import Path
 
 SCAN_DIRS = ("backend", "authservice", "shared")
 SKIP_DIRS = {"__pycache__", ".venv", "venv", ".pytest_cache", ".mypy_cache", "node_modules", "dist"}
+ROOT_PAGE_SOURCES = (
+    ("docs/DOC__ca-wp-to-django--docs-first-page.md", "index.md"),
+    ("docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md", "why-we-did-it-this-way.md"),
+)
 
 
 def iter_python_files(root: Path):
@@ -36,18 +41,19 @@ def is_test_file(rel: Path) -> bool:
     return "tests" in rel.parts
 
 
+def copy_root_pages(root: Path, out_dir: Path) -> None:
+    """Copy first page and stories Markdown from docs/ into out_dir, failing if either is missing."""
+    for src_rel, dst_name in ROOT_PAGE_SOURCES:
+        src = root / src_rel
+        if not src.is_file():
+            raise FileNotFoundError(f"Required documentation source file not found: {src}")
+        shutil.copyfile(src, out_dir / dst_name)
+
+
 def write_stubs(root: Path, out_dir: Path) -> tuple[int, int]:
-    """Write index.md and Python stub pages under out_dir/python/, app code before tests."""
+    """Copy root pages and write Python stub pages under out_dir/python/, app code before tests."""
     out_dir.mkdir(parents=True, exist_ok=True)
-    index_path = out_dir / "index.md"
-    if not index_path.exists():
-        index_path.write_text(
-            "# ca-wp-to-django Reference Documentation\n\n"
-            "Documentation generated from code comments in Python, TypeScript, and SCSS.\n\n"
-            "For project architecture specs, audit findings, and decision logs, see the "
-            "[docs folder on GitHub](https://github.com/flavioespinoza/ca-wp-to-django/tree/main/docs).\n",
-            encoding="utf-8",
-        )
+    copy_root_pages(root, out_dir)
 
     app_dir = out_dir / "python" / "01-app"
     tests_dir = out_dir / "python" / "02-tests"
@@ -85,7 +91,7 @@ def write_stubs(root: Path, out_dir: Path) -> tuple[int, int]:
 
 
 def main() -> int:
-    """CLI entrypoint for generating Python documentation stubs."""
+    """CLI entrypoint for copying root docs pages and generating Python documentation stubs."""
     ap = argparse.ArgumentParser(description="Generate Python mkdocstrings stub pages.")
     ap.add_argument("--root", default=".", help="Repository root directory")
     ap.add_argument("--out", default=".docs-build", help="Staging docs directory")
