@@ -28,9 +28,13 @@ class BrandPagination(PageNumberPagination):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
-        raw = request.query_params.get(self.page_size_query_param) if self.page_size_query_param else None
-        if raw is None:
+        # `get` would return the last copy only, and a bad first one would pass unseen (decision 200.15).
+        values = request.query_params.getlist(self.page_size_query_param)
+        if not values:
             return self.page_size
+        if len(values) > 1:
+            raise ValidationError({self.page_size_query_param: ["Given more than once; send one value."]})
+        raw = values[0]
         if not (raw.isascii() and raw.isdigit()) or not 1 <= int(raw) <= self.max_page_size:
             raise ValidationError(
                 {self.page_size_query_param: [f"Must be a whole number from 1 to {self.max_page_size}."]}
