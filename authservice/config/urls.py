@@ -16,4 +16,5 @@ urlpatterns = [
 
 # JSON like every other answer of this service (decision 310.15).
 handler400 = "config.responses.bad_request"
+handler404 = "config.responses.not_found"
 handler500 = "config.responses.server_error"

@@ -49,3 +49,11 @@ def bad_request(request, exception):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
     """
     return JsonResponse({"detail": "Bad request."}, status=400)
+
+
+def not_found(request, exception):
+    """Answer an address this service does not have, such as one without its last slash, 404.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+    return JsonResponse({"detail": "Not found."}, status=404)
