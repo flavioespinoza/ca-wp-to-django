@@ -55,6 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
+- A name or title WordPress stored entity-encoded reads `AT&T`, not `AT&amp;T`, on the pages and in the API, Yoast's variables in a brand's title and description are filled, a body from the classic editor has its paragraphs, a review with no reviewer name is by `Anonymous`, and a brand page links a few pages of its reviews in place of every one (issue [#182](https://github.com/flavioespinoza/ca-wp-to-django/issues/182)).
 
 ### Removed
 
