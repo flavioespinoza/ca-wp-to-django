@@ -55,7 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
-- `set_password` ends every earlier session of the account, and a key file that cannot be used answers `503` everywhere: the write endpoint no longer says `401` to a good token, and login no longer tells a right password from a wrong one (issue [#178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178)).
+- `set_password` and `set_active false` end every earlier session of the account; a key file that cannot be used answers `503` everywhere, so the write endpoint no longer says `401` to a good token and login no longer tells a right password from a wrong one; and the auth service answers its errors as JSON, writes each `500` and `503` to the log without the error's message, and answers `400` to JSON nested too deeply (issue [#178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178)).
 
 ### Removed
 

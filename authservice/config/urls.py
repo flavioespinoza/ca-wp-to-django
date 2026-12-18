@@ -13,3 +13,7 @@ urlpatterns = [
     path("api/token/refresh/", RefreshView.as_view(), name="token-refresh"),
     path("healthz/", healthz, name="healthz"),
 ]
+
+# JSON like every other answer of this service (decision 310.15).
+handler400 = "config.responses.bad_request"
+handler500 = "config.responses.server_error"
