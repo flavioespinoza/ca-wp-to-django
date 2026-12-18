@@ -34,6 +34,8 @@ COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "
 IMPORT_LOCK = 220_020
 # What WordPress's own field takes as a founded year (`wp-content/mu-plugins/acf-fields.php`).
 FOUNDED_YEARS = range(1800, 2101)
+# A slug as WordPress writes it; a non-Latin letter is its UTF-8 bytes, each `%` and two lower case hex digits.
+SLUG_RE = re.compile(r"(?:[a-z0-9_-]|%[0-9a-f]{2})+")
 
 
 class Rejected(Exception):
@@ -66,6 +68,16 @@ def whole_number(value, what):
         raise Rejected(f"{what} {value!r} is not a whole number") from None
 
 
+def usable_slug(value):
+    """Return a stored slug unchanged, or raise `Rejected` when no page could answer at it (decision 220.11).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-e
+    """
+    if not SLUG_RE.fullmatch(value):
+        raise Rejected(f"slug {value!r} is not one WordPress writes, so no page could answer at it")
+    return value
+
+
 def founded_year(value):
     """Return a stored founded year, `None` when it is empty, or raise `Rejected` (decision 220.11).
 
@@ -90,7 +102,7 @@ def utc_time(value):
 
 
 def why_not_public(post):
-    """Return why WordPress does not show a post to every visitor, or `None` when it does (decision 220.19).
+    """Return why WordPress does not show a post to every visitor, or `None` when it does (decision 220.23).
 
     A password-protected post has the status `publish`, so its password is
     looked at too; the password itself is never printed.
@@ -350,7 +362,7 @@ class Command(BaseCommand):
             raise Rejected(f"average_rating {rating!r} is not a number from 0 to 5") from None
         values = {
             "name": post["post_title"],
-            "slug": post["post_name"],
+            "slug": usable_slug(post["post_name"]),
             "industry": term_ids[0],
             "body_html": post["post_content"],
             "body_text": body_text,
@@ -387,7 +399,7 @@ class Command(BaseCommand):
             "brand": brand,
             "reviewer": post["post_author"],
             "title": post["post_title"],
-            "slug": post["post_name"],
+            "slug": usable_slug(post["post_name"]),
             "body_html": post["post_content"],
             "body_text": plain_text(post["post_content"]),
             "rating": rating,
