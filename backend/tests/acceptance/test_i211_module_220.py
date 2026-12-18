@@ -37,17 +37,18 @@ def industry_slugs():
 
 
 def test_i211_ac1_an_industry_with_an_unusable_slug_is_rejected_with_its_brand():
-    """I211-AC1 (hole 50): an empty slug, one with a slash, and one with a space reject their industries by name.
+    """I211-AC1 (hole 50): an empty slug, and one with a slash, a space, or a script, reject their industries by name.
 
     The brand of each is rejected and named too, because a brand needs its
-    industry, and the other two industries come over whole.
+    industry, nothing of either is stored, and the fifth industry comes over
+    whole. A script is refused for the shape of the slug, as in a brand's.
 
     Planted fault: the slug of an industry is stored without a look.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-n
     """
     flush()
-    bad = {2: "", 3: "one/two", 4: "two words"}
+    bad = {2: "", 3: "one/two", 4: "two words", 5: "<script>i211()</script>"}
     with scratch(*(set_industry_slug(term_id, slug) for term_id, slug in bad.items())) as database:
         code, output = run_import(database=database)
     assert code == 1, f"exit code {code}: {output[-1200:]}"
@@ -57,10 +58,11 @@ def test_i211_ac1_an_industry_with_an_unusable_slug_is_rejected_with_its_brand()
         line = line_for(output, f"rejected brand wp_post_id={BRAND_OF[term_id]}:")
         assert f"its industry wp id {term_id} was not imported" in line, line
     out = summary(output)
-    assert out["industries"] == counts(created=2, rejected=3), out["industries"]
-    assert out["brands"] == counts(created=2, rejected=3), out["brands"]
-    assert out["reviews"] == counts(created=24, skipped=36), out["reviews"]
-    assert industry_slugs() == {5: "finance", 6: "retail"}
+    assert out["industries"] == counts(created=1, rejected=4), out["industries"]
+    assert out["brands"] == counts(created=1, rejected=4), out["brands"]
+    assert out["reviews"] == counts(created=12, skipped=48), out["reviews"]
+    assert industry_slugs() == {6: "retail"}
+    assert orm("out(list(Brand.objects.values_list('wp_post_id', flat=True)))") == [BRAND_OF[6]]
 
 
 def test_i211_ac2_a_known_industry_whose_slug_goes_bad_keeps_its_row():
