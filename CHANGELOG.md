@@ -40,6 +40,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The first screen of the README says what this is, how to start it, and what to read first; `17` sentences that were not true any more are corrected; specs `010` and `510` are brought in line with the build, version 7 each (issue #TBD, PR #TBD).
 - The run section of the README names the brand list as the React component, and the token section gives the reason the main app checks tokens itself: it holds only the public key (issue [#155](https://github.com/flavioespinoza/ca-wp-to-django/issues/155), [PR #158](https://github.com/flavioespinoza/ca-wp-to-django/pull/158)).
 - `.vscode/settings.json` was taken out in [PR #152](https://github.com/flavioespinoza/ca-wp-to-django/pull/152) and is back, with the editor colors of the light sage theme, and git now ignores `NOTES.md`: both in [`b412641`](https://github.com/flavioespinoza/ca-wp-to-django/commit/b412641), a commit of the lead pushed straight to `main`, so it has no pull request (living issue [#159](https://github.com/flavioespinoza/ca-wp-to-django/issues/159)).
+- The shared library's role check runs through `has_role`, which the DRF adapter used to repeat, and the library is version `1.0.1`, pinned in both services (issue [#162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)).
 
 ### Fixed
 
@@ -50,6 +51,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A refresh token works once, also when several requests send it at the same instant, and the new refresh token carries the account's role of that moment (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
 - The auth service answers `503`, not `500`, when a key file is missing, empty, or not a key (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
 - The redirect from an address with capital letters keeps the query string (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
+- The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163)).
 
 ### Removed
 
