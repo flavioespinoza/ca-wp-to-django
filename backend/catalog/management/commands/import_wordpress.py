@@ -164,6 +164,9 @@ class Command(BaseCommand):
                 self.name_row("rejected", "review", "wp_post_id", post["ID"], str(exc))
                 continue
             if plan.values["brand"] not in brands:
+                if plan.values["brand"] not in published["brands"]:
+                    # A review goes with its brand: what the catalog holds of it is missing too (decision 220.14).
+                    published["reviews"].discard(post["ID"])
                 self.name_row(
                     "skipped",
                     "review",
@@ -383,12 +386,22 @@ class Command(BaseCommand):
             if model is Brand and row.reviews.filter(wp_post_id__isnull=True).exists():
                 self.stdout.write(f"kept brand {key}={getattr(row, key)}: holds reviews made in this app")
                 continue
+            lost = []
             try:
                 with transaction.atomic():
+                    if model is Brand:
+                        lost = list(row.reviews.order_by("wp_post_id").values_list("wp_post_id", flat=True))
                     row.delete()
                 tally["pruned"] += 1
             except (ProtectedError, DatabaseError):
                 continue
+            # Django deletes a brand's reviews with it: each is counted and named here.
+            for review_id in lost:
+                self.tallies["reviews"]["missing"] += 1
+                self.tallies["reviews"]["pruned"] += 1
+                self.stdout.write(
+                    f"pruned review wp_post_id={review_id}: its brand wp_post_id={getattr(row, key)} was deleted"
+                )
 
     def name_row(self, word, kind, key, wp_id, reason):
         """Print one line for a rejected or skipped row: the word, the type, the WordPress id, and the reason.
