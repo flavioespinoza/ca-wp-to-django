@@ -67,6 +67,11 @@ CLASS_MAP_ALLOWED = {
     "env-watermark",
     "env-watermark__label",
     "env-watermark__label--on-hero",
+    # The watermark's top band and its content, from module spec 400's app layer (issue #116).
+    # See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md#the-app-layer
+    # See: https://github.com/flavioespinoza/ca-wp-to-django/issues/116
+    "env-watermark__band",
+    "env-watermark__content",
 }
 
 

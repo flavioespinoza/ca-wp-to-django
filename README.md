@@ -618,9 +618,9 @@ gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
   --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111), then the watermark breakpoint (issue #116)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116)"
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116), then the band and content classes (issue #161)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
-  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116)"
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116), then the band and content classes (issue #161)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
