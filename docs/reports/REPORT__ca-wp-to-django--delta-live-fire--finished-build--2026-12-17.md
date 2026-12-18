@@ -4,7 +4,7 @@ We finished the build, then asked other AI models to break it.
 
 **File:** `docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md`
 
-v1.1.0 | Fri Dec 18 2026 - 07:02 AM (MST)
+v1.1.0 | Fri Dec 18 2026 - 06:59 AM (MST)
 
 Our tests passed, which proves what we thought of. So on the night of Dec 17 2026 ten Claude operators and four Gemini runs each got a copy of the finished build at [`048d126`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/) with no history, and one task: "find every real hole in the finished work, by running it". Delta finds and never fixes; other agents wrote the fixes, test first. The first round, [Delta's Live-Fire Audit](../DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md), was about the WordPress site. This one is about our own work.
 
@@ -23,7 +23,7 @@ Our tests passed, which proves what we thought of. So on the night of Dec 17 202
 
 - **`I`**: `47 New Real Holes` -- 7 Critical, 15 Major, 25 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
 - **`J`**: `254 Findings, Each Checked Against The Code` -- 47 were new and real, 131 were already known or found by an earlier tester, and 76 were not holes or are decisions we had written down.
-- **`K`**: `What Happened To The 47` -- 43 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on each of the two machines below.
+- **`K`**: `What Happened To The 47` -- 43 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. The iMac's second pass ended shortly after the merge, on the same files.
 - **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 47. The last two operators and the last two Gemini runs found 3. More runs may still come.
 
 ## Every Hole
