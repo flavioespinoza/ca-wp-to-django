@@ -8,7 +8,7 @@ The site is a small consumer-reviews directory: **brands** with profile pages pl
 
 Every decision in the Django rebuild is logged, with its proof, in [docs/logs/LOG__ca-wp-to-django--decisions.md](docs/logs/LOG__ca-wp-to-django--decisions.md). What was added, changed, fixed, and removed -- and where to find any removed file -- is recorded in [CHANGELOG.md](CHANGELOG.md).
 
-The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log.
+The rebuild starts from [Delta's Live-Fire Audit](docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md): every claim about the WordPress site, proven or disproven by running it. Every spec and every piece of code links to the reason it exists there or in the decision log. How Gemini models were used on the project, what was checked, and where each answer went is recorded in [the Gemini log](docs/gemini/README.md).
 
 ## What To Read First
 
