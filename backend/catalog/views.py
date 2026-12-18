@@ -86,8 +86,10 @@ class BrandListView(ListAPIView):
     ordering = "-average_rating"
 
     def get_queryset(self):
-        """Return the annotated brands; the filters and the sort are applied after.
+        """Return the annotated brands without their bodies, which no row shows (decision 200.17).
+
+        The filters and the sort are applied after.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
-        return brand_list_queryset()
+        return brand_list_queryset().defer("body_html", "body_text")
