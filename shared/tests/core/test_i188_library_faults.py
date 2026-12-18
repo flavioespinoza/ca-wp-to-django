@@ -1,6 +1,6 @@
 """Issue #188 (hole 44): the core's tests now fail when a fault the first tests missed is planted.
 
-Three planted faults got through the sealed tests of module 300: a role matched as part of a
+Two planted faults got through the sealed tests of module 300: a role matched as part of a
 longer word, and `HS256` allowed beside `RS256`. Each test below passes on the library as it
 is and fails with its fault planted. The library's code and version are not changed.
 
@@ -91,7 +91,8 @@ def test_i188_has_role_matches_the_whole_word():
     """`has_role` is true only for the same word: no part of a longer role, and no longer word around a role.
 
     Planted fault: `has_role` answers `role in claims.role` (or the other way round), so `edit` matches `editor`.
-    Source: a probe of the finished build (issue #174), survived the sealed tests, whose `has_role` check only compared `editor` and `reader`.
+    Source: a probe of the finished build (issue #174). It survived the sealed tests, whose `has_role` check
+    only compared `editor` and `reader`.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md#decisions
     """
