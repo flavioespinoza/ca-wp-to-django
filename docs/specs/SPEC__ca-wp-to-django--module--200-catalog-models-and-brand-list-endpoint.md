@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v7 | Thu Dec 17 2026 - 11:10 PM (MST)
+v8 | Thu Dec 17 2026 - 11:41 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -49,6 +49,8 @@ The four models of the catalog (industry, reviewer, brand, review) and the one r
 | `200.13` One query for the rows | The average and the count are computed in the same query that fetches the page, with one more query for the total. No query runs per brand. Reason: [finding `Z`][f-z], [Not Required, item `D`][not-required]. |
 | `200.14` How tests plant rows | A test empties the catalog with `manage.py flush` and loads its rows with `manage.py loaddata --format=json -`, both run inside the `web` container, with the rows sent on standard input. Reason: [module spec 100, Rule B][s100-rules]. |
 | `200.15` One value each | `ordering` or `page_size` given more than once answers `400` naming the parameter, even when every copy is valid. The framework reads the last copy only, so a bad first copy passed unseen and the list answered `200`. `industry` stays repeatable (decision `200.7`), and `page` is read as before. Reason: [finding `U`][f-u], [issue #172][i172]. |
+| `200.16` A non-Latin industry | `industry` takes a non-Latin slug as the word itself, which is what an address holds once it is decoded, and as the slug a row shows, which WordPress stores percent-encoded. Both name the same stored industry; any other word answers `400`. Reason: [module spec 410, decision `410.19`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions), [issue #177][i177]. |
+| `200.17` The bodies are not read | The list leaves `body_html` and `body_text` of a brand out of its query: no row shows them, and they are the longest columns. Reason: [finding `Z`][f-z], [issue #177][i177]. |
 
 ## Design
 
@@ -245,7 +247,9 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 13 2026 | v5 | Added an Option B section, which this spec did not have because it was written before D25: six rows, for the framework with no accounts, the industry filter, the two refusals, the rounding, and how tests plant rows. No decision, no criterion, no build rule, and no budget number changed. |
 | Dec 15 2026 | v6 | Updated for [issue #139][i139]: decision `200.11`, Contract item `B`, the example row, `I26-AC3`, and `Not Proven` item `D` now include `headquarters` (text, empty string when none, read from the already-fetched brand row with no other field changed); added `I139-AC1` and `I139-AC2` (24 criteria total) and updated Budget to 36 tests and 180 seconds (estimate). |
 | Dec 17 2026 | v7 | Added decision `200.15` for [issue #172][i172]: `ordering` or `page_size` given more than once answers `400`. Its tests are in `backend/tests/acceptance/test_i172_repeated_parameters.py`. No criterion, no sealed test, and no budget number changed. |
+| Dec 17 2026 | v8 | [Issue #177][i177]: added decisions `200.16` (a non-Latin industry slug) and `200.17` (the list does not read the brand bodies). The tests are in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
 
+[i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
 [s000-2]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#2-postmeta-strategy

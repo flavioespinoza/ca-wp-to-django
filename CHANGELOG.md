@@ -56,6 +56,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
 - `GET /api/brands/` answers `400` when `ordering` or `page_size` is given more than once; before, only the last copy was checked (issue [#172](https://github.com/flavioespinoza/ca-wp-to-django/issues/172)).
+- Brands, reviews, and industries with a non-Latin WordPress permalink answer at that address, on the pages, in the industry filter, and for `PATCH`; they answered `404` before. The homepage orders brands by the unrounded average, as the API does, a NUL in a page address is `404` and not `500`, and the brand list no longer reads the brand bodies (issue [#177](https://github.com/flavioespinoza/ca-wp-to-django/issues/177)).
 
 ### Removed
 
