@@ -237,8 +237,11 @@ class Command(BaseCommand):
         rating = meta.get("average_rating") or ""
         try:
             stored_rating = Decimal(rating) if rating.strip() else None
+            # Decimal reads NaN and Infinity, which no column takes. Comparing a NaN raises InvalidOperation too.
+            if stored_rating is not None and not 0 <= stored_rating <= 5:
+                raise InvalidOperation
         except InvalidOperation:
-            raise Rejected(f"average_rating {rating!r} is not a number") from None
+            raise Rejected(f"average_rating {rating!r} is not a number from 0 to 5") from None
         values = {
             "name": post["post_title"],
             "slug": post["post_name"],
