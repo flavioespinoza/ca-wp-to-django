@@ -220,15 +220,17 @@ def the_section():
 
 
 def runs_own_test(body):
-    """Say whether a block would run this module's test: by name, or by running its whole folder.
+    """Say whether a block would run this module's test: `pytest` on the file, or on its whole folder.
+
+    A block that only names the file, as the gate of this module does, does not run it (issue #209).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions
     """
     joined = body.replace("\\\n", " ")
     ignored = re.compile(r"--ignore[= ]\S*" + re.escape(OWN_TEST))
-    if OWN_TEST in ignored.sub("", joined):
-        return True
     for command in joined.split("\n"):
+        if re.search(r"\bpytest\b.*" + re.escape(OWN_TEST), ignored.sub("", command)):
+            return True
         whole_folder = re.search(
             r"pytest\b.*\stests/acceptance/?(?=\s|\)|$)|pytest\b.*/tests/acceptance/?(?=\s|\)|$)", command
         )

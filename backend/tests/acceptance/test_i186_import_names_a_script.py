@@ -208,10 +208,11 @@ def test_i186_h1_the_shipped_data_prints_nothing_new():
 
 
 def test_i186_h2_a_script_in_any_field_is_named_and_kept():
-    """I186-H2: a script tag in each of the 13 texts the import stores is named by table, row, and field, and kept.
+    """I186-H2: a script tag in each of the 12 texts that can hold one is named by table, row, and field, and kept.
 
     The exit code and the counts are those of a clean run, the script itself is
     never printed, and a second run, which writes nothing, names them again.
+    A slug cannot hold one: such a row is rejected (`I211-AC1`).
 
     Planted fault: one field is left out of the search.
 
@@ -220,7 +221,6 @@ def test_i186_h2_a_script_in_any_field_is_named_and_kept():
     flush()
     places = [
         ("industry", "wp_term_id", 2, "wp_terms.name"),
-        ("industry", "wp_term_id", 2, "wp_terms.slug"),
         ("reviewer", "wp_user_id", 2, "wp_users.display_name"),
         ("brand", "wp_post_id", 7, "wp_posts.post_title"),
         ("brand", "wp_post_id", 7, "wp_posts.post_content"),
@@ -234,7 +234,7 @@ def test_i186_h2_a_script_in_any_field_is_named_and_kept():
         ("review", "wp_post_id", 12, "wp_postmeta.reviewer_location"),
     ]
     changes = [
-        f"UPDATE wp_terms SET name = {text(SCRIPT)}, slug = {text(SCRIPT)} WHERE term_id = 2;",
+        f"UPDATE wp_terms SET name = {text(SCRIPT)} WHERE term_id = 2;",
         f"UPDATE wp_users SET display_name = {text(SCRIPT)} WHERE ID = 2;",
     ]
     for kind, _, wp_id, place in places:
@@ -255,12 +255,12 @@ def test_i186_h2_a_script_in_any_field_is_named_and_kept():
         """
 brand, review = Brand.objects.get(wp_post_id=7), Review.objects.get(wp_post_id=12)
 industry, reviewer = Industry.objects.get(wp_term_id=2), Reviewer.objects.get(wp_user_id=2)
-out([industry.name, industry.slug, reviewer.display_name, brand.name, brand.body_html, brand.website_url,
+out([industry.name, reviewer.display_name, brand.name, brand.body_html, brand.website_url,
      brand.headquarters, brand.seo_title, brand.seo_description, review.title, review.body_html,
      review.reviewer_name, review.reviewer_location])
 """
     )
-    assert stored == [SCRIPT] * 13, stored
+    assert stored == [SCRIPT] * 12, stored
 
 
 def test_i186_h3_handlers_and_javascript_addresses_are_named_however_they_are_written():

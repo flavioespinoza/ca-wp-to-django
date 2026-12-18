@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md`
 
-v5 | Thu Dec 17 2026 - 07:20 PM (MST)
+v6 | Fri Dec 18 2026 - 09:19 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -47,7 +47,7 @@ The last module: the part of `README.md` that tells a reader how to run, check, 
 | `500.11` How this was built | A few lines that point to the brief, the audit, the decision log, the specs, and the evidence files, since `CHALLENGE.md` says the direction of the AI is what is judged. Links only. Reason: [D5][d5]. |
 | `500.12` Links | Every link in the section to a file of this repository points at a file that exists, and every anchor at a heading that exists. Reason: [D5][d5]. |
 | `500.13` Two kinds of machine | Every shell block of the section runs with Docker and nothing else, except the blocks under Run The Checks. Those also need Python 3.13 and Node 24 on the host, as every module's own acceptance tests do, and Run The Checks says so above its first block. Reason: `CHALLENGE.md` line 20, "You need Docker. Nothing else."; [D31][d31]. |
-| `500.14` The checks do not run this module | Run The Checks runs Ruff and the acceptance tests of every module from `100` to `420` in one block. This module's own test is given after it, in a block of its own, which the test of this module does not run: it would run itself. Reason: [Not Required, item `M`][not-required]. |
+| `500.14` The checks do not run this module | Run The Checks runs Ruff and the acceptance tests of every module from `100` to `420` in one block. This module's own test is given after it, in a block of its own, which the test of this module does not run: it would run itself. That block is the one that runs `pytest` on this module's test file or on its folder. A block that only names the file, such as the gates, is run like any other. Reason: [Not Required, item `M`][not-required], [issue #209](https://github.com/flavioespinoza/ca-wp-to-django/issues/209). |
 
 ## Design
 
@@ -94,6 +94,7 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 ```txt
 README.md                                    "The Django Rebuild" and its eleven sections, added below the shipped text
 backend/tests/acceptance/test_i28_module_500.py
+backend/tests/acceptance/test_i209_module_500.py  two tests for which block runs this module's test
 docs/evidence/                               the evidence file for this module's build
 ```
 
@@ -126,15 +127,17 @@ The eight rules of [module spec 100][s100-rules] hold here, read for a document.
 - **`I28-AC14`**: Given the section, When its text is searched, Then it holds no private key, no token, and no password written out, the text `choose-a-long-password` included; every password is a shell variable the reader sets. Planted fault: a login example carries a real password. Prior proof: Not Required item `S` (run 1 N18; run 6 F43).
 - **`I28-AC15`**: Given the working stack before the run, When the run of `I28-AC1` has ended, Then the working stack answers again on its three ports, its volumes are the ones it had, and no container or volume of the fresh clone is left. Planted fault: the clean-up removes the working stack's volumes. Prior proof: none.
 - **`I28-AC16`**: Given the section, When every shell block outside Run The Checks is read, Then none runs `python3`, `python`, `pip`, `node`, or `npm` on the host. Planted fault: the protected endpoint example reads the access token with `python3` on the host. Prior proof: none.
+- **`I209-AC1`**: Given the section, When its shell blocks are sorted into the one that runs this module's own test and the rest, Then that one is the last block under Run The Checks, and the gate block, which names the test's file, is among the rest, so it is run and its lines are compared. Planted fault: a block counts when it names the file. Prior proof: none.
+- **`I209-AC2`**: Given blocks that run `pytest` on the test's file or on its whole folder, and blocks that name the file and do not run it, When each is judged, Then the first count as running it and the second do not. Planted fault: only the file is looked for, so a block that runs the whole folder is missed. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 23 |
+| `test_count_max` | 26 |
 | `runtime_seconds_max` | 3600 |
 
-- **`A`**: `Where The Numbers Come From` -- 15 criteria, with half again as headroom, rounded up, gives 23 tests. The run time is an estimate, not a measurement: one run happens on a fresh clone, builds every image, and runs every other module's checks, so it is the sum of the other eleven budgets, 2,910 seconds, rounded up to the hour. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 17 criteria (15 original, `I209-AC1`, and `I209-AC2`), with half again as headroom, rounded up, gives 26 tests. The run time is an estimate, not a measurement: one run happens on a fresh clone, builds every image, and runs every other module's checks, so it is the sum of the other eleven budgets, 2,910 seconds, rounded up to the hour. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -163,6 +166,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for a document.
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 21 tests, and at most 3600 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 14 2026 | v4 | The lead decided the build drafts his part of Decisions in his first person, from the record only, and he approves it before merge (D39, which replaces D35): Non-Goal `D`, decision `500.10`, rule `D`, `I28-AC11`, and Not Proven `D` say so. Decisions `500.9` and `I28-AC10`, withdrawn in v2, are named where they would stand, so a reader does not take them for gaps. Two new decisions: `500.13` says which blocks need only Docker and which also need Python 3.13 and Node 24, and `500.14` keeps this module's own test out of the Run The Checks block, which it would otherwise run inside its own run; `I28-AC1` and `I28-AC8` are reworded to match, and new `I28-AC16` checks that no block outside Run The Checks needs Python or Node on the host. New rule `G` and `I28-AC14` name the planted-fault password the README holds today, `choose-a-long-password`. Fifteen criteria; the budget is 23 tests. |
 | Dec 17 2026 | v5 | The shared library moved to `1.0.1` (spec 300, v4), so the README's upgrade example now runs from `1.0.1` to `1.0.2` and puts the version back to `1.0.1`: `I28-AC7` and the Option B row say so. The sealed test of `I28-AC7` moved with it, recorded as a seal break in this module's evidence file. No decision changed. |
+| Dec 18 2026 | v6 | For [issue #209](https://github.com/flavioespinoza/ca-wp-to-django/issues/209): the sealed test took every block that names its file for the one that runs it, so the gate block was left out. Decision `500.14` says what counts, `I209-AC1` and `I209-AC2` check it in `backend/tests/acceptance/test_i209_module_500.py`, which needs no stack and runs with the other modules' tests (17 criteria in all), and the budget is 26 tests by the same rule as before. The sealed test's one helper changed with it, recorded as a seal break in this module's evidence file; no assertion and no other decision changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#8-shared-library

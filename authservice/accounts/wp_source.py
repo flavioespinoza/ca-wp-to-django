@@ -14,6 +14,8 @@ import pymysql
 import pymysql.cursors
 
 PREFIX_CHARACTERS = frozenset(string.ascii_letters + string.digits + "_")
+# Seconds the source may stay silent, for each read and each write, before the run gives up (decision 320.16).
+SILENCE_LIMIT = 30
 
 
 class SourceError(Exception):
@@ -57,6 +59,8 @@ def open_source(settings):
             database=settings["NAME"],
             charset="utf8mb4",
             connect_timeout=10,
+            read_timeout=SILENCE_LIMIT,
+            write_timeout=SILENCE_LIMIT,
             autocommit=False,
             cursorclass=pymysql.cursors.DictCursor,
         )
