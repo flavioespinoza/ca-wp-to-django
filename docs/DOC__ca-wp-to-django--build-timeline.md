@@ -18,7 +18,7 @@ Three things are still open, and each comes before module `200` is started.
 
 - **`A`**: `The Spec Gate And The Blind First Reader` -- issue [#49](https://github.com/flavioespinoza/ca-wp-to-django/issues/49). A script that checks every spec and decision log change, including a new spec against the criteria of specs already merged, and a blind reviewer that reads every pull request before the lead does. The issue places it "before the first module build".
 - **`B`**: `The Issue Format And The Initial Prompt` -- issue [#56](https://github.com/flavioespinoza/ca-wp-to-django/issues/56). Two directive specs, one for how an issue is written and one for the initial prompt an issue carries for the agent who does the work. Once they are merged, each of the eleven module issues below gains its initial prompt for the Blacksmith before its build starts.
-- **`C`**: `The Docstring Gate's Issue` -- issue [#52](https://github.com/flavioespinoza/ca-wp-to-django/issues/52) is still open, while the gate itself is merged in pull request [#54](https://github.com/flavioespinoza/ca-wp-to-django/pull/54) and passes on the code built so far (see the next section). The issue is closed or its remaining work is named.
+- **`C`**: `The Docstring Gate's Issue` -- issue [#52](https://github.com/flavioespinoza/ca-wp-to-django/issues/52) was still open after the gate itself was merged in pull request [#54](https://github.com/flavioespinoza/ca-wp-to-django/pull/54), where it passed on the code built so far (see the next section). It was closed on Dec 15 2026.
 
 ## What Every Build Must Pass
 
