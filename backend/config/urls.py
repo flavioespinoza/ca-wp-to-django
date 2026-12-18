@@ -18,6 +18,6 @@ urlpatterns = [
 ]
 
 handler404 = "catalog.page_views.page_not_found"
-# JSON under /api/, HTML elsewhere (decision 200.15).
+# JSON under /api/, HTML elsewhere (decision 200.18).
 handler400 = "config.responses.bad_request"
 handler500 = "config.responses.server_error"

@@ -48,7 +48,7 @@ The four models of the catalog (industry, reviewer, brand, review) and the one r
 | `200.12` Rounding | `average_rating` is rounded to one decimal in the database, halves away from zero, so 3.25 reads `3.3`. Sorting uses the unrounded average. Reason: [finding `A`][f-a]. |
 | `200.13` One query for the rows | The average and the count are computed in the same query that fetches the page, with one more query for the total. No query runs per brand. Reason: [finding `Z`][f-z], [Not Required, item `D`][not-required]. |
 | `200.14` How tests plant rows | A test empties the catalog with `manage.py flush` and loads its rows with `manage.py loaddata --format=json -`, both run inside the `web` container, with the rows sent on standard input. Reason: [module spec 100, Rule B][s100-rules]. |
-| `200.15` Errors outside the view | A `500`, and a `400` the framework raises itself (an unknown host, a body over the size limit), are JSON for every address under `/api/`, with one fixed text each. The framework's own handlers answer HTML, which a JSON client cannot read. Pages keep the HTML. Reason: [issue #183][i183]. |
+| `200.18` Errors outside the view | A `500`, and a `400` the framework raises itself (an unknown host, a body over the size limit), are JSON for every address under `/api/`, with one fixed text each. The framework's own handlers answer HTML, which a JSON client cannot read. Pages keep the HTML. Reason: [issue #183][i183]. |
 
 ## Design
 
@@ -244,7 +244,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 13 2026 | v4 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 180 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 13 2026 | v5 | Added an Option B section, which this spec did not have because it was written before D25: six rows, for the framework with no accounts, the industry filter, the two refusals, the rounding, and how tests plant rows. No decision, no criterion, no build rule, and no budget number changed. |
 | Dec 15 2026 | v6 | Updated for [issue #139][i139]: decision `200.11`, Contract item `B`, the example row, `I26-AC3`, and `Not Proven` item `D` now include `headquarters` (text, empty string when none, read from the already-fetched brand row with no other field changed); added `I139-AC1` and `I139-AC2` (24 criteria total) and updated Budget to 36 tests and 180 seconds (estimate). |
-| Dec 17 2026 | v7 | For [issue #183][i183]: decision `200.10` now covers `format`, new decision `200.15` and Contract item `D` make the `400` and `500` raised outside the view JSON. Tests `I183-AC4`, `I183-AC5`, and `I183-AC8` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 17 2026 | v7 | For [issue #183][i183]: decision `200.10` now covers `format`, new decision `200.18` and Contract item `D` make the `400` and `500` raised outside the view JSON. Tests `I183-AC4`, `I183-AC5`, and `I183-AC8` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

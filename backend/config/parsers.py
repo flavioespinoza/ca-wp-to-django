@@ -13,7 +13,7 @@ class DepthSafeJSONParser(JSONParser):
     """The framework's JSON parser, answering `400` to a body nested too deeply to read.
 
     Python gives up on such a body with a `RecursionError`, which the
-    framework does not catch, so it was a `500` (decision 330.16).
+    framework does not catch, so it was a `500` (decision 330.18).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
     """
