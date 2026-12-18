@@ -1,8 +1,8 @@
 """The auth service's public key: read from its file when first needed, and again whenever the file changes.
 
 The auth service writes a new key by moving a whole new file into place, so a
-rotation changes the file's inode and change time. The key is kept with the
-file's inode, change time, and size, and read again when any of them moves, so
+rotation changes the file's inode and modification time. The key is kept with the
+file's inode, modification time, and size, and read again when any of them moves, so
 a new key is in use by the next request (rule D) with no restart. A file that is
 missing, unreadable, or not an RSA public key answers 503 with a fixed body (rule E).
 
