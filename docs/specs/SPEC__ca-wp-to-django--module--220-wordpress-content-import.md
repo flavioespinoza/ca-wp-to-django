@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v6 | Thu Dec 17 2026 - 11:20 PM (MST)
+v6 | Fri Dec 18 2026 - 02:09 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -57,6 +57,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.21` A silent source | 30 seconds without a byte from the source, on a read or a write, ends the run with exit code `2`. A long answer that keeps coming is not cut. Reason: [finding `BA`][f-ba]. |
 | `220.22` A slug that changes hands | One run settles it. A row that gives up a slug is written before the row that takes it, and rows that pass their slugs round, such as two that swap, are written together or not at all. A new post on the slug of a row WordPress no longer publishes takes that row over. A known row that wants such a slug gets it when `--prune` runs, and is rejected with the reason when it does not. Reason: [D45][d45], [finding `M`][f-m], [finding `L`][f-l]. |
 | `220.23` Protected posts | A post with a password has the status `publish`, and WordPress shows visitors a form in place of its text. The import treats it as not published: skipped and named, its password never printed. One that was imported before it was protected is missing, and stays until `--prune`. Reason: [finding `O`][f-o], [spec 000, row `1.10`][s000-1]. |
+| `220.25` An address too long for a redirect | The framework's redirects table holds addresses of at most 200 characters, and a slug can be that long by itself: 22 Japanese letters are 198. When the old or the new address of a renamed row does not fit, the rename is applied, no redirect is kept, and one line names the row and the old address, which answers `404` from then on. The exit code does not change. Before, the database refused the redirect and the whole row with it. Reason: [finding `M`][f-m], [issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179). |
 
 ## Design
 
@@ -73,7 +74,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 ### What The Command Prints
 
-- **`A`**: `One Line Per Named Row` -- for every rejected or skipped row, one line: the word `rejected` or `skipped`, the type, the WordPress id as `wp_post_id=12`, a colon, and the reason in plain words. The line MUST NOT hold a password, a connection string, or a stack trace. Three more lines name what a run did to rows WordPress no longer publishes: `replaced`, `kept on brand`, and `pruned review` (decisions `220.14` and `220.22`).
+- **`A`**: `One Line Per Named Row` -- for every rejected or skipped row, one line: the word `rejected` or `skipped`, the type, the WordPress id as `wp_post_id=12`, a colon, and the reason in plain words. The line MUST NOT hold a password, a connection string, or a stack trace. Three more lines name what a run did to rows WordPress no longer publishes: `replaced`, `kept on brand`, and `pruned review` (decisions `220.14` and `220.22`). One more, `renamed`, names a row whose old address got no redirect (decision `220.25`); it is not printed when another published row holds that address.
 - **`B`**: `Four Summary Lines` -- last, one line for each type, in the order of the import, in exactly this form:
 
 ```txt
@@ -219,7 +220,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
-| Dec 17 2026 | v6 | Ten holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.20` to `220.23` are new: one import at a time, a silent source, a slug that changes hands, and protected posts (`220.19` belongs to issue #183) ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC13` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. No criterion of this spec and no sealed test changed. |
+| Dec 17 2026 | v6 | Ten holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.20` to `220.23` are new: one import at a time, a silent source, a slug that changes hands, and protected posts (`220.19` belongs to issue #183) ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC13` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. Decision `220.25`, for an address too long for a redirect, came after a test of a real rename; `I179-AC14` to `I179-AC18` are in `backend/tests/acceptance/test_i179_long_renames.py`. No criterion of this spec and no sealed test changed. |
 
 [d45]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
