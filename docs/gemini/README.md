@@ -43,7 +43,7 @@ We built guardrails, so that a run like that gets stopped early. We added a watc
 | 2.8 million | tokens after which the account refused a run | Dec 10 2026, 10:25 AM (MST) | halt report, kept outside this repository |
 | 100 percent | how full Antigravity was; Gemini came back on Dec 13 | Dec 11 2026, 7:14 PM (MST) | usage plan, kept outside this repository |
 | Nov 10, 12, and 18 | Carbon, Hydrogen, and Neon came out | 2026 | [The Batch](https://www.deeplearning.ai/the-batch/carbon-hydrogen-neon-oh-my/), [9to5Google](https://9to5google.com/2026/11/18/gemini-4-neon-announcement/) |
-| 6:46 PM | the first time one Gemini tested what another one had built | Dec 15 2026 (MST) | [issue #131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131) |
+| 1:07 PM | the first job, in the mail record, in which one Gemini tested what another one had built: HydrogenDocs wrote blind tests for two builds of NeonDjango | Dec 15 2026 (MST) | the job mail, kept outside this repository; the tests are [`8c2accc`](https://github.com/flavioespinoza/ca-wp-to-django/commit/8c2accc) in [PR #128](https://github.com/flavioespinoza/ca-wp-to-django/pull/128) and [`a0087c3`](https://github.com/flavioespinoza/ca-wp-to-django/commit/a0087c3) in [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130) |
 | the day I learned about these models | | | not shown |
 
 ### How The Work Goes
@@ -52,7 +52,7 @@ We built guardrails, so that a run like that gets stopped early. We added a watc
 
 The diagram shows how a job moves through five indented steps from top to bottom. The lead (the human) gives the order and holds final say on every merge, while the Helper (Helper - MacBook Pro on Claude Opus 5.5) passes the order through a Drive folder, a README, and a mail bell, and runs and reviews work. Gemini tasks (NeonDjango, HydrogenDocs, HydrogenPages, and HydrogenWriter on Gemini 4) write specs, code, and text and return a Doc, a patch, and a receipt mail without pushing to GitHub, and blind testers (a separate Gemini task or Blacksmith on Sonnet 5.5) write tests from the specs alone. Finally, the Runner (Claude Sonnet 5.5) applies patches, runs everything in Docker, and opens the pull request, with a return arrow back up to the lead for the merge decision.
 
-Those four Gemini task names are from Dec 15; the task names changed on Dec 17, while the roles stayed the same.
+Those four Gemini task names are from Dec 15; the task names changed on the evening of Dec 16, while the roles stayed the same.
 
 ## Work And Questions
 

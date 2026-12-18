@@ -94,7 +94,7 @@
   <!-- Row 1: The lead -->
   <rect x="64" y="40" width="832" height="72" rx="8" fill="var(--purple-bg)" stroke="var(--purple)" stroke-width="2.2"/>
   <text x="80" y="66" class="role-title">The lead<tspan class="role-sub"> · Gives the order and decides on the merge</tspan></text>
-  <text x="80" y="90" class="role-body">Sets the job and holds final say. Every merge message says approved by the lead.</text>
+  <text x="80" y="90" class="role-body">Sets the job and holds final say. From pull request #133 on, every merge message says approved by the lead.</text>
   <text x="880" y="66" class="model-tag" fill="var(--purple)">human</text>
 
   <!-- Row 2: Helper -->
