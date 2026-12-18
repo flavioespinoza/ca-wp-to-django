@@ -39,7 +39,7 @@ frontend/scss/
 ## Add A Component
 
 1. Make `app/_name.scss`, named for its block, and start it with `@use "../abstracts" as *;`.
-2. Take every color and length from a function: `color(primary)`, `space(22)`, `radius(sm)`. A name that does not exist stops the build. Write a narrow-screen rule with `@include respond-below(narrow)`.
+2. Take every color and length from a function: `color(primary)`, `space(22)`, `radius(sm)`. A name that does not exist stops the build. A misspelled function does not, because Sass takes it for plain CSS; the tests of step 4 find it, and any raw length or color. Write a narrow-screen rule with `@include respond-below(narrow)`.
 3. Add one `@forward` line to `app/_index.scss`.
 4. Compile, then run the tests with `FRONTEND_TARGET=test docker compose --profile frontend run --rm --build frontend`.
 

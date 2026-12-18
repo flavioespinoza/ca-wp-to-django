@@ -93,7 +93,7 @@ COPY --from=js-build /usr/local/bin/node /usr/local/bin/node
 COPY --from=js-build /frontend/node_modules /frontend/node_modules
 COPY reference/theme.css /reference/theme.css
 COPY frontend/tests /frontend/tests
-CMD ["sh", "-c", "python manage.py compile_scss && node --test /frontend/tests/acceptance/test-i31-module-400-scss.test.mjs"]
+CMD ["sh", "-c", "python manage.py compile_scss && node --test /frontend/tests/acceptance/test-i31-module-400-scss.test.mjs /frontend/tests/acceptance/test-i185-scss-guard.test.mjs"]
 
 FROM app
 
