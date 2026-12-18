@@ -72,6 +72,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
   - **Health checks and library tests:** `docker compose up --wait` returns only once `web` and `auth` answer, and nine new tests fail when the shared library accepts any auth scheme, extra header parts, a role inside a longer word, or `HS256` (issue [#188](https://github.com/flavioespinoza/ca-wp-to-django/issues/188), [PR #200](https://github.com/flavioespinoza/ca-wp-to-django/pull/200)).
   - **The stylesheet's tests:** they refuse a raw length, a color by its name, and a misspelled function; the one raw length that had shipped is a named size now (issue [#185](https://github.com/flavioespinoza/ca-wp-to-django/issues/185), [PR #195](https://github.com/flavioespinoza/ca-wp-to-django/pull/195)).
   - **The documents:** the README restarts the services after a library upgrade and says when to add a brand by hand, and [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md) starts the tests' own stack (issue [#174](https://github.com/flavioespinoza/ca-wp-to-django/issues/174)).
+- The documentation site shows 15 files, the main ones, in place of a page for each of 145; tests, migrations, and helpers whose names start with an underscore have none. No comment was removed (issue [#202](https://github.com/flavioespinoza/ca-wp-to-django/issues/202)).
 
 ### Removed
 

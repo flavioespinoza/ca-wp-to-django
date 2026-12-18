@@ -1,6 +1,6 @@
 # ca-wp-to-django Code Documentation
 
-This repository is a WordPress-to-Django rebuild of a small consumer-reviews directory of brands and reviews. It was built from a live-fire audit of the original WordPress site, with every decision, spec, and piece of code linked to its proof.
+This repository is a WordPress-to-Django rebuild of a small consumer-reviews directory of brands and reviews. It was built from a live-fire audit of the original WordPress site, with every decision linked to its proof.
 
 ## Read The Project First
 
@@ -13,9 +13,10 @@ This repository is a WordPress-to-Django rebuild of a small consumer-reviews dir
 
 ## Look Something Up In The Code
 
-- [Python](python/index.md) -- application code first (`backend/`, `authservice/`, `shared/`), followed by tests.
-- [TypeScript](typescript/README.md) -- the `<BrandList />` component and its helpers under `frontend/src/`.
-- [SCSS](scss/index.md) -- the theme layer and app layer under `frontend/scss/`.
+- [Python](python/index.md) -- the models, the two imports, the API, the tokens, and the check both services share.
+- [TypeScript](typescript/README.md) -- the `<BrandList />` component and the shape of the API's answer.
+- [SCSS](scss/index.md) -- the stylesheet's two entry files and its colors, lengths, and fonts.
+- [Every Other File](https://github.com/flavioespinoza/ca-wp-to-django) -- in the repository, where each one opens with a comment that says what it is for.
 
 ## Read Why We Did It This Way
 

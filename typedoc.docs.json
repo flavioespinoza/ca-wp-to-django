@@ -1,8 +1,8 @@
 {
   "plugin": ["typedoc-plugin-markdown"],
   "tsconfig": "frontend/tsconfig.json",
-  "entryPoints": ["frontend/src"],
-  "entryPointStrategy": "expand",
+  "entryPoints": ["frontend/src/components/brand-list.tsx", "frontend/src/types/brand-types.ts"],
+  "outputFileStrategy": "modules",
   "out": "/tmp/.docs-build/typescript",
   "treatWarningsAsErrors": true,
   "compilerOptions": {
