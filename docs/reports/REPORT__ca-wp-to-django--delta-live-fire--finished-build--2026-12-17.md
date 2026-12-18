@@ -4,7 +4,7 @@ We finished the build, then asked other AI models to break it.
 
 **File:** `docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md`
 
-v1.0.0 | Fri Dec 18 2026 - 03:32 AM (MST)
+v1.1.0 | Fri Dec 18 2026 - 07:02 AM (MST)
 
 Our tests passed, which proves what we thought of. So on the night of Dec 17 2026 ten Claude operators and four Gemini runs each got a copy of the finished build at [`048d126`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/) with no history, and one task: "find every real hole in the finished work, by running it". Delta finds and never fixes; other agents wrote the fixes, test first. The first round, [Delta's Live-Fire Audit](../DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md), was about the WordPress site. This one is about our own work.
 
@@ -23,7 +23,7 @@ Our tests passed, which proves what we thought of. So on the night of Dec 17 202
 
 - **`I`**: `47 New Real Holes` -- 7 Critical, 15 Major, 25 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
 - **`J`**: `254 Findings, Each Checked Against The Code` -- 47 were new and real, 131 were already known or found by an earlier tester, and 76 were not holes or are decisions we had written down.
-- **`K`**: `What Happened To The 47` -- 42 are fixed, one more (hole 10) is fixed on a branch that is being finished, and 4 are in [With More Time](../../README.md#with-more-time). Every fix is in an open pull request as this is written; nothing is merged yet.
+- **`K`**: `What Happened To The 47` -- 43 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on each of the two machines below.
 - **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 47. The last two operators and the last two Gemini runs found 3. More runs may still come.
 
 ## Every Hole
@@ -245,10 +245,20 @@ The logs of the fixes' test runs are kept outside this repository. A checksum he
 ### The iMac
 
 - **`AJ`**: `The Machine` -- Intel Core i5-8600, 64 GiB of memory, macOS 15.7.3, Docker 29.1.3, Docker Compose v2.40.3. Operators 6 to 10 ran here, and so did the fixes of [PR #199](https://github.com/flavioespinoza/ca-wp-to-django/pull/199), [PR #200](https://github.com/flavioespinoza/ca-wp-to-django/pull/200), and [PR #201](https://github.com/flavioespinoza/ca-wp-to-django/pull/201).
-- **`AK`**: `Not Here Yet` -- this machine's image digests and the checksums of its logs are not collected yet. The tags are the same ones, from the same `docker-compose.yml`.
+- **`AK`**: `The Public Images` -- the same digests as above for `postgres:18`, `mariadb:11`, `node:24.21.0-slim`, `wordpress:6.9-php8.3-apache`, and the Playwright image. `python:3.13-slim` is not in this machine's image list, so its digest is not shown here.
+- **`AL`**: `The Checksums` -- two archives, with one list of the 263 files in them.
+
+| File | SHA-256 |
+| --- | --- |
+| the archive of the night's logs | `dac37dddb51e3cf3a50a285707d6d6094e7aefe1ed0c734236155a99e0c0d083` |
+| the archive of the runs on the finished build | `603ff81d767bdd374dab18291bb7ddef937acf96a5d7507056a6aa06bc4551e3` |
+| the list of checksums | `2ded59d6538d97cd787511f6b90c48a3562e940f00a832c628da86336fb7c93f` |
+
+- **`AM`**: `One Run That Failed` -- of three runs on the finished build, the first had 8 failed tests. A container left over from a stopped run held a port that they need. After it was removed, two runs in a row passed every step.
 
 ## Change Log
 
 | Date | Version | Change |
 | --- | --- | --- |
 | Dec 18 2026 | v1.0.0 | First version ([issue #174](https://github.com/flavioespinoza/ca-wp-to-django/issues/174)): fourteen testers, 47 holes. |
+| Dec 18 2026 | v1.1.0 | The fixes are merged, and the second machine's digests and checksums are here ([issue #155](https://github.com/flavioespinoza/ca-wp-to-django/issues/155)). |
