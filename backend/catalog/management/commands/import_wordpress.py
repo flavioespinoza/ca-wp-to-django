@@ -11,6 +11,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 import hashlib
 import json
 import sys
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from decimal import Decimal, InvalidOperation
@@ -18,7 +19,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 from django.contrib.redirects.models import Redirect
 from django.core.management.base import BaseCommand, CommandError
-from django.db import DatabaseError, transaction
+from django.db import DatabaseError, connection, transaction
 from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
@@ -27,6 +28,8 @@ from catalog.snippets import short_description_from_text
 from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
 
 COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "pruned")
+# The PostgreSQL advisory lock one import holds (decision 220.20). Any fixed number does; nothing else takes one.
+IMPORT_LOCK = 220_020
 
 
 class Rejected(Exception):
@@ -84,6 +87,25 @@ def why_not_public(post):
     return None
 
 
+@contextmanager
+def one_import_at_a_time():
+    """Hold the import's lock in the catalog's database while the block runs; refuse when another run holds it.
+
+    The lock belongs to the connection, so closing the connection gives it
+    back, and a run that dies cannot leave it behind (decision 220.20).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_try_advisory_lock(%s)", [IMPORT_LOCK])
+            if not cursor.fetchone()[0]:
+                raise CommandError("another import is running; nothing was written", returncode=2)
+        yield
+    finally:
+        connection.close()
+
+
 @dataclass
 class Plan:
     """What one source row becomes: its WordPress id, the values the import owns, and their hash.
@@ -132,6 +154,14 @@ class Command(BaseCommand):
         """
         if not settings.WP_IMPORT_ENABLED:
             raise CommandError("WP_IMPORT_ENABLED is not 1; the import is switched off", returncode=2)
+        with one_import_at_a_time():
+            self.import_all(options)
+
+    def import_all(self, options):
+        """Read the source, write it, and print what happened, with the import's lock held.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+        """
         try:
             with open_source(settings.WP_SOURCE) as source:
                 data = self.read(source)
