@@ -1,0 +1,32 @@
+# The acceptance tests' own stack (issue #168). Laid over docker-compose.yml, it gives the stack its
+# own compose project name, so its own containers, network, and volumes, and its own host ports, so
+# it runs beside the working stack and a test run never empties the working stack's databases:
+#   export COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml
+#   docker compose up -d --build --wait
+# A compose project name set in the environment outranks the name below: leave it unset here.
+# See: https://github.com/flavioespinoza/ca-wp-to-django/issues/168
+name: ca-wp-to-django-tests
+
+services:
+  # WordPress sends a request for any other address to its stored one, http://localhost:8080,
+  # which is the working stack's. Here it answers at the address it is asked at: port 18080 from
+  # the host, and port 8080 inside the browser container, where the stored address points here.
+  wordpress:
+    ports: !override
+      - "18080:80"
+    environment:
+      WORDPRESS_CONFIG_EXTRA: |
+        define('WP_HOME', 'http://' . ($$_SERVER['HTTP_HOST'] ?? 'localhost:18080'));
+        define('WP_SITEURL', WP_HOME);
+
+  phpmyadmin:
+    ports: !override
+      - "18081:80"
+
+  web:
+    ports: !override
+      - "18000:8000"
+
+  auth:
+    ports: !override
+      - "18001:8001"
