@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v6 | Tue Dec 15 2026 - 08:37 PM (MST)
+v7 | Thu Dec 17 2026 - 11:12 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -43,11 +43,12 @@ The four models of the catalog (industry, reviewer, brand, review) and the one r
 | `200.7` Filter | `industry=<slug>`, repeatable; a brand matches when its industry is any of them. An unknown slug answers `400`. An empty value is treated as no filter. Reason: [finding `AA`][f-aa]. |
 | `200.8` Sort | `ordering` takes one of `average_rating`, `-average_rating`, `review_count`, `-review_count`. With no `ordering` the list is sorted as `-average_rating`. Every sort ends in the record id, ascending. A null average sorts last in both directions. Reason: [finding `W`][f-w], [finding `X`][f-x]. |
 | `200.9` An unknown `ordering` answers `400` | The framework's default drops an unknown sort field and answers `200` in some other order, with no sign that the request was not honored. A caller that asked for one order and silently got another has a bug it cannot see. The page's own component sends only the four known values, so a `400` can only mean a mistake, and a mistake should be loud. Reason: [finding `U`][f-u], [finding `AB`][f-ab]. |
-| `200.10` Unknown parameter names | Ignored. Proxies and browsers add parameters of their own, and refusing them would break callers that did nothing wrong. Only the three known parameters are checked. Reason: [finding `AA`][f-aa]. |
+| `200.10` Unknown parameter names | Ignored. Proxies and browsers add parameters of their own, and refusing them would break callers that did nothing wrong. Only the known parameters are checked. The framework reads one more name on its own, `format`, and answers `404` for a value it does not know, so that override is turned off (`URL_FORMAT_OVERRIDE` is `None`). Reason: [finding `AA`][f-aa], [issue #183][i183]. |
 | `200.11` A row | Seven keys: `name`, `slug`, `industry` (an object with `name` and `slug`), `average_rating`, `review_count`, `headquarters` (text, empty string when the brand has none, read from the brand row already fetched), `short_description`. Module `210` adds an eighth, `top_review`. A row holds no other key: no WordPress id, no stored rating, no timestamps, and no other field changes. Numbers are JSON numbers. Reason: [finding `AC`][f-ac], [finding `AB`][f-ab], [issue #139][i139]. |
 | `200.12` Rounding | `average_rating` is rounded to one decimal in the database, halves away from zero, so 3.25 reads `3.3`. Sorting uses the unrounded average. Reason: [finding `A`][f-a]. |
 | `200.13` One query for the rows | The average and the count are computed in the same query that fetches the page, with one more query for the total. No query runs per brand. Reason: [finding `Z`][f-z], [Not Required, item `D`][not-required]. |
 | `200.14` How tests plant rows | A test empties the catalog with `manage.py flush` and loads its rows with `manage.py loaddata --format=json -`, both run inside the `web` container, with the rows sent on standard input. Reason: [module spec 100, Rule B][s100-rules]. |
+| `200.15` Errors outside the view | A `500`, and a `400` the framework raises itself (an unknown host, a body over the size limit), are JSON for every address under `/api/`, with one fixed text each. The framework's own handlers answer HTML, which a JSON client cannot read. Pages keep the HTML. Reason: [issue #183][i183]. |
 
 ## Design
 
@@ -100,7 +101,7 @@ Every model lives in the app `catalog`. Every text field that the table marks "m
 - **`A`**: `The Envelope` -- `GET /api/brands/` MUST answer `200` with a JSON object holding `count` (all brands that match the filter), `next` and `previous` (a URL or null), and `results` (the rows of this page).
 - **`B`**: `A Row` -- each row MUST hold the seven keys of decision `200.11`, MAY hold `top_review`, and MUST NOT hold any other key. `average_rating` MUST be a JSON number with at most one decimal, or null when the brand has no reviews. `review_count` MUST be a JSON whole number. `headquarters` MUST be a JSON string, empty (`""`) when the brand has none.
 - **`C`**: `Sorting` -- the list MUST be sorted as decision `200.8` says. The sort MUST use the unrounded average.
-- **`D`**: `Errors` -- a `400` MUST carry a JSON object with a key named for the parameter at fault (`ordering`, `industry`, or `page_size`). A `404` for a missing page MUST carry `{"detail": "Invalid page."}`.
+- **`D`**: `Errors` -- a `400` MUST carry a JSON object with a key named for the parameter at fault (`ordering`, `industry`, or `page_size`). A `404` for a missing page MUST carry `{"detail": "Invalid page."}`. A `400` the framework raises before the view MUST carry `{"detail": "Bad request."}`, and a `500` MUST carry `{"detail": "Server error."}` and nothing about the error.
 - **`E`**: `Methods` -- the endpoint MUST accept `GET`, `HEAD`, and `OPTIONS` only. Any other method MUST get `405`.
 - **`F`**: `Open To All` -- the endpoint MUST answer without a token and MUST NOT set a cookie.
 
@@ -243,6 +244,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 13 2026 | v4 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 180 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 13 2026 | v5 | Added an Option B section, which this spec did not have because it was written before D25: six rows, for the framework with no accounts, the industry filter, the two refusals, the rounding, and how tests plant rows. No decision, no criterion, no build rule, and no budget number changed. |
 | Dec 15 2026 | v6 | Updated for [issue #139][i139]: decision `200.11`, Contract item `B`, the example row, `I26-AC3`, and `Not Proven` item `D` now include `headquarters` (text, empty string when none, read from the already-fetched brand row with no other field changed); added `I139-AC1` and `I139-AC2` (24 criteria total) and updated Budget to 36 tests and 180 seconds (estimate). |
+| Dec 17 2026 | v7 | For [issue #183][i183]: decision `200.10` now covers `format`, new decision `200.15` and Contract item `D` make the `400` and `500` raised outside the view JSON. Tests `I183-AC4`, `I183-AC5`, and `I183-AC8` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -272,3 +274,4 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 [d7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d7-page-numbers-for-the-brand-listing
 [d10]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved
 [s230]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#decisions
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183

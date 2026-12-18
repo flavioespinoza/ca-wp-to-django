@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v5 | Thu Dec 17 2026 - 05:27 AM (MST)
+v6 | Thu Dec 17 2026 - 11:12 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -53,6 +53,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.16` One new package | `PyMySQL==1.2.4` is added to `backend/requirements.txt`. It is pure Python, so the image needs no compiler. Reason: [spec 000, row `0.2`][s000-0]. |
 | `220.17` Tests never write to the shipped data | A test that needs a changed source builds a scratch database inside the `db` container, as a copy of the six tables the import reads, changes the copy, points the import at it with `WP_DB_NAME`, and drops it afterwards. The shipped `wp` database is only read. Reason: [D28][d28], [finding `P`][f-p]. |
 | `220.18` The ported proof | The audit's probe of the stored average against the reviews (run 1 N01), printed in the audit with its output, is run by a test against the source, and its numbers are compared with what the API returns after the import. Reason: [the audit, Decision 1, the probe][d1-d6], [Open Items][open-items]. |
+| `220.19` An old link with a query string | The redirect of decision `220.15` also answers when the old address carries a query string, such as `?utm_source=newsletter`, and adds that query string to the new address. The framework's middleware compares the whole address, query string included, so it answered `404`. A target recorded on another site is not followed: the answer stays `404`. Reason: [issue #183][i183], [finding `M`][f-m]. |
 
 ## Design
 
@@ -214,6 +215,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 35 tests, and at most 540 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
+| Dec 17 2026 | v6 | Added decision `220.19` for [issue #183][i183]: a renamed slug's redirect keeps the query string and never leaves the site (`backend/config/responses.py`). Tests `I183-AC1` to `I183-AC3` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -243,3 +245,4 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [d28]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d28-import-tests-use-a-scratch-database-never-the-shipped-one
 [d11]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row
 [s230]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#decisions
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183
