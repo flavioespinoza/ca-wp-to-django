@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md`
 
-v4 | Wed Dec 16 2026 - 08:46 AM (MST)
+v5 | Thu Dec 17 2026 - 11:12 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -19,7 +19,7 @@ Each row of `GET /api/brands/` gains `top_review`: the one review that stands fo
 
 - **`A`**: `One Review Per Brand, Always The Same One` -- the pick is a total order: two reads, or a fresh import, give the same review ([finding `Y`][f-y]).
 - **`B`**: `Every Step Of The Rule Proved` -- the 200-character filter, its fallback, and each of the five tie-breakers has its own criterion.
-- **`C`**: `A Snippet A Card Can Print` -- plain text, 24 words at most, cut in one place for the API and the pages.
+- **`C`**: `A Snippet A Card Can Print` -- plain text, at most 24 words and at most 240 characters, cut in one place for the API and the pages.
 - **`D`**: `The Numbers Stay Right` -- adding the top review does not change a brand's average or count ([finding `Z`][f-z]).
 
 ## Non-Goals
@@ -37,7 +37,7 @@ Each row of `GET /api/brands/` gains `top_review`: the one review that stands fo
 | `210.2` Detailed | A review is detailed when its `body_text`, with spaces trimmed from both ends, is at least 200 characters long. Exactly 200 counts. The length is counted on the plain text, never on the HTML. Reason: [the definition, step one][top-d1]. |
 | `210.3` The order | Publish date, newest first; then length of the trimmed plain text, longest first; then rating, highest first; then title, A to Z; then reviewer name, A to Z; then record id, lowest first. Reason: [the definition, step two][top-d2], [finding `W`][f-w]. |
 | `210.4` The field | Each row gains `top_review`: null, or an object with exactly `title`, `snippet`, `rating`, `reviewer_name`, `published_at`, and `slug`. `rating` is a JSON whole number. `published_at` is an ISO 8601 time in UTC. Reason: [spec 000, row `4.5`][s000-4], [finding `AC`][f-ac]. |
-| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces. When the text has more than 24 words, any run of trailing ASCII periods (`.`, `...`, or an abbreviation such as `e.g.`) on the 24th word is stripped (`rstrip(".")`) before appending the single `…` character so a truncated snippet always ends with three dots and never four or more; otherwise it is the whole text with its punctuation intact. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac], [D27][d27]. |
+| `210.5` The snippet | The first 24 words of `body_text`, joined by single spaces, and at most 240 characters, the `…` included: ten characters for each word, because a script that puts no spaces between words, such as Chinese or Japanese, makes a whole review one word. When the text is cut by either limit, every period, `…`, and space at the end of what is kept (`end. ...`, `e.g.`, `wait…`) is stripped before appending the single `…` character, so a cut snippet never ends in four dots or two ellipses; otherwise it is the whole text with its punctuation intact. One function does the cut, and every page that shows a review excerpt uses it. Reason: [the definition, snippet text][top-d4], [finding `AC`][f-ac], [D27][d27], [issue #181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181). |
 | `210.6` Computed with the page | The pick is made in the database, in the query that fetches the page or in one more query, never one query per brand. It is made without joining the reviews a second time, so the average and the count are untouched. Reason: [finding `Y`][f-y], [finding `Z`][f-z]. |
 | `210.7` A to Z | Titles and names are ordered by the database's own collation. The order matters only when date, length, and rating are all equal, and the record id still settles what is left. Reason: [finding `W`][f-w]. |
 | `210.8` Module spec 200 is amended | Its row rule now reads "these six keys, plus `top_review`, and no other", so its sealed test for the row's keys still passes when this module is built. Reason: [module spec 200, decisions][s200-decisions]. |
@@ -90,7 +90,7 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 ```txt
 backend/
   catalog/
-    snippets.py            the one function that cuts 24 words
+    snippets.py            the one function that cuts 24 words, 240 characters at most
     views.py               the pick added to the list query
     serializers.py         top_review added to the row
   tests/acceptance/test_i37_module_210.py
@@ -163,6 +163,7 @@ Each Given starts from an empty catalog and plants one brand unless it says othe
 | Dec 13 2026 | v2 | The one unresolved question is closed: the lead approved one snippet function for the API and the pages (D27, decision `210.5`). An Option B section names three fallbacks (D25). Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 150 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 16 2026 | v4 | A row now holds eight keys, not seven: the seven of module 200, which includes `headquarters` since issue #139, and `top_review` (`I37-AC3`). No other criterion and no budget number changed. |
+| Dec 17 2026 | v5 | Decision `210.5`: a snippet is at most 240 characters as well as 24 words, and a cut text loses every period, `…`, and space at its end before the one `…` ([issue #181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181)). No criterion and no budget number changed. |
 
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s200-nongoals]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#non-goals

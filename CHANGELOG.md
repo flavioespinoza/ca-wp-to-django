@@ -55,6 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
 - Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
+- The text made from a body leaves out the code of `script` and `style` elements, a cut text never ends in four dots or two ellipses, and a review written without spaces gives a snippet of at most 240 characters (issue [#181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181)).
 
 ### Removed
 
