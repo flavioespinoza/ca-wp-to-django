@@ -2,7 +2,7 @@
 
 **File:** `docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md`
 
-v1.1.1 | Sun Dec 13 2026 - 09:05 PM (MST)
+v1.1.2 | Fri Dec 18 2026 - 03:30 AM (MST)
 
 Every module in this repository is built against a spec whose acceptance criteria each carry an id, such as `I26-AC1`. This page says, once, what proves each criterion and where a reviewer finds that proof. Each build's pull request links here instead of repeating it. See: [issue #70](https://github.com/flavioespinoza/ca-wp-to-django/issues/70).
 
@@ -38,25 +38,25 @@ Each rule below holds for every built module and is checked by a command whose o
 
 ## Run It Yourself
 
-Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The same commands are in the [README](../README.md#run-the-proofs-yourself). The tests empty the catalog in `web-db`, so run them only on a stack whose rows do not matter.
+Every proof on this page can be re-run from a fresh clone with Docker and Python 3.13. The same commands are in the [README](../README.md#run-the-proofs-yourself). The tests empty the catalog they run against, so they get a stack of their own, beside the working one.
 
-Start the stack:
+Start the tests' stack:
 
 ```bash
 git clone https://github.com/flavioespinoza/ca-wp-to-django.git
 cd ca-wp-to-django
 cp .env.example .env
-make up
+export COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml
+export BASE_URL=http://localhost:18000 AUTH_URL=http://localhost:18001 WORDPRESS_URL=http://localhost:18080
+docker compose up -d --build --wait
 ```
 
-Run every acceptance test, one per criterion, against the running stack:
+Run the main app's acceptance tests against it. The README's block runs every other suite too, and takes the stack down. `test_i28_module_500.py` is left out because it stops the working stack:
 
 ```bash
-cd backend
-python3.13 -m venv .venv
-.venv/bin/pip install -r requirements-dev.txt
-.venv/bin/pytest tests/acceptance
-cd ..
+python3.13 -m venv backend/.venv
+backend/.venv/bin/pip install -r backend/requirements-dev.txt
+backend/.venv/bin/pytest backend/tests/acceptance --ignore=backend/tests/acceptance/test_i28_module_500.py
 ```
 
 Run the gates for one module, module 200 here (its red commit is `71525e4`):
@@ -65,17 +65,19 @@ Run the gates for one module, module 200 here (its red commit is `71525e4`):
 python3 scripts/trust-gates/check-evidence.py \
   --spec docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md \
   --evidence docs/evidence/EVIDENCE__ca-wp-to-django--module-200--2026-12-13.md \
-  --repo . --red-commit 71525e4 --test-dir backend/tests/acceptance/test_i26_module_200.py
+  --repo . --red-commit 71525e4 --test-dir backend/tests/acceptance/test_i26_module_200.py \
+  --allow-seal-break "headquarters added to the brand row keys (issue #139)"
 python3 scripts/trust-gates/check-docstrings.py
 git diff 71525e4 -- backend/tests/acceptance/test_i26_module_200.py
 ```
 
-The first prints `evidence ok: 22/22 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints nothing: the sealed test file is unchanged since its red commit.
+The first prints `evidence ok: 24/24 criteria verified`, the second `docstrings ok: ... files checked`, and the `git diff` prints only the exception the first command names: the key `headquarters`, and the name of the test that counts the keys ([issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139)).
 
 ## Change Log
 
 | Date | Version | Change |
 |------|---------|--------|
+| Dec 18 2026 | v1.1.2 | Run It Yourself starts the tests' own stack in place of `make up`, which starts neither Django service, and states the counts of today ([issue #174](https://github.com/flavioespinoza/ca-wp-to-django/issues/174)). |
 | Dec 13 2026 | v1.1.1 | The evidence gate is pointed at the module's own test file: run on the whole folder, it flagged the later module 210 test file as a change since module 200's red commit (issue #73). Links the README section. |
 | Dec 13 2026 | v1.1.0 | A Run It Yourself section with the commands in code blocks (review on pull request #71). |
 | Dec 13 2026 | v1.0.0 | First version ([issue #70](https://github.com/flavioespinoza/ca-wp-to-django/issues/70)). |

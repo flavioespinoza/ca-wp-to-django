@@ -2,11 +2,9 @@
 
 **File:** `docs/gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--hydrogen-1--2026-12-17.md`
 
-Saved copy of a Gemini answer, Dec 17 2026: a blind probe of the finished build (a history-free copy of `main` at `048d126`). The only edits are the copy's name, replaced where it appeared. Every finding is a lead until checked; what was checked and what came of it is in [the Gemini page](README.md).
+Saved copy of a Gemini answer, Dec 17 2026: a blind probe of the finished build (a history-free copy of `main` at `048d126`). The only edits are the copy's name, replaced where it appeared, and the address of the original document, left out. Every finding is a lead until checked; what was checked and what came of it is in [the Gemini page](README.md).
 
 ---
-
-Copied from Google Doc 1pFeKRTVCVt-HXfulGIAX7Ex2Vtmo3b0P2h21l9oDUgc (Hydrogen 1, made 9:21 PM MST Dec 17 2026) through the Google Docs connector, read only, text only.
 
 Gemini - Probe 3 - Finished Work
 === TAB: Tab 1
