@@ -84,7 +84,11 @@ class StrictOrderingFilter(OrderingFilter):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
-        param = request.query_params.get(self.ordering_param, "").strip()
+        # `get` would return the last copy only, and a bad first one would pass unseen (decision 200.15).
+        values = request.query_params.getlist(self.ordering_param)
+        if len(values) > 1:
+            raise ValidationError({self.ordering_param: ["Given more than once; send one value."]})
+        param = "".join(values).strip()
         if not param:
             return self.get_default_ordering(view)
         fields = [term.strip() for term in param.split(",")]
