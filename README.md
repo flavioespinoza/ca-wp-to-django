@@ -474,12 +474,12 @@ The `core` group runs where Django is not installed. The `drf` group adds Django
 
 ### How A New Version Reaches Each Service
 
-Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.0` to `1.0.1`, ending with what each image now holds:
+Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.1` to `1.0.2`, ending with what each image now holds:
 
 ```bash
-sed -i.bak 's/^version = "1.0.0"/version = "1.0.1"/' shared/pyproject.toml
-sed -i.bak 's/^service-auth==1.0.0/service-auth==1.0.1/' authservice/requirements.txt
-sed -i.bak 's/^service-auth\[drf\]==1.0.0/service-auth[drf]==1.0.1/' backend/requirements.txt
+sed -i.bak 's/^version = "1.0.1"/version = "1.0.2"/' shared/pyproject.toml
+sed -i.bak 's/^service-auth==1.0.1/service-auth==1.0.2/' authservice/requirements.txt
+sed -i.bak 's/^service-auth\[drf\]==1.0.1/service-auth[drf]==1.0.2/' backend/requirements.txt
 docker compose build web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
@@ -488,10 +488,10 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.1
+Version: 1.0.2
 ```
 
-This was only an example, so put the version back before going on. The tests expect `1.0.0`:
+This was only an example, so put the version back before going on. The tests expect `1.0.1`:
 
 ```bash
 mv shared/pyproject.toml.bak shared/pyproject.toml
@@ -505,7 +505,7 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.0
+Version: 1.0.1
 ```
 
 - **Versions** -- semantic versioning, from `1.0.0` ([D29](docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships)). Every change to the package is a new version number: `pip` keeps old code under a number that did not move.
@@ -592,7 +592,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from six recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, and for this module's own test, the evidence check confirms they were not changed after that commit, apart from eight recorded exceptions:
 
 ```bash
 gate() {
@@ -606,7 +606,8 @@ gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py \
 gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py \
   --allow-seal-break "headquarters added to the brand row keys (issue #139)"
 gate 220 e490fc6 backend/tests/acceptance/test_i36_module_220.py
-gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py
+gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py \
+  --allow-seal-break "the role check now runs through has_role; behavior unchanged; patch release per decision 300.12"
 gate 300 8617cd0 shared/tests/core/test_i35_module_300_readme.py
 gate 300 c01bbff shared/tests/core/test_i35_followup_claim_types.py
 gate 300 c01bbff shared/tests/drf/test_i35_followup_claim_types_drf.py
@@ -621,6 +622,8 @@ gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
   --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116), then the band and content classes (issue #161)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
   --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116), then the band and content classes (issue #161)"
+gate 500 a331a7e backend/tests/acceptance/test_i28_module_500.py \
+  --allow-seal-break "the upgrade example follows the library's patch release 1.0.1 (issue #162)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -640,10 +643,11 @@ evidence ok: 14/14 criteria verified
 evidence ok: 14/14 criteria verified
 evidence ok: 34/34 criteria verified
 evidence ok: 38/38 criteria verified
+evidence ok: 15/15 criteria verified
 docstrings ok: 145 files checked
 ```
 
-The exceptions are modules 200, 210, 330, 400, 410, and 420. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 200, 210, 300, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Code Documentation
 

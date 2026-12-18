@@ -1,4 +1,4 @@
-service-auth==1.0.0
+service-auth==1.0.1
 asgiref==3.13.0
 Django==6.1.4
 djangorestframework==3.18.3

@@ -214,7 +214,7 @@ def test_i35_ac15_the_core_imports_without_django():
 
 
 def test_i35_ac20_the_version_is_one_and_the_same():
-    """I35-AC20: `service_auth.__version__` and the installed distribution's version are both `1.0.0`.
+    """I35-AC20: `service_auth.__version__` and the installed distribution's version are both `1.0.1`.
 
     Planted fault: the package holds a version written by hand that differs from `pyproject.toml`.
     Source: ported from run 5 F56 (a package whose version did not move with its code).
@@ -222,9 +222,9 @@ def test_i35_ac20_the_version_is_one_and_the_same():
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ao
     """
     package = load("service_auth")
-    assert package.__version__ == "1.0.0", package.__version__
+    assert package.__version__ == "1.0.1", package.__version__
     try:
         installed = importlib.metadata.version("service-auth")
     except importlib.metadata.PackageNotFoundError:
         raise AssertionError("the distribution service-auth is not installed") from None
-    assert installed == "1.0.0", installed
+    assert installed == "1.0.1", installed
