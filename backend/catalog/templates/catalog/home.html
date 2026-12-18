@@ -21,10 +21,10 @@
     <div class="grid">
       {% for brand in featured_brands %}
       <article class="card">
-        <div><span class="badge">{{ brand.industry.name }}</span></div>
-        <h3><a href="/brand/{{ brand.slug }}/">{{ brand.name }}</a></h3>
+        <div><span class="badge">{{ brand.industry.name|stored_text }}</span></div>
+        <h3><a href="/brand/{{ brand.slug }}/">{{ brand.name|stored_text }}</a></h3>
         <div>{% include "catalog/_stars.html" with stars=brand.average_rating|star_slots show_value=True %}</div>
-        {% if brand.headquarters %}<p class="meta">{{ brand.headquarters }}</p>{% endif %}
+        {% if brand.headquarters %}<p class="meta">{{ brand.headquarters|stored_text }}</p>{% endif %}
         <p class="excerpt">{{ brand.short_description }}</p>
       </article>
       {% endfor %}
@@ -40,11 +40,11 @@
     <div class="grid">
       {% for review in recent_reviews %}
       <article class="card">
-        <div class="meta"><a href="/brand/{{ review.brand.slug }}/">{{ review.brand.name }}</a></div>
-        <h3><a href="/review/{{ review.slug }}/">{{ review.title }}</a></h3>
+        <div class="meta"><a href="/brand/{{ review.brand.slug }}/">{{ review.brand.name|stored_text }}</a></div>
+        <h3><a href="/review/{{ review.slug }}/">{{ review.title|stored_text }}</a></h3>
         <div>{% include "catalog/_stars.html" with stars=review.rating|star_slots %}</div>
         <p class="excerpt">{{ review.body_text|excerpt_words }}</p>
-        <p class="meta">&mdash; {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}</p>
+        <p class="meta">&mdash; {{ review.reviewer_name|byline_name }}{% if review.reviewer_location %}, {{ review.reviewer_location|stored_text }}{% endif %}</p>
       </article>
       {% endfor %}
     </div>
