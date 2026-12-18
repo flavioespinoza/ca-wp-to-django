@@ -21,21 +21,28 @@ from django.db import DatabaseError, IntegrityError, transaction
 from service_auth.contract import ROLE_EDITOR, ROLE_READER
 
 from accounts.models import Account, format_validation_error
+from accounts.wp_roles import MalformedRoles, roles_set_true
 from accounts.wp_source import SourceError, open_source
 
 COUNTS = ("created", "existing", "rejected", "missing")
 
-# The two WordPress roles the map knows (decision 320.6). Any other role, or none, is rejected.
-ROLE_MAP = {"administrator": ROLE_EDITOR, "subscriber": ROLE_READER}
+# The five roles WordPress ships (decision 320.14). Any other role, or none, is rejected.
+ROLE_MAP = {
+    "administrator": ROLE_EDITOR,
+    "editor": ROLE_EDITOR,
+    "author": ROLE_READER,
+    "contributor": ROLE_READER,
+    "subscriber": ROLE_READER,
+}
 
 
 def mapped_role(values):
     """Return the auth role for a user's stored WordPress roles, or None with the reason it cannot be mapped.
 
-    The value is PHP's serialized form, such as `a:1:{s:10:"subscriber";b:1;}`.
-    It is read with a plain text check for the quoted role name, not a parser:
-    exactly one stored value, holding exactly one role, which is a role the map
-    knows.
+    The value is read as what it is, PHP's serialized array of role names to
+    true or false, and never searched for a name. Exactly one stored value, well
+    formed, with exactly one role set to true, which is a role the map knows:
+    anything else is refused, so nobody is given a role by a guess.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#decisions
     """
@@ -43,13 +50,17 @@ def mapped_role(values):
         return None, "no WordPress role"
     if len(values) > 1:
         return None, "more than one stored WordPress roles value"
-    value = values[0]
-    if not value.startswith("a:1:{"):
-        return None, "not exactly one WordPress role"
-    for wp_role, role in ROLE_MAP.items():
-        if f'"{wp_role}";b:1;' in value:
-            return role, ""
-    return None, "the WordPress role is not administrator or subscriber"
+    try:
+        wp_roles = roles_set_true(values[0])
+    except MalformedRoles:
+        return None, "the stored WordPress roles value is not well formed"
+    if not wp_roles:
+        return None, "no WordPress role"
+    if len(wp_roles) > 1:
+        return None, "more than one WordPress role"
+    if wp_roles[0] not in ROLE_MAP:
+        return None, f"the WordPress role is not one of {', '.join(ROLE_MAP)}"
+    return ROLE_MAP[wp_roles[0]], ""
 
 
 class Command(BaseCommand):
@@ -90,9 +101,9 @@ class Command(BaseCommand):
 
         An existing `wp_user_id` is checked first, so such an account is never
         written (decision 320.7). A taken `username` rejects the WordPress user
-        and leaves the account that holds it untouched (decision 320.9). Normalizing
-        a login can add a plain space, as it does for a no-break one; such a login
-        is rejected, not changed (decision 320.5).
+        and leaves the account that holds it untouched (decision 320.9). A login
+        that normalizing would change, such as one in full-width letters, is
+        rejected too: no login is stored other than WordPress wrote it (decision 320.5).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ai
         """
@@ -108,9 +119,10 @@ class Command(BaseCommand):
             if role is None:
                 self.reject(tally, wp_user_id, reason)
                 continue
-            username = Account.normalize_username(user["user_login"] or "")
-            if username.count(" ") != (user["user_login"] or "").count(" "):
-                self.reject(tally, wp_user_id, "username: normalizing the login would put a plain space in it")
+            login = user["user_login"] or ""
+            username = Account.normalize_username(login)
+            if username != login:
+                self.reject(tally, wp_user_id, f"username: {login!r} would be stored changed, as {username!r}")
                 continue
             if Account.objects.filter(username=username).exists():
                 self.reject(tally, wp_user_id, f"the username {username!r} belongs to another account")

@@ -503,18 +503,18 @@ def test_i33_ac11_the_source_is_only_read():
 
 
 def test_i33_ac12_an_unknown_role_is_rejected():
-    """I33-AC12: with user 3 an `author`, the import exits 1, names user 3, and reads created 8 and rejected 1.
+    """I33-AC12: with user 3 a `moderator`, the import exits 1, names user 3, and reads created 8 and rejected 1.
 
     Planted fault: a role the map does not know becomes `editor`.
     Source: ported from run 1 N17 (the stored roles value, here changed on a scratch copy).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ag
     """
-    author = (
-        "UPDATE wp_usermeta SET meta_value = 'a:1:{s:6:\"author\";b:1;}' "
+    moderator = (
+        "UPDATE wp_usermeta SET meta_value = 'a:1:{s:9:\"moderator\";b:1;}' "
         "WHERE user_id = 3 AND meta_key = 'wp_capabilities';"
     )
-    with scratch(author) as database:
+    with scratch(moderator) as database:
         flush()
         code, output = run_import(database=database)
         _, counts = summary(output)
