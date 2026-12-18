@@ -24,6 +24,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - [How Gemini was used](docs/gemini/README.md): a short story, one picture, what Gemini built and who tested it, and what it was asked (issues [#121](https://github.com/flavioespinoza/ca-wp-to-django/issues/121) and [#151](https://github.com/flavioespinoza/ca-wp-to-django/issues/151), [PR #145](https://github.com/flavioespinoza/ca-wp-to-django/pull/145)).
 - The first page of the code documentation and the page [Why We Did It This Way](docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md) (issue [#153](https://github.com/flavioespinoza/ca-wp-to-django/issues/153), [PR #154](https://github.com/flavioespinoza/ca-wp-to-django/pull/154)).
 - [Change orders](docs/DOC__ca-wp-to-django--change-orders.md): what we changed in a spec after the build had begun, and why (issue #TBD, PR #TBD).
+- A container health check on `web` and `auth`, so `docker compose up --wait` returns only once each answers its own `/healthz/`, and tests of the shared library that fail when any auth scheme is accepted, when extra parts follow the token in the header, when a role is matched inside a longer word, or when `HS256` is allowed (issue #188, living issue #159).
 
 ### Changed
 

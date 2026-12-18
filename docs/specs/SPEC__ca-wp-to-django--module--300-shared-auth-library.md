@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`
 
-v4 | Thu Dec 17 2026 - 07:20 PM (MST)
+v5 | Fri Dec 18 2026 - 12:16 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -50,6 +50,7 @@ The installable Python package both Django services share: the token contract, t
 | `300.14` How a version reaches a service | The package is built to a wheel. A service's requirements file names `service-auth` at one exact version, and its image build installs that version from the wheel and fails when the two differ. So an upgrade is three steps: raise the package's version, change the service's pin, rebuild the image. Reason: [spec 000, rows `8.4` and `8.5`][s000-8], [finding `AO`][f-ao], [finding `AR`][f-ar]. |
 | `300.15` Its tests | pytest, in `shared/tests/`, in two groups: the core, run where Django is not installed, and the adapter, run with the extra installed and Django configured by the tests themselves. Neither group needs either Django project. Both run with Docker and nothing else. Reason: [spec 000, row `8.3`][s000-8], [finding `AN`][f-an]. |
 | `300.16` No key in the repository | The tests make their own RSA key pair when they start. Reason: [finding `BD`][f-bd]. |
+| `300.17` The faults its follow-up tests plant | Four faults that passed every earlier test now fail one: any auth scheme accepted, extra parts in the `Authorization` header accepted, a role matched as part of a longer word (`has_role` as a substring check), and `HS256` allowed beside `RS256`. The tests are new files, `shared/tests/core/test_i188_library_faults.py` and `shared/tests/drf/test_i188_adapter_faults.py`; each passes on the library and fails with its fault planted. The library's code and its version `1.0.1` do not change. Reason: [issue #188][i188]. |
 
 ## Design
 
@@ -167,14 +168,14 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 33 |
+| `test_count_max` | 51 |
 | `runtime_seconds_max` | 330 |
 
-- **`A`**: `Where The Numbers Come From` -- 22 criteria, with half again as headroom, rounded up, gives 33 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that run in two images of their own, is 330 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 22 criteria, with half again as headroom, rounded up, gave 33 tests; 3 follow-up tests from review and 9 from [issue #188][i188] bring the count to 34, so the limit is `ceil(34 * 1.5)`, 51 tests. The run time is an estimate, not a measurement: 10 seconds a test, for tests that run in two images of their own, is 330 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
-- **`A`**: `A Symmetric Token Passed Off As Asymmetric` -- the classic attack signs a token with the public key as a shared secret. The audit found the library underneath refuses it ([Disproven][disproven], item `F`), so no honest fault of ours can open that door and no criterion holds it.
+- **`A`**: `A Symmetric Token Passed Off As Asymmetric` -- the classic attack signs a token with the public key as a shared secret. The audit found the library underneath refuses it ([Disproven][disproven], item `F`), so no honest fault of ours can open that door and no criterion holds it. The follow-up tests of decision `300.17` hold the reason code: a token of that kind is refused as `wrong_algorithm`, and a fault that allowed `HS256` would change it.
 - **`B`**: `Installing Into A Service` -- that a service's pin and the wheel's version must match, and that a mismatch fails the image build, is decided here and proved in modules `310` and `330`, where an image is built.
 - **`C`**: `A Version Bump On Every Change` -- decision `300.12` is a rule for people. Nothing here fails a change that forgot to raise the version.
 - **`D`**: `Older Hosts` -- the floors in decision `300.13` are the versions the tests ran on. That the package works on Django 5.2 is declared, not run.
@@ -199,6 +200,7 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 | Dec 13 2026 | v2 | The lead approved semantic versioning for what ships (D29, decision `300.12`). The adapter takes the public key as text or as a function that returns it, called for each token checked (decision `300.10`, new rule `F` under Rules, new criterion `I35-AC22`); module `330` needs it to pick up a rotated key without a restart. The Option B section stands as the spec method page now requires it (item `f1`, D25). Both unresolved questions are closed and the section is removed. Status is Active. Twenty-two criteria. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 330 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 17 2026 | v4 | The adapter's `HasRole` now calls `has_role`, so the role check the main app runs is the one the core exports and its tests prove; the same roles pass and fail. That is a change to the package, so per decision `300.12` it ships as the patch release `1.0.1`: `I35-AC20` now expects `1.0.1`, and the Files list says `1.0.1`. The sealed test of `I35-AC20` moved with it, recorded as a seal break in the evidence file (item `AD`). Helper - MacBook Pro made the call, the lead having deferred to that judgment. |
+| Dec 18 2026 | v5 | Added decision `300.17`: nine follow-up tests of [issue #188][i188] that fail when any of four faults is planted (any auth scheme, extra header parts, a role matched inside a longer word, `HS256` allowed). Not Proven item `A` says what holds the symmetric-token door now, and the Budget is 51 tests. No criterion, and no code or version of the library, changed. |
 
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary
@@ -217,3 +219,4 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
 [d29]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships
 [d10]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d10-the-versions-are-the-ones-delta-proved
+[i188]: https://github.com/flavioespinoza/ca-wp-to-django/issues/188

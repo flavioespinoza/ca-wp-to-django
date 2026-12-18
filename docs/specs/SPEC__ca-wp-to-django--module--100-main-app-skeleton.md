@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md`
 
-v6 | Wed Dec 16 2026 - 09:14 AM (MST)
+v7 | Fri Dec 18 2026 - 12:16 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -46,6 +46,7 @@ The main Django project, running in its own container with its own PostgreSQL da
 | `100.10` The health endpoint | `GET /healthz/` answers with JSON and no login. It shows no version number and no setting. Reason: [finding `BB`][f-bb]. |
 | `100.11` Workers and threads | gunicorn is started with `--workers 2 --threads 16`: two worker processes, each with 16 threads, so 32 requests can be served at the same moment and a connection that sends nothing does not stop the others. Chosen by measurement, with the written limit of [Silent Connections](#silent-connections). Reason: [issue #115][i115], [D42][d42], [finding `AE`][f-ae]. |
 | `100.12` The environment name | `ENVIRONMENT` MUST be set to one of `development`, `preview`, or `production` (case-sensitive). Missing, empty, or any other value raises `ImproperlyConfigured` at startup naming all three allowed values. It turns nothing else on or off (`DJANGO_DEBUG`, `ALLOWED_HOSTS`, and secrets keep their own variables). `docker-compose.yml` defaults `ENVIRONMENT` to `development`; `.env.example` is unchanged. Reason: [issue #116][i116]. |
+| `100.14` A health check on `web` | `web` has a container health check that asks its own `/healthz/` on port `8000` from inside the container, with the Python the image already holds (it has no curl). It sends the first host of `DJANGO_ALLOWED_HOSTS` as the Host header, so a changed list cannot make it fail. Without it `docker compose up --wait` called `web` ready once its process ran, before gunicorn listened. Reason: [issue #188][i188], [finding `BB`][f-bb]. |
 
 ## Design
 
@@ -151,6 +152,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 | Dec 13 2026 | v4 | Each of the eight criteria gains its `Prior proof` field, which the spec method page has required since its second version: five name an audit finding with its run and claim ids, three say none. Nothing else in a criterion changed, word for word, so the sealed tests of this module are untouched. This module was built before the field existed, so its eight tests were written new and none was ported from the audit. |
 | Dec 15 2026 | v5 | One silent connection froze the app for 30 seconds ([issue #115][i115]). New decision `100.11`: two workers of 16 threads. New design section Silent Connections, with the written limit of 15. Non-Goal `E` and Not Proven item `D`, which left the worker count open, now point to it. No criterion and no sealed test of this module changed. |
 | Dec 15 2026 | v6 | Added `100.12` (version 5 and `100.11` on its own branch; [issue #115][i115] holds that number), `I116-AC1`, and `I116-AC2` for [issue #116][i116]: `ENVIRONMENT` validation (`development`, `preview`, `production`) and isolation from behavior flags; updated `test_count_max` to 15. |
+| Dec 18 2026 | v7 | Added decision `100.14`, a container health check on `web`, and the acceptance tests of [issue #188][i188] in `backend/tests/acceptance/test_i188_health_checks.py`. No criterion of `I19` or `I116` changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts
@@ -173,3 +175,4 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 [s330]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
 [evidence-115]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--issue-115--2026-12-15.md
 [i116]: https://github.com/flavioespinoza/ca-wp-to-django/issues/116
+[i188]: https://github.com/flavioespinoza/ca-wp-to-django/issues/188

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v6 | Wed Dec 16 2026 - 09:18 AM (MST)
+v7 | Fri Dec 18 2026 - 12:16 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -50,6 +50,7 @@ The second Django project: the auth service, in its own container with its own d
 | `310.13` Health | `GET /healthz/` answers as the main app's does: `200` with `ok` and `ok`, or `503` when its database cannot be reached. Reason: [finding `BB`][f-bb]. |
 | `310.14` How tokens are issued | With `djangorestframework-simplejwt` 5.5.1, the version the audit ran, set to this spec: RS256, rotation on, the used token blacklisted inside a locked transaction so concurrent refreshes allow at most one winner, the subject taken from `uuid`. A second way is named under Option B. Reason: [D30][d30], [finding `AJ`][f-aj], [Version Facts][version-facts]. |
 | `310.15` Unusable signing keys | When the private or public key file is missing, unreadable, empty, or not a valid key on login or refresh, the service answers `503` with a plain JSON error body and logs the unusable path (never the key content) rather than crashing `500`. Reason: [spec 000, row `7.2`][s000-7]. |
+| `310.16` A health check on `auth` | `auth` has a container health check that asks its own `/healthz/` on port `8001` from inside the container, with the Python the image already holds, sending the first host of `AUTH_ALLOWED_HOSTS` as the Host header. `docker compose up --wait` then returns only once the service answers. Reason: [issue #188][i188], [finding `BB`][f-bb]. |
 
 ## Design
 
@@ -179,6 +180,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 15 2026 | v4 | Decision `310.2` says the service runs two workers of 16 threads, as the main app does, after [issue #115](https://github.com/flavioespinoza/ca-wp-to-django/issues/115) showed that a plain worker stops for one silent connection, and two plain workers for two. No criterion and no sealed test changed. |
 | Dec 15 2026 | v5 | Added `I131-AC1` to `I131-AC5` for issue #131: shared `Account` validation and NFKC normalization in `create_account` before reading the password, `503` with logging when signing keys are unreadable, fresh `role` on rotated refresh tokens, and serialized single-winner refresh rotation under concurrency (removing `Two Requests At Once` from Not Proven). Added decision `310.15`, updated decisions `310.7`, `310.10`, and `310.14`, and raised the test budget estimate to 35 tests and 330 seconds. |
 | Dec 15 2026 | v6 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
+| Dec 18 2026 | v7 | Added decision `310.16`, a container health check on `auth`; its tests are in `backend/tests/acceptance/test_i188_health_checks.py` (spec 100, decision `100.13`). No criterion changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
@@ -205,3 +207,4 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 [d15]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d15-additions-to-two-shipped-files-and-nothing-else
 [d17]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d17-gunicorns-control-socket-is-off
 [s100-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#silent-connections
+[i188]: https://github.com/flavioespinoza/ca-wp-to-django/issues/188
