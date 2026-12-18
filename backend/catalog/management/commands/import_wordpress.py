@@ -26,6 +26,7 @@ from django.db.models import ProtectedError
 
 from catalog.models import Brand, Industry, Review, Reviewer
 from catalog.plain_text import plain_text
+from catalog.script_signs import script_signs
 from catalog.snippets import short_description_from_text
 from catalog.wp_source import BRAND_KEYS, REVIEW_KEYS, SourceError, open_source
 
@@ -34,6 +35,26 @@ COUNTS = ("created", "updated", "unchanged", "rejected", "skipped", "missing", "
 IMPORT_LOCK = 220_020
 # What WordPress's own field takes as a founded year (`wp-content/mu-plugins/acf-fields.php`).
 FOUNDED_YEARS = range(1800, 2101)
+# Where WordPress keeps each text the import stores, so a note can name the table and the field (decision 220.24).
+# A field left out here is not searched: a new text field gets its line here too.
+WP_PLACES = {
+    Industry: {"name": "terms.name", "slug": "terms.slug"},
+    Reviewer: {"display_name": "users.display_name"},
+    Brand: {
+        "name": "posts.post_title",
+        "body_html": "posts.post_content",
+        "website_url": "postmeta.website_url",
+        "headquarters": "postmeta.headquarters",
+        "seo_title": "postmeta._yoast_wpseo_title",
+        "seo_description": "postmeta._yoast_wpseo_metadesc",
+    },
+    Review: {
+        "title": "posts.post_title",
+        "body_html": "posts.post_content",
+        "reviewer_name": "postmeta.reviewer_name",
+        "reviewer_location": "postmeta.reviewer_location",
+    },
+}
 # A slug as WordPress writes it; a non-Latin letter is its UTF-8 bytes, each `%` and two lower case hex digits.
 SLUG_RE = re.compile(r"(?:[a-z0-9_-]|%[0-9a-f]{2})+")
 
@@ -454,7 +475,24 @@ class Command(BaseCommand):
                     for plan, (row, outcome) in zip(group, done, strict=True):
                         written[plan.wp_id] = row
                         tally[outcome] += 1
+        for plan in plans:
+            if plan.wp_id in written:
+                self.name_scripts(model, key, plan)
         return written
+
+    def name_scripts(self, model, key, plan):
+        """Print one line for each stored text that could run as a script; change nothing (decision 220.24, D46).
+
+        The line names the table, the row, and the field, and never holds the script.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#scripts-in-the-data
+        """
+        for name, place in WP_PLACES[model].items():
+            if signs := script_signs(plan.values[name], is_address=name == "website_url"):
+                self.stdout.write(
+                    f"noted {model._meta.model_name} {key}={plan.wp_id}: {settings.WP_SOURCE['TABLE_PREFIX']}{place} "
+                    f"holds {' and '.join(signs)}; imported unchanged"
+                )
 
     def why_rejected(self, model, key, plan, exc):
         """Return the reason one row was rejected, in plain words where the cause is a slug another row holds.
