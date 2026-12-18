@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--300-shared-auth-library.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Thu Dec 17 2026 - 07:20 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -112,7 +112,7 @@ A fallback is named for every choice here that rests on a tool or a boundary nob
 
 ```txt
 shared/
-  pyproject.toml                 name, version 1.0.0, the bounds, the extra "drf"
+  pyproject.toml                 name, version 1.0.1, the bounds, the extra "drf"
   Dockerfile                     two targets: core (no Django) and drf
   src/service_auth/
     __init__.py                  the version; imports nothing from drf
@@ -160,7 +160,7 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 - **`I35-AC18`**: Given the same view, When it is called with a good `editor` token, Then the status is `200` and the view saw a caller whose `id` is the token's subject. Planted fault: the adapter looks the caller up in Django's user table. Prior proof: finding `AH` (run 4 F67).
 - **`I35-AC19`**: Given the same view, When it is called with an expired token, Then the status is `401`. Planted fault: `InvalidToken` is not translated, so the answer is `500`. Prior proof: finding `AM` (run 4 F66; run 6 F36, F37; run 8 A15).
 - **`I35-AC22`**: Given the same view, in a Django whose `PUBLIC_KEY` setting is a function that returns the first public key until the test switches it to a second one, When the view is called with a good `editor` token signed with the first private key, the function is switched, and the view is called with that same token and then with a good `editor` token signed with the second private key, Then the three answers are `200`, `401`, and `200`. Planted fault: the adapter calls the function once and keeps the key. Prior proof: none.
-- **`I35-AC20`**: Given the package installed from its wheel, When `service_auth.__version__` and the installed distribution's version are read, Then both are `1.0.0`. Planted fault: the package holds a version written by hand that differs from `pyproject.toml`. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
+- **`I35-AC20`**: Given the package installed from its wheel, When `service_auth.__version__` and the installed distribution's version are read, Then both are `1.0.1`. Planted fault: the package holds a version written by hand that differs from `pyproject.toml`. Prior proof: finding `AO` (run 4 F72; run 5 F56; run 8 A20 in part, A21 in part, N09).
 - **`I35-AC21`**: Given a fresh clone with only Docker installed, When the commands in the README section on the shared library are run, Then each exits `0`, the core group reports its tests passed in an environment whose package list holds no Django, and the adapter group reports its tests passed. Planted fault: the README names a target the `Dockerfile` does not define. Prior proof: finding `AN` (run 4 F70, F71; run 5 F58; run 6 F40; run 7 D33; run 8 A18 in part, A19, N07).
 
 ## Budget
@@ -198,6 +198,7 @@ Each Given starts with a key pair the test made, an issuer, and an audience. "A 
 | Dec 13 2026 | v1 | Initial draft: the public interface, sixteen decisions, an Option B table, twenty-one criteria checked through function calls, with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | The lead approved semantic versioning for what ships (D29, decision `300.12`). The adapter takes the public key as text or as a function that returns it, called for each token checked (decision `300.10`, new rule `F` under Rules, new criterion `I35-AC22`); module `330` needs it to pick up a rotated key without a restart. The Option B section stands as the spec method page now requires it (item `f1`, D25). Both unresolved questions are closed and the section is removed. Status is Active. Twenty-two criteria. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 33 tests, and at most 330 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 17 2026 | v4 | The adapter's `HasRole` now calls `has_role`, so the role check the main app runs is the one the core exports and its tests prove; the same roles pass and fail. That is a change to the package, so per decision `300.12` it ships as the patch release `1.0.1`: `I35-AC20` now expects `1.0.1`, and the Files list says `1.0.1`. The sealed test of `I35-AC20` moved with it, recorded as a seal break in the evidence file (item `AD`). Helper - MacBook Pro made the call, the lead having deferred to that judgment. |
 
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary

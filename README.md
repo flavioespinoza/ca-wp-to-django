@@ -474,12 +474,12 @@ The `core` group runs where Django is not installed. The `drf` group adds Django
 
 ### How A New Version Reaches Each Service
 
-Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.0` to `1.0.1`, ending with what each image now holds:
+Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.1` to `1.0.2`, ending with what each image now holds:
 
 ```bash
-sed -i.bak 's/^version = "1.0.0"/version = "1.0.1"/' shared/pyproject.toml
-sed -i.bak 's/^service-auth==1.0.0/service-auth==1.0.1/' authservice/requirements.txt
-sed -i.bak 's/^service-auth\[drf\]==1.0.0/service-auth[drf]==1.0.1/' backend/requirements.txt
+sed -i.bak 's/^version = "1.0.1"/version = "1.0.2"/' shared/pyproject.toml
+sed -i.bak 's/^service-auth==1.0.1/service-auth==1.0.2/' authservice/requirements.txt
+sed -i.bak 's/^service-auth\[drf\]==1.0.1/service-auth[drf]==1.0.2/' backend/requirements.txt
 docker compose build web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
@@ -488,10 +488,10 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.1
+Version: 1.0.2
 ```
 
-This was only an example, so put the version back before going on. The tests expect `1.0.0`:
+This was only an example, so put the version back before going on. The tests expect `1.0.1`:
 
 ```bash
 mv shared/pyproject.toml.bak shared/pyproject.toml
@@ -505,7 +505,7 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.0
+Version: 1.0.1
 ```
 
 - **Versions** -- semantic versioning, from `1.0.0` ([D29](docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships)). Every change to the package is a new version number: `pip` keeps old code under a number that did not move.
@@ -592,7 +592,7 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 accounts: created 9, existing 0, rejected 0, missing 0
 ```
 
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from six recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from seven recorded exceptions:
 
 ```bash
 gate() {
@@ -606,7 +606,8 @@ gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py \
 gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py \
   --allow-seal-break "headquarters added to the brand row keys (issue #139)"
 gate 220 e490fc6 backend/tests/acceptance/test_i36_module_220.py
-gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py
+gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py \
+  --allow-seal-break "the role check now runs through has_role; behavior unchanged; patch release per decision 300.12"
 gate 300 8617cd0 shared/tests/core/test_i35_module_300_readme.py
 gate 300 c01bbff shared/tests/core/test_i35_followup_claim_types.py
 gate 300 c01bbff shared/tests/drf/test_i35_followup_claim_types_drf.py
