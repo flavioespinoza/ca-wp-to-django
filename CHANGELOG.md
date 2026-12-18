@@ -25,6 +25,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The first page of the code documentation and the page [Why We Did It This Way](docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md) (issue [#153](https://github.com/flavioespinoza/ca-wp-to-django/issues/153), [PR #154](https://github.com/flavioespinoza/ca-wp-to-django/pull/154)).
 - [Change orders](docs/DOC__ca-wp-to-django--change-orders.md): what we changed in a spec after the build had begun, and why (issue #TBD, PR #TBD).
 - `import_wordpress` names each field that holds a script tag, an inline event handler, or a `javascript:` address, and imports it unchanged (issue [#186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186), [D46](docs/logs/LOG__ca-wp-to-django--decisions.md#d46-a-script-in-the-companys-data-is-reported-not-changed-and-never-run)).
+- A container health check on `web` and `auth`, so `docker compose up --wait` returns only once each answers its own `/healthz/`, and tests of the shared library that fail when any auth scheme is accepted, when extra parts follow the token in the header, when a role is matched inside a longer word, or when `HS256` is allowed (issue #188, living issue #159).
 
 ### Changed
 
