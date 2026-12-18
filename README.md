@@ -490,8 +490,8 @@ SHARED_AUTH_TARGET=drf docker compose --profile shared-auth run --rm --build sha
 ```
 
 ```text
-18 passed, 1 deselected
-6 passed
+22 passed, 1 deselected
+11 passed
 ```
 
 The `core` group runs where Django is not installed. The `drf` group adds Django and Django REST Framework. Neither needs either Django project. The one test left out here runs these two commands itself, so it runs on your machine, under [Run The Checks](#run-the-checks).
@@ -581,14 +581,14 @@ In order, the results include:
 ```text
 All checks passed!
 files already formatted
-184 passed
-39 passed
-18 passed, 1 deselected
-6 passed
+283 passed
+56 passed
+22 passed, 1 deselected
+11 passed
 1 passed
 pass 2
 pass 5
-pass 12
+pass 16
 pass 3
 pass 4
 pass 16
@@ -596,6 +596,9 @@ pass 6
 pass 1
 pass 8
 pass 5
+pass 10
+pass 17
+pass 1
 pass 1
 pass 3
 pass 3
@@ -605,6 +608,7 @@ pass 2
 pass 2
 pass 2
 pass 1
+pass 21
 ```
 
 `run-i116-e2e.sh` reads the watermark of [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) once for each of the three values of `ENVIRONMENT`. `run-i111-e2e.sh` compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains). `run-i186-e2e.sh` plants a script in every text a page shows and checks in Chromium, Firefox, and WebKit that none of them runs ([issue #186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186)).
@@ -718,7 +722,6 @@ The data is the company's too. The import repairs nothing in it, so cleaning it 
 
 - Batch the import ([spec 220](docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#not-proven)).
 - Limit logins; cap refresh chains; purge token rows ([spec 310](docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#not-proven)).
-- Test a user with two roles ([spec 320](docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#not-proven)).
 - Try another operating system ([spec 500](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#not-proven)).
 - Holes [6, 33, 47](docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md#every-hole): stricter token types, faster deep pages, one unused subquery.
 
