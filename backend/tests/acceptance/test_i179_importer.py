@@ -1,6 +1,6 @@
-"""Acceptance tests for issue #179: nine holes in the WordPress import, found by probing the finished build.
+"""Acceptance tests for issue #179: ten holes in the WordPress import, found by probing the finished build.
 
-Each test checks one criterion, I179-AC1 to I179-AC12, from outside the app,
+Each test checks one criterion, I179-AC1 to I179-AC13, from outside the app,
 and names the hole it closes. A test that needs a changed source builds its
 own scratch copy of the six tables the import reads and drops it, pass or
 fail; no test writes to `wp`. Two tests put a trigger in the catalog's own
@@ -632,3 +632,32 @@ def test_i179_ac12_a_swap_with_one_bad_row_changes_neither():
         out = summary(imported(database=database))
     assert out["brands"] == counts(updated=2, unchanged=3), out["brands"]
     assert brand_slugs() == {**before, 8: "homeshield-pro", 9: "primepath-bank"}
+
+
+def test_i179_ac13_a_slug_that_is_no_address_rejects_its_row():
+    """I179-AC13 (hole 43): an empty slug, and one with a space, a slash, or a capital letter, reject their own rows.
+
+    No page answers at such a slug, so the list would link to a dead page. A
+    slug WordPress wrote for a non-Latin title, percent-encoded, is imported
+    exactly as it is stored.
+
+    Planted fault: the slug is stored without a look.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-e
+    """
+    flush()
+    brands = {7: "", 8: "two words", 9: "one/two"}
+    reviews = {48: "", 60: "three/four", 61: "Capital-Letter"}
+    encoded = "%e6%9d%b1%e4%ba%ac-bank"
+    changes = [set_slug(post_id, slug) for post_id, slug in {**brands, **reviews, 10: encoded}.items()]
+    with scratch(*changes) as database:
+        code, output = run_import(database=database)
+    assert code == 1, f"exit code {code}: {output[-1200:]}"
+    for kind, bad in (("brand", brands), ("review", reviews)):
+        for post_id, slug in bad.items():
+            line = line_for(output, f"rejected {kind} wp_post_id={post_id}:")
+            assert "slug" in line and repr(slug) in line, line
+    out = summary(output)
+    assert out["brands"] == counts(created=2, rejected=3), out["brands"]
+    assert out["reviews"] == counts(created=21, rejected=3, skipped=36), out["reviews"]
+    assert brand_slugs() == {10: encoded, 11: "urbanretail-co"}
