@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v6 | Thu Dec 17 2026 - 11:20 PM (MST)
+v7 | Fri Dec 18 2026 - 01:42 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -57,6 +57,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.21` A silent source | 30 seconds without a byte from the source, on a read or a write, ends the run with exit code `2`. A long answer that keeps coming is not cut. Reason: [finding `BA`][f-ba]. |
 | `220.22` A slug that changes hands | One run settles it. A row that gives up a slug is written before the row that takes it, and rows that pass their slugs round, such as two that swap, are written together or not at all. A new post on the slug of a row WordPress no longer publishes takes that row over. A known row that wants such a slug gets it when `--prune` runs, and is rejected with the reason when it does not. Reason: [D45][d45], [finding `M`][f-m], [finding `L`][f-l]. |
 | `220.23` Protected posts | A post with a password has the status `publish`, and WordPress shows visitors a form in place of its text. The import treats it as not published: skipped and named, its password never printed. One that was imported before it was protected is missing, and stays until `--prune`. Reason: [finding `O`][f-o], [spec 000, row `1.10`][s000-1]. |
+| `220.19` An old link with a query string | The redirect of decision `220.15` also answers when the old address carries a query string, such as `?utm_source=newsletter`, and adds that query string to the new address. The framework's middleware compares the whole address, query string included, so it answered `404`. The address is also compared in lower case hex: WordPress stores a non-Latin letter as `%e6`, the import records it so, and Django writes it back as `%E6`. A target recorded on another site is not followed: the answer stays `404`. Reason: [issue #183][i183], [finding `M`][f-m]. |
 
 ## Design
 
@@ -220,6 +221,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
 | Dec 17 2026 | v6 | Ten holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.20` to `220.23` are new: one import at a time, a silent source, a slug that changes hands, and protected posts (`220.19` belongs to issue #183) ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC13` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. No criterion of this spec and no sealed test changed. |
+| Dec 17 2026 | v6 | Added decision `220.19` for [issue #183][i183]: a renamed slug's redirect keeps the query string, is found for a non-Latin slug, and never leaves the site (`backend/config/responses.py`). Tests `I183-AC1` to `I183-AC3` and `I183-AC10` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [d45]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
@@ -250,3 +252,4 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [d28]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d28-import-tests-use-a-scratch-database-never-the-shipped-one
 [d11]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row
 [s230]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--230-content-without-wordpress.md#decisions
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183

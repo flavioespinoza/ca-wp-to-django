@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v6 | Fri Dec 18 2026 - 01:06 AM (MST)
+v7 | Fri Dec 18 2026 - 01:42 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -51,6 +51,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
 | `330.16` Telling a tag from text | The framework's `CharField` turns a JSON number into its text, so the field takes a string only, before the framework sees it; a bool, a list, and an object it already refused. A `<` followed by a letter, `/`, `!`, or `?` opens markup: a start tag, an end tag, a comment or declaration, or a processing instruction, the branches Python's own `html.parser` takes at a `<`. Any other `<`, and every `&` and `>`, is text, so `AT&T`, `rated <3 by users`, and `5 > 4` are stored as sent. The check is that pattern, not the `nh3` cleaner of module `410`: `nh3` gives `AT&T` back as `AT&amp;T`, so its output cannot tell a tag from plain text. Only new writes are checked: no stored row, no migration, and no import changes. Reason: [issue #171][i171]. |
 | `330.17` A non-Latin slug | The route takes any slug, and the brand is found as [module spec 410, decision `410.19`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions) says, so an editor can write to a brand at the address WordPress serves. Reason: [finding `AV`][f-av], [issue #177][i177]. |
+| `330.18` A body nested too deeply | Answers `400` with `{"detail": "JSON parse error - nested too deeply"}`. Python stops reading such a body, at about ten thousand levels, with a `RecursionError`, which the framework's parser does not catch, so it was a `500`. The app's parser is the framework's own with that one error turned into a `400`. Reason: [issue #183][i183], [finding `AD`][f-ad]. |
 
 ## Design
 
@@ -60,7 +61,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 - **`A`**: `Request` -- `PATCH /api/brands/<slug>/`, header `Authorization: Bearer <access token>`, body `{"short_description": "..."}`.
 - **`B`**: `200` -- the brand's row, as the list returns it, holding the new short description.
-- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed. The brand is unchanged.
+- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed; or the key `detail` when the body cannot be read as JSON. The brand is unchanged.
 - **`D`**: `401` -- carries `WWW-Authenticate: Bearer`. The body MUST NOT say which check failed.
 - **`E`**: `403` -- a good token, the wrong role. The brand is unchanged.
 - **`F`**: `404` -- no brand has that slug. `405` -- any method but `PATCH` and `OPTIONS`.
@@ -172,6 +173,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
 | Dec 17 2026 | v5 | Decision `330.8` refuses a value that is not a JSON string or that holds an HTML tag or comment, and the new decision `330.16` says how a tag is told from text ([issue #171][i171]). Two blind probes of the finished build found that `123` was saved as "123" and a `script` tag was saved as sent. The eleven cases are in a file of their own, `backend/tests/acceptance/test_i171_write_refuses_numbers_and_html.py`. No criterion of this module and no sealed test changed. |
 | Dec 18 2026 | v6 | Merged with the change of issue #171. [Issue #177][i177]: added decision `330.17`, the write endpoint finds a brand with a non-Latin slug. The test is in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
+| Dec 18 2026 | v5 | Added decision `330.18` for [issue #183][i183]: a body nested too deeply is a `400`, not a `500` (`backend/config/parsers.py`). Contract item `C` names the body of a `400` for JSON that cannot be read. Test `I183-AC9` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
@@ -196,4 +198,5 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [s100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
 [i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
 [i171]: https://github.com/flavioespinoza/ca-wp-to-django/issues/171
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183
 [d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down

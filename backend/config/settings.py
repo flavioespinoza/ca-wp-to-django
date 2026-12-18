@@ -128,8 +128,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    # Answers an old address with 301 when nothing else matched it (decision 220.15).
-    "django.contrib.redirects.middleware.RedirectFallbackMiddleware",
+    # Answers an old address with 301 when nothing else matched it (decisions 220.15 and 220.19).
+    "config.responses.OldAddressMiddleware",
 ]
 
 TEMPLATES = [
@@ -172,15 +172,18 @@ APPEND_SLASH = True
 # Django REST Framework, with nothing left to a default (decisions 200.3 and 200.5):
 # no authentication and no user class, since django.contrib.auth is not
 # installed; JSON in and out only, since the browsable page needs static files
-# this app does not serve; no throttles.
+# this app does not serve; no throttles; and `format` in the query string is an
+# unknown name like any other (decision 200.10).
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "UNAUTHENTICATED_USER": None,
     "UNAUTHENTICATED_TOKEN": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    # The framework's JSON parser, with a 400 for a body nested too deeply (decision 330.18).
+    "DEFAULT_PARSER_CLASSES": ["config.parsers.DepthSafeJSONParser"],
     "DEFAULT_THROTTLE_CLASSES": [],
+    "URL_FORMAT_OVERRIDE": None,
 }
 
 # Static files served by WhiteNoise with content-hashed filenames (decision 410.13).
@@ -235,13 +238,27 @@ SERVICE_AUTH = {
     "AUDIENCE": _required("AUTH_TOKEN_AUDIENCE"),
 }
 
-# One line for each accepted edit (decision 330.15). Every other logger keeps
-# Django's defaults.
+# One line for each accepted edit (decision 330.15). With debug off, Django only mails
+# a 500 to the admins, and there are none, so it is also written here, without the
+# error's message (decision 100.13). Every other logger keeps Django's defaults.
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"console": {"class": "logging.StreamHandler"}},
-    "loggers": {"catalog.write": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+    "filters": {"debug_is_off": {"()": "django.utils.log.RequireDebugFalse"}},
+    "formatters": {"no_message": {"()": "config.logs.NoMessageFormatter"}},
+    "handlers": {
+        "console": {"class": "logging.StreamHandler"},
+        "errors": {
+            "class": "logging.StreamHandler",
+            "level": "ERROR",
+            "filters": ["debug_is_off"],
+            "formatter": "no_message",
+        },
+    },
+    "loggers": {
+        "catalog.write": {"handlers": ["console"], "level": "INFO", "propagate": False},
+        "django.request": {"handlers": ["errors"]},
+    },
 }
 
 # Opt-in HTTPS and deploy security settings (spec 010): default to off for local HTTP,
