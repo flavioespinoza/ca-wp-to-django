@@ -79,6 +79,7 @@ backend/
     health.py              the health view
     responses.py           the JSON errors under /api/, and the redirect of old addresses (issue #183)
     logs.py                how an error is written to the log (issue #183)
+    parsers.py             the JSON parser, with a 400 for a body nested too deeply (issue #183)
     wsgi.py
   tests/
     acceptance/            one test per criterion, plain HTTP against the running stack
@@ -154,7 +155,7 @@ Each test starts from the stack as `docker compose up -d` leaves it, unless its 
 | Dec 13 2026 | v4 | Each of the eight criteria gains its `Prior proof` field, which the spec method page has required since its second version: five name an audit finding with its run and claim ids, three say none. Nothing else in a criterion changed, word for word, so the sealed tests of this module are untouched. This module was built before the field existed, so its eight tests were written new and none was ported from the audit. |
 | Dec 15 2026 | v5 | One silent connection froze the app for 30 seconds ([issue #115][i115]). New decision `100.11`: two workers of 16 threads. New design section Silent Connections, with the written limit of 15. Non-Goal `E` and Not Proven item `D`, which left the worker count open, now point to it. No criterion and no sealed test of this module changed. |
 | Dec 15 2026 | v6 | Added `100.12` (version 5 and `100.11` on its own branch; [issue #115][i115] holds that number), `I116-AC1`, and `I116-AC2` for [issue #116][i116]: `ENVIRONMENT` validation (`development`, `preview`, `production`) and isolation from behavior flags; updated `test_count_max` to 15. |
-| Dec 17 2026 | v7 | Added decision `100.13` for [issue #183][i183]: an unhandled error is logged with its path, its class, and its code lines, and without its message. Added `responses.py` and `logs.py` to Files. Tests `I183-AC6` and `I183-AC7` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 17 2026 | v7 | Added decision `100.13` for [issue #183][i183]: an unhandled error is logged with its path, its class, and its code lines, and without its message. Added `responses.py`, `logs.py`, and `parsers.py` to Files. Tests `I183-AC6` and `I183-AC7` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [version-facts]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#version-facts

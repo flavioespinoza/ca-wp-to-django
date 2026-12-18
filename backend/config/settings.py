@@ -180,7 +180,8 @@ REST_FRAMEWORK = {
     "UNAUTHENTICATED_USER": None,
     "UNAUTHENTICATED_TOKEN": None,
     "DEFAULT_RENDERER_CLASSES": ["rest_framework.renderers.JSONRenderer"],
-    "DEFAULT_PARSER_CLASSES": ["rest_framework.parsers.JSONParser"],
+    # The framework's JSON parser, with a 400 for a body nested too deeply (decision 330.16).
+    "DEFAULT_PARSER_CLASSES": ["config.parsers.DepthSafeJSONParser"],
     "DEFAULT_THROTTLE_CLASSES": [],
     "URL_FORMAT_OVERRIDE": None,
 }

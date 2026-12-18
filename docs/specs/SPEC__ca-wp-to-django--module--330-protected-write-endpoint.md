@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v4 | Tue Dec 15 2026 - 08:02 AM (MST)
+v5 | Fri Dec 18 2026 - 12:06 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -49,6 +49,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.13` When the auth service is down | Nobody can log in or refresh. A token already held keeps working here until it expires. The list and the pages are not affected. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.14` When a role is taken away | A token issued before the change still says `editor` and still works, for at most the five minutes it has left. After that the editor must refresh, and the new token says `reader`. This is the price of checking locally, and it is stated, not hidden. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
+| `330.16` A body nested too deeply | Answers `400` with `{"detail": "JSON parse error - nested too deeply"}`. Python stops reading such a body, at about ten thousand levels, with a `RecursionError`, which the framework's parser does not catch, so it was a `500`. The app's parser is the framework's own with that one error turned into a `400`. Reason: [issue #183][i183], [finding `AD`][f-ad]. |
 
 ## Design
 
@@ -58,7 +59,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 - **`A`**: `Request` -- `PATCH /api/brands/<slug>/`, header `Authorization: Bearer <access token>`, body `{"short_description": "..."}`.
 - **`B`**: `200` -- the brand's row, as the list returns it, holding the new short description.
-- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed. The brand is unchanged.
+- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed; or the key `detail` when the body cannot be read as JSON. The brand is unchanged.
 - **`D`**: `401` -- carries `WWW-Authenticate: Bearer`. The body MUST NOT say which check failed.
 - **`E`**: `403` -- a good token, the wrong role. The brand is unchanged.
 - **`F`**: `404` -- no brand has that slug. `405` -- any method but `PATCH` and `OPTIONS`.
@@ -167,6 +168,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
+| Dec 18 2026 | v5 | Added decision `330.16` for [issue #183][i183]: a body nested too deeply is a `400`, not a `500` (`backend/config/parsers.py`). Contract item `C` names the body of a `400` for JSON that cannot be read. Test `I183-AC9` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
@@ -189,4 +191,5 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
 [s100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
 [i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183
 [d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down
