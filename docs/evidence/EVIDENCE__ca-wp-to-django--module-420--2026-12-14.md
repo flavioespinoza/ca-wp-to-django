@@ -52,12 +52,23 @@
 | [`I118-AC5`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L197) | not shown | Yes | not shown | [`I118-AC5 test`](../../frontend/tests/acceptance/test-i118-brand-list-feel.mjs#L327) | Red commit: not shown. Green commit: not shown (5/5 `i118` browser tests passed on Dec 15 and Dec 16 2026). Planted fault: not shown. |
 | [`I118-AC6`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L199) | Yes | Yes | not shown | [`test_i118_ac6_trailing_period_stripped_on_24_word_cut_in_api_and_homepage`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L250), [`test_i118_ac6_trailing_period_runs_stripped_on_24_word_cut`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L282), [`test_i118_ac6_24th_word_of_only_dots_leaves_no_space_before_ellipsis`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L298), [`test_i118_ac6_short_text_keeps_trailing_period_intact`](../../backend/tests/acceptance/test_i118_titles_and_snippets.py#L314) | Red commit: `09139c3` for the dots-only 24th-word case (1 failed, 6 passed on Dec 16 2026; original red commit not shown). Green commit: `42fa605` (passed in full backend run, 172 passed on Dec 16 2026). Planted fault: not shown. |
 | [`I139-AC3`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L200) | Yes | Yes | not shown | [`I139-AC3 test`](../../frontend/tests/acceptance/test-i139-city-on-card.mjs#L31) | Red commit: `432480d` (card test failed red on Dec 15 2026). Green commit: `e784259` with test selector fix `a9c2322` (`i139` 1/1 passed on Dec 16 2026). Planted fault: not shown. |
+| [`I184-AC1`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L201) | Yes | Yes | Yes | [`I184-AC1 test`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L118), [`the answer that never ends`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L139) | The code of `main` has no time limit, which is the planted fault: after 60 seconds both tests found `{"busy":"true","error":""`. |
+| [`I184-AC2`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L202) | No | Yes | Yes | [`I184-AC2 test`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L164) | Both calls of `clearTimeout` removed: `the time limit of the first request ended the second`. Green on `main`, which has no limit; see Not Proven `P`. |
+| [`I184-AC3`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L203) | Yes | Yes | Yes | [`I184-AC3 test`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L202) | The same code as `I184-AC1` left the 12 old cards dimmed: `{"busy":"true","error":"","status":"","cards":12`. |
+| [`I184-AC4`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L204) | Yes | Yes | Yes | [`I184-AC4 test`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L219), [`a card's link, Clear filters, Retry`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L254) | The code of `main` moves no focus, which is the planted fault: after Back from each of the four controls it was on the page body, where `brand-list-heading` was expected. |
+| [`I184-AC5`](../specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#L205) | No | Yes | Yes | [`I184-AC5 test`](../../frontend/tests/acceptance/test-i184-no-answer-and-back.mjs#L272) | The check of where the focus is removed, so every Back moves it: `actual: 'brand-list-heading', expected: 'Finance'`. Green on `main`, which moves no focus; see Not Proven `Q`. |
 
 ## Run For Issue 117
 
 - **`A`**: `The Run` -- `frontend/tests/acceptance/run-i29-e2e.sh` on the branch `issue-117-keyboard-focus` at `9da3f2a`, in Docker (`playwright` image `mcr.microsoft.com/playwright:v1.66.0-noble`): groups `g1` 4, `g2` 16, `g3` 5, `g4` 1 passed, and `test-i117-focus-and-error.mjs` 8 of 8 passed (12.3 s), 34 of 34 in all, 0 failed.
 - **`B`**: `The Red Run` -- at `e97ea87` on the code from before `5dee9a8`: 2 passed (`I117-AC5` and the count test), 6 failed (`I117-AC1` to `I117-AC4` and the two rule `F` tests).
 - **`C`**: `The Planted Faults` -- `PLANT=focus-on-load`: 7 passed, 1 failed (`I117-AC5`). `PLANT=second-live-region`: 6 passed, 2 failed (`I117-AC3` and the count test). `PLANT=error-text-twice`: 6 passed, 2 failed (`I117-AC3`, `I117-AC4`).
+
+## Run For Issue 184
+
+- **`A`**: `The Red Run` -- `test-i184-no-answer-and-back.mjs` at `cce6fe2` on the source of `main`, `048d126`: 2 passed (`I184-AC2`, `I184-AC5`), 7 failed.
+- **`B`**: `The Planted Faults` -- on the fix, with both calls of `clearTimeout` and the check of the focus removed: 7 passed, 2 failed (`I184-AC2`, `I184-AC5`).
+- **`C`**: `The Green Run` -- at `65bbb0a`: 9 of 9 passed. The test that never gets an answer and the one that moves between pages run in Chromium, WebKit, and Firefox, the others in Chromium.
 
 ## Pinned Versions And Sources
 
@@ -77,7 +88,7 @@ None taken. All Option A choices succeeded: Vite 8.4.3 built `dist/brand-list.js
 - **`A`**: `A Screen Reader Itself` -- accessible names, roles, and live region are checked; no screen reader audio test ran.
 - **`B`**: `Other Browsers` -- WebKit in `mcr.microsoft.com/playwright:v1.66.0-noble` ran the suite; Chromium and Firefox were not run against `http://web:8000` (both auto-upgrade single-label non-localhost HTTP origins to HTTPS).
 - **`C`**: `Contrast And The Look` -- visual contrast and design aesthetics are not measured here.
-- **`D`**: `Slow Networks` -- held-back and `500` responses are tested; packet loss and timeouts are not.
+- **`D`**: `Slow Networks` -- held-back and `500` responses, an answer that never comes, and one that never ends are tested; packet loss is not.
 - **`E`**: `The Component On Its Own` -- built into `web` and served at `/brand/` only (decision `420.17`).
 - **`F`**: `Many Brands` -- thirteen brands make two pages; hundreds of pages are not tried.
 - **`G`**: `The Audit` -- no shipped component existed in the reference audit.
@@ -89,3 +100,5 @@ None taken. All Option A choices succeeded: Vite 8.4.3 built `dist/brand-list.js
 - **`M`**: `I118-AC5` Red Run, Green Commit, And Planted Fault -- red commit, green commit, and planted fault run are not shown in the recorded logs.
 - **`N`**: `I118-AC6` Planted Fault -- no planted fault run is shown in the recorded logs.
 - **`O`**: `I139-AC3` Planted Fault -- no planted fault run is shown in the recorded logs.
+- **`P`**: `I184-AC2` Was Not Red First -- it holds what the fix must not break, so the code of `main` passed it. The planted fault proves it can fail.
+- **`Q`**: `I184-AC5` Was Not Red First -- the same: the code of `main` passed it, and the planted fault proves it can fail.
