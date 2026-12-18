@@ -30,7 +30,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - The auth service always sends `X-Frame-Options: DENY` (issue [#126](https://github.com/flavioespinoza/ca-wp-to-django/issues/126), [PR #130](https://github.com/flavioespinoza/ca-wp-to-django/pull/130)).
 - The front-end tests catch ten faults that they missed before (issue [#129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), [PR #133](https://github.com/flavioespinoza/ca-wp-to-django/pull/133)).
 - The environment watermark is large and centered behind the text of the top band on every page that is not `production`, at 10 percent opacity, and the not-found page has the same green band as the other pages (issues [#116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) and [#146](https://github.com/flavioespinoza/ca-wp-to-django/issues/146), [PR #144](https://github.com/flavioespinoza/ca-wp-to-django/pull/144)).
-- The shared library's role check runs through `has_role`, which the DRF adapter used to repeat, and the library is version `1.0.1`, pinned in both services (issue [#162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)).
+- The shared library's role check runs through `has_role`, which the DRF adapter used to repeat, and the library is version `1.0.1`, pinned in both services (issue [#162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162), [PR #164](https://github.com/flavioespinoza/ca-wp-to-django/pull/164)).
+- The README's gate block runs module `500`'s gate with its recorded seal break, and the paragraph under it names all eight modules with an exception (issue [#166](https://github.com/flavioespinoza/ca-wp-to-django/issues/166); living issue [#159](https://github.com/flavioespinoza/ca-wp-to-django/issues/159)).
 
 ### Fixed
 
@@ -41,6 +42,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 - A refresh token works once, also when several requests send it at the same instant, and the new refresh token carries the account's role of that moment (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
 - The auth service answers `503`, not `500`, when a key file is missing, empty, or not a key (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
 - The redirect from an address with capital letters keeps the query string (issue [#131](https://github.com/flavioespinoza/ca-wp-to-django/issues/131), [PR #135](https://github.com/flavioespinoza/ca-wp-to-django/pull/135)).
+- The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163), [PR #165](https://github.com/flavioespinoza/ca-wp-to-django/pull/165)).
+- Two tests that refuse unknown class names know the watermark's two new ones (issue [#161](https://github.com/flavioespinoza/ca-wp-to-django/issues/161)).
 - The doc comments of `Industry` and `Reviewer` link the findings spec 000 names for them, `H` and `AH` with `S` (issue [#163](https://github.com/flavioespinoza/ca-wp-to-django/issues/163)).
 - The acceptance tests run against a stack of their own and no longer empty the working database (issue [#168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)).
 

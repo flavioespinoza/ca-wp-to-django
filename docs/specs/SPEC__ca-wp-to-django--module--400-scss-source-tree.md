@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v9 | Wed Dec 16 2026 - 09:19 AM (MST)
+v10 | Thu Dec 17 2026 - 07:43 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -162,7 +162,7 @@ Blocks the theme never had, and additions to the theme's own blocks. It loads af
 | `app/_brand-list`, `app/_status-message` | each block and its elements | the brand list (module `420`) |
 | `app/_filter-group`, `app/_sort-control` | each block and its elements | the brand list (module `420`). They stand side by side, or each in a full row when there is no room, and the options are a list on a narrow screen. The sort box is drawn by our own rules, its arrow too, because WebKit ignores the padding of a box it draws itself |
 | `app/_visually-hidden` | `.visually-hidden` | words for a screen reader |
-| `app/_env-watermark` | `.env-watermark`, `.env-watermark__label`, `.env-watermark__label--on-hero` | the non-production environment watermark (`DEVELOPMENT`, `PREVIEW`) in [issue #116][i116] |
+| `app/_env-watermark` | `.env-watermark`, `.env-watermark__label`, `.env-watermark__label--on-hero`, `.env-watermark__band`, `.env-watermark__content` | the non-production environment watermark (`DEVELOPMENT`, `PREVIEW`), and the top band and its content that hold it, in [issue #116][i116] |
 | `app/_focus` | none, `:focus-visible` | a visible outline for the keyboard, which the theme does not set |
 | `app/_root` | none, `:root` | the three colors of an error |
 
@@ -255,6 +255,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | Dec 15 2026 | v7 | From the first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113). Goal C and The App Layer said the app layer never reaches into the theme. It can. They now say what is true: it may add to a block of the theme, and it may not change what the theme sets. `I31-AC14` is new and holds the list of additions. `I31-AC2` and `I31-AC3` check the served stylesheet again, as they did before v6, beside the theme layer. The table gains `app/_brand-body` and the wraps on `.brand-hero` and `.review-hero`. From the visual check of the same pull request: the sort box and the wrapping of the controls, and the mixin `full-row-below`. |
 | Dec 15 2026 | v8 | Added What This Spec Missed (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), item M): what was observed after pull request #86, what was deduced about the class map and missing browser check, and how each step was proven. Nothing already written was removed. |
 | Dec 15 2026 | v9 | Added `app/_env-watermark` (`.env-watermark`, `.env-watermark__label`, `.env-watermark__label--on-hero`) to the app layer for [issue #116][i116]. It was version 8 on its own branch. |
+| Dec 17 2026 | v10 | The `app/_env-watermark` row also lists `.env-watermark__band` and `.env-watermark__content`. The partial has set them since commit `7f57835` for [issue #116][i116], and the table did not name them ([issue #161][i161]). No decision and no criterion changed. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
@@ -273,3 +274,4 @@ The compile command is the one printed in the README section Compile The SCSS. E
 [i111]: https://github.com/flavioespinoza/ca-wp-to-django/issues/111
 
 [i116]: https://github.com/flavioespinoza/ca-wp-to-django/issues/116
+[i161]: https://github.com/flavioespinoza/ca-wp-to-django/issues/161
