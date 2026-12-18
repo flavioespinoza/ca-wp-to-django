@@ -182,7 +182,7 @@ The first answer is the main app, the second is the auth service, and the `200` 
 - <http://localhost:8000> -- the main app
 - <http://localhost:8001/healthz/> -- the auth service, which has no page at `/`
 
-Use `docker compose up -d`, not `make up`: the shipped `Makefile` starts only `db`, `wordpress`, and `phpmyadmin`. The path is `/healthz/`, not `/health/`. It answers `503` with `{"status": "unavailable", "database": "unavailable"}` when a service cannot reach its database.
+Use `docker compose up -d`, not `make up`: the shipped `Makefile` starts only `db`, `wordpress`, and `phpmyadmin`. The brand list at <http://localhost:8000/brand/> is the React component. It is built into the `web` image, so it needs nothing more to start ([how it works](#the-pages-and-the-brand-list)). The path is `/healthz/`, not `/health/`. It answers `503` with `{"status": "unavailable", "database": "unavailable"}` when a service cannot reach its database.
 
 ### Settings
 
@@ -326,7 +326,7 @@ See [module spec 230](docs/specs/SPEC__ca-wp-to-django--module--230-content-with
 
 ## Get A Token And Call The Protected Endpoint
 
-A token is a signed pass that says who you are and what your role is. The auth service issues it. `PATCH /api/brands/<slug>/` changes one brand's short description, and only an `editor` may call it. The main app checks the token itself with the auth service's public key, and never calls the auth service.
+A token is a signed pass that says who you are and what your role is. The auth service issues it. `PATCH /api/brands/<slug>/` changes one brand's short description, and only an `editor` may call it. The main app checks the token itself with the auth service's public key, and never calls the auth service. It can, because it holds only the public key, so it can check a token and never make one, and checking needs no call and no database query ([spec 000, rows `7.2` and `7.5`](docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary)).
 
 First set a password for two imported accounts: `admin`, an `editor`, and `sarah_k`, a `reader`. Each password is made inside the container and kept in a shell variable, so none is written down or typed on a command line:
 
