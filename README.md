@@ -474,12 +474,12 @@ The `core` group runs where Django is not installed. The `drf` group adds Django
 
 ### How A New Version Reaches Each Service
 
-Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.0` to `1.0.1`, ending with what each image now holds:
+Three steps: raise the version in `shared/pyproject.toml`, change the exact `service-auth` pin in each service's requirements, and rebuild both images, which install that version from the package's own build. Here it is from `1.0.1` to `1.0.2`, ending with what each image now holds:
 
 ```bash
-sed -i.bak 's/^version = "1.0.0"/version = "1.0.1"/' shared/pyproject.toml
-sed -i.bak 's/^service-auth==1.0.0/service-auth==1.0.1/' authservice/requirements.txt
-sed -i.bak 's/^service-auth\[drf\]==1.0.0/service-auth[drf]==1.0.1/' backend/requirements.txt
+sed -i.bak 's/^version = "1.0.1"/version = "1.0.2"/' shared/pyproject.toml
+sed -i.bak 's/^service-auth==1.0.1/service-auth==1.0.2/' authservice/requirements.txt
+sed -i.bak 's/^service-auth\[drf\]==1.0.1/service-auth[drf]==1.0.2/' backend/requirements.txt
 docker compose build web auth
 docker compose run --rm -T --no-deps --entrypoint pip web show service-auth
 docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
@@ -488,10 +488,10 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.1
+Version: 1.0.2
 ```
 
-This was only an example, so put the version back before going on. The tests expect `1.0.0`:
+This was only an example, so put the version back before going on. The tests expect `1.0.1`:
 
 ```bash
 mv shared/pyproject.toml.bak shared/pyproject.toml
@@ -505,7 +505,7 @@ docker compose run --rm -T --no-deps --entrypoint pip auth show service-auth
 Both answers include this line:
 
 ```text
-Version: 1.0.0
+Version: 1.0.1
 ```
 
 - **Versions** -- semantic versioning, from `1.0.0` ([D29](docs/logs/LOG__ca-wp-to-django--decisions.md#d29-semantic-versioning-for-what-ships)). Every change to the package is a new version number: `pip` keeps old code under a number that did not move.
@@ -514,11 +514,11 @@ Version: 1.0.0
 
 ## Run The Checks
 
-These need Python 3.13 and Node 24 on your machine, as well as Docker ([module spec 500, decision `500.13`](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions)). **The tests empty the brand catalog and the accounts.** Run them only on a stack whose rows do not matter. The first run also downloads a large browser image, about `3.65 GB` ([what a first run downloads](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#what-a-first-run-downloads-and-how-long-it-takes)).
+These need Python 3.13 and Node 24 on your machine, as well as Docker ([module spec 500, decision `500.13`](docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions)). The tests run on a stack of their own, started from `docker-compose.tests.yml` beside the working stack, the one Run Everything starts: its own project name, `ca-wp-to-django-tests`, so its own containers and volumes, and its own ports, `18000`, `18001`, `18080`, and `18081` ([issue #168](https://github.com/flavioespinoza/ca-wp-to-django/issues/168)). They empty that stack's catalog and accounts, never the working stack's. Leave `COMPOSE_PROJECT_NAME` unset in the shell that runs them: set, it would name the tests' stack too, and the two stacks would be one. The first run also downloads a large browser image, about `3.65 GB` ([what a first run downloads](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md#what-a-first-run-downloads-and-how-long-it-takes)).
 
 ### Run The Proofs Yourself
 
-This lints the code and runs the tests of every module, `100` to `420`. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
+This lints the code, starts the tests' stack, runs the tests of every module, `100` to `420`, against it, and stops it. The two `export` lines point `docker compose` and the tests at the tests' stack for the rest of the block, and the last line takes them back. The `docker pull` line fetches the browser image, and the `npm ci` line installs the Node packages inside it, because a fresh clone has neither:
 
 ```bash
 python3.13 -m venv backend/.venv
@@ -527,6 +527,9 @@ python3.13 -m venv authservice/.venv
 authservice/.venv/bin/pip install -q -r authservice/requirements-dev.txt
 (cd backend && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
 (cd authservice && .venv/bin/ruff check . && .venv/bin/ruff format --check .)
+export COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml
+export BASE_URL=http://localhost:18000 AUTH_URL=http://localhost:18001 WORDPRESS_URL=http://localhost:18080
+docker compose up -d --build --wait
 backend/.venv/bin/pytest backend/tests/acceptance --ignore=backend/tests/acceptance/test_i28_module_500.py
 authservice/.venv/bin/pytest authservice/tests/acceptance
 SHARED_AUTH_TARGET=core docker compose --profile shared-auth run --rm --build shared-auth-tests
@@ -542,6 +545,8 @@ node --test frontend/tests/unit/test-list-params.mjs
 frontend/tests/acceptance/run-i29-e2e.sh
 frontend/tests/acceptance/run-i116-e2e.sh
 frontend/tests/acceptance/run-i111-e2e.sh
+docker compose down
+unset COMPOSE_FILE BASE_URL AUTH_URL WORDPRESS_URL
 ```
 
 In order, the results include:
@@ -577,22 +582,9 @@ pass 1
 
 The script before the last reads the watermark of [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116) once for each of the three values of `ENVIRONMENT`. The last script compares our pages with the running WordPress site. Its five results are the layout fixes of [issue #106](https://github.com/flavioespinoza/ca-wp-to-django/issues/106), the stylesheet swap, our pages against WordPress, the filter and sort controls in three browser engines, and what a screen reader is offered for the stars. Every difference from WordPress that remains is listed [with its reason](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md#every-difference-that-remains).
 
-The tests leave their own rows behind. Put the real catalog and accounts back by emptying both and importing again. Passwords set earlier need setting again:
+The tests leave their own rows behind in the tests' stack only. The working stack, on ports `8000`, `8001`, and `8080`, is not touched: its catalog, accounts, and passwords are as they were, and nothing needs to be put back. The tests' stack keeps its volumes for the next run; `COMPOSE_FILE=docker-compose.yml:docker-compose.tests.yml docker compose down --volumes` removes them, and only them.
 
-```bash
-docker compose exec -T web python manage.py flush --noinput
-docker compose exec -T -e WP_IMPORT_ENABLED=1 web python manage.py import_wordpress
-docker compose exec -T auth python manage.py flush --noinput
-docker compose exec -T -e WP_IMPORT_ENABLED=1 auth python manage.py import_wp_users
-```
-
-```text
-brands: created 5, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
-reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, pruned 0
-accounts: created 9, existing 0, rejected 0, missing 0
-```
-
-Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, the evidence check confirms they were not changed after that commit, apart from six recorded exceptions:
+Each module was built tests first: its tests were committed while failing, before the code. For modules `100` to `420`, and for this module's own test, the evidence check confirms they were not changed after that commit, apart from eight recorded exceptions:
 
 ```bash
 gate() {
@@ -606,7 +598,8 @@ gate 200 71525e4 backend/tests/acceptance/test_i26_module_200.py \
 gate 210 f02a119 backend/tests/acceptance/test_i37_module_210.py \
   --allow-seal-break "headquarters added to the brand row keys (issue #139)"
 gate 220 e490fc6 backend/tests/acceptance/test_i36_module_220.py
-gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py
+gate 300 8617cd0 shared/tests/core/test_i35_module_300_core.py \
+  --allow-seal-break "the role check now runs through has_role; behavior unchanged; patch release per decision 300.12"
 gate 300 8617cd0 shared/tests/core/test_i35_module_300_readme.py
 gate 300 c01bbff shared/tests/core/test_i35_followup_claim_types.py
 gate 300 c01bbff shared/tests/drf/test_i35_followup_claim_types_drf.py
@@ -618,9 +611,11 @@ gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-host.test.mjs
 gate 400 363f35b frontend/tests/acceptance/test-i31-module-400-scss.test.mjs \
   --allow-seal-break "the theme's class names, its media query, and the Django compile (issue #111), then the watermark breakpoint (issue #116)"
 gate 410 2352dfa backend/tests/acceptance/test_i30_module_410.py \
-  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116)"
+  --allow-seal-break "two lint and docstring lines, then the theme's class names (issue #111), then one more check (issue #129), then the watermark classes (issue #116), then the band and content classes (issue #161)"
 gate 420 7ceec85 frontend/tests/acceptance/test-i29-module-420.mjs \
-  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116)"
+  --allow-seal-break "the theme's class names (issue #111), then four more checks (issue #129), then single-page pagination hiding (issue #118), then the watermark classes (issue #116), then the band and content classes (issue #161)"
+gate 500 a331a7e backend/tests/acceptance/test_i28_module_500.py \
+  --allow-seal-break "the upgrade example follows the library's patch release 1.0.1 (issue #162)"
 python3 scripts/trust-gates/check-docstrings.py
 ```
 
@@ -640,10 +635,11 @@ evidence ok: 14/14 criteria verified
 evidence ok: 14/14 criteria verified
 evidence ok: 34/34 criteria verified
 evidence ok: 38/38 criteria verified
+evidence ok: 15/15 criteria verified
 docstrings ok: 145 files checked
 ```
 
-The exceptions are modules 200, 210, 330, 400, 410, and 420. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
+The exceptions are modules 200, 210, 300, 330, 400, 410, 420, and 500. Modules 200 and 210 added `headquarters` to the brand row keys for [issue #139](https://github.com/flavioespinoza/ca-wp-to-django/issues/139). Module 300's version test moved to `1.0.1` when the role check began to run through `has_role` ([issue #162](https://github.com/flavioespinoza/ca-wp-to-django/issues/162)), a patch release by decision `300.12`, and this module's upgrade example moved with it, from `1.0.1` to `1.0.2` ([evidence of module 300](docs/evidence/EVIDENCE__ca-wp-to-django--module-300--2026-12-14.md#the-seal-break)). Module 330 had one change to a test after it was sealed. Modules 400, 410, and 420 read the stylesheet's class names, which [issue #111](https://github.com/flavioespinoza/ca-wp-to-django/issues/111) changed, and later added the watermark breakpoint and classes for [issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116). Modules 410 and 420 gained assertions after #111 for [issue #129](https://github.com/flavioespinoza/ca-wp-to-django/issues/129), and module 420 moved its pagination check to the multi-page test when [issue #118](https://github.com/flavioespinoza/ca-wp-to-django/issues/118) hid single-page pagination. [Its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--issue-111--2026-12-15.md) lists every test that changed for #111 and #129, and why. This module's own tests and their red commit are in [its evidence file](docs/evidence/EVIDENCE__ca-wp-to-django--module-500--2026-12-14.md). What each command proves is in [How Each Criterion Is Proven](docs/DOC__ca-wp-to-django--how-each-criterion-is-proven.md#run-it-yourself).
 
 ### Code Documentation
 
@@ -663,8 +659,8 @@ These sections have their own test. It stops your stack, makes a fresh clone, ru
 backend/.venv/bin/pytest backend/tests/acceptance/test_i28_module_500.py
 ```
 
-- **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`) and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere.
-- **From A Git Worktree** -- the tests run `docker compose` from the repository root. In a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's.
+- **Other Addresses** -- `BASE_URL` (default `http://localhost:8000`), `AUTH_URL` (default `http://localhost:8001`), and `WORDPRESS_URL` (default `http://localhost:8080`) point the module tests elsewhere. The checks above set them, and `COMPOSE_FILE`, to the tests' stack; a test run without them uses the working stack, as before.
+- **From A Git Worktree** -- the tests run `docker compose` from the repository root. The checks above need no project name, because `docker-compose.tests.yml` names the tests' stack. This page's own test stops the running stack: in a folder with another name and no `.env`, first set `COMPOSE_PROJECT_NAME` and `COMPOSE_ENV_FILES` to the running stack's for it alone.
 
 ## What Waits On The Company
 

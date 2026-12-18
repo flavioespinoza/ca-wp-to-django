@@ -13,6 +13,7 @@ from django.conf import settings
 from rest_framework import authentication, exceptions, permissions
 
 from service_auth.errors import InvalidToken
+from service_auth.roles import has_role
 from service_auth.verify import verify_access_token
 
 
@@ -102,9 +103,9 @@ class HasRole(permissions.BasePermission):
         return self
 
     def has_permission(self, request, view):
-        """Let in a `TokenUser` whose role is exactly the one required.
+        """Let in a `TokenUser` whose verified claims pass `has_role`, the core's one role check.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ag
         """
         user = request.user
-        return isinstance(user, TokenUser) and user.role == self.role
+        return isinstance(user, TokenUser) and has_role(user.claims, self.role)
