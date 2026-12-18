@@ -1,4 +1,4 @@
-"""Acceptance tests for issue #183, the main app's server plumbing (I183-AC1 to I183-AC9).
+"""Acceptance tests for issue #183, the main app's server plumbing (I183-AC1 to I183-AC10).
 
 An old address keeps its query string and never leads off the site, a `500` is
 logged without anything the caller sent, the API's `400` and `500` are JSON,
@@ -325,3 +325,33 @@ def test_i183_ac9_a_body_nested_too_deeply_is_a_400(opening, closing):
         assert reply.status == 400, f"status {reply.status}, body {reply.body[:200]!r}"
         assert reply.json() == {"detail": "JSON parse error - nested too deeply"}, reply.body[:200]
     assert_unchanged()
+
+
+def test_i183_ac10_the_old_address_of_a_renamed_non_latin_slug_redirects():
+    """I183-AC10: an old address with non-Latin letters answers `301`, in lower or upper case hex, query string kept.
+
+    WordPress stores such a slug in lower case hex (`%e6`), and the import records the old address as stored.
+    A redirect recorded in upper case hex is still found.
+
+    Planted fault: the recorded address is compared with the one Django writes back, which is in upper case hex.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    old, new = "%e6%97%a5%e6%9c%ac", "%e6%9d%b1%e4%ba%ac-2"
+    plant_redirects(
+        (f"/brand/{old}/", f"/brand/{new}/"),
+        (f"/review/{old}-a/", f"/review/{new}/"),
+        ("/brand/%C3%A9t%C3%A9/", "/brand/new-name/"),
+    )
+    for asked, target in (
+        (f"/brand/{old}/", f"/brand/{new}/"),
+        (f"/brand/{old.upper()}/", f"/brand/{new}/"),
+        (f"/brand/{old}", f"/brand/{new}/"),
+        (f"/review/{old}-a/", f"/review/{new}/"),
+        ("/brand/%c3%a9t%c3%a9/", "/brand/new-name/"),
+    ):
+        for query in ("", "?utm_source=newsletter&to=%2F%2Fevil.example"):
+            reply = request("GET", asked + query)
+            assert reply.status == 301, f"{asked + query} answered {reply.status}"
+            assert reply.headers["location"] == target + query, reply.headers["location"]
+    assert request("GET", f"/brand/{new}-never/").status == 404
