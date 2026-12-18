@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md`
 
-v5 | Thu Dec 17 2026 - 05:26 AM (MST)
+v6 | Thu Dec 17 2026 - 08:16 AM (MST)
 
 **Status:** Draft
 **Type:** Module Spec
@@ -29,7 +29,7 @@ A single-command, Docker-isolated documentation build that generates a unified s
 - **`A`**: `OpenAPI / drf-spectacular Page` -- deferred to a separate issue because `drf-spectacular` `0.30.0` targets Django up to `6.0` while this repository runs Django `6.1`.
 - **`B`**: `Rewriting Source Comments` -- existing Python docstrings, TypeScript JSDoc blocks, and SCSS `//` headers are read as-is; none are rewritten to add `@see` or Markdown link brackets.
 - **`C`**: `Committing Generated Output` -- neither generated Markdown staging files nor the built HTML `site/` directory are committed to git.
-- **`D`**: `Copying Existing docs/ Into site/` -- existing `docs/` Markdown files live in git only; the site's first page carries one link to the `docs/` folder on GitHub.
+- **`D`**: `Copying Existing docs/ Into site/` -- only the site's first page (`docs/DOC__ca-wp-to-django--docs-first-page.md`) and stories page (`docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`) are copied into `site/`; all other `docs/` Markdown files live in git only.
 
 ## Decisions
 
@@ -45,7 +45,7 @@ A single-command, Docker-isolated documentation build that generates a unified s
 | `510.8` Clickable See links via magiclink | `pymdownx.magiclink` in `mkdocs.docs.yml` autolinks bare `https://...` URLs in all generated Python, TypeScript, and SCSS Markdown without altering source comments. Reason: [spec 500, rule B][s500-r]. |
 | `510.9` Entry count gate | `scripts/docs/check-doc-counts.py` compares the built site against what `check-docstrings.py` finds in the same code, printing code count, site count, and named differences per language, exiting `1` when any difference lacks a written reason. Reason: [spec 500, rule C][s500-r]. |
 | `510.10` Separate PR build and main deploy | `.github/workflows/docs.yml` runs `check-docstrings.py`, `check-specs.py --all`, and the docs build on PRs (`contents: read` only), and restricts `actions/deploy-pages` to `push` on `main`. Reason: [issue #119][i119]. |
-| `510.11` Existing docs stay in git only | The built `site/` does not copy `docs/`; the index page includes one link to `https://github.com/flavioespinoza/ca-wp-to-django/tree/main/docs`. Reason: [issue #119][i119]. |
+| `510.11` Existing docs stay in git only | The site's first page (`index.md`) and stories page (`why-we-did-it-this-way.md`) are copied from `docs/DOC__ca-wp-to-django--docs-first-page.md` and `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`; all other `docs/` files stay in git only and are reached by links on the first page. Reason: [issue #119][i119], [issue #153][i153]. |
 | `510.12` Secret isolation and host ownership | `Dockerfile.docs` copies only named dependency/config files (never `COPY . .`), the repo is mounted `:ro` at runtime with staging in `/tmp/.docs-build`, and `build-docs.sh` starts as `root`, reads the owner `UID:GID` of `/repo`, gives `/site` to that owner, and drops to that `UID:GID` before building so `docker compose run --rm docs` needs no `mkdir` or env vars. Reason: [issue #119][i119]. |
 
 ## Design
@@ -81,7 +81,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 ### Piece 4 -- Unified Site (ProperDocs)
 
 - `scripts/docs/build-docs.sh` MUST:
-  1. Generate Python stubs, TypeDoc Markdown, and SCSS Markdown into `/tmp/.docs-build` alongside a landing `index.md` containing one link to `https://github.com/flavioespinoza/ca-wp-to-django/tree/main/docs`.
+  1. Generate Python stubs, TypeDoc Markdown, and SCSS Markdown into `/tmp/.docs-build`, and copy `docs/DOC__ca-wp-to-django--docs-first-page.md` to `/tmp/.docs-build/index.md` and `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md` to `/tmp/.docs-build/why-we-did-it-this-way.md` so both root pages appear before `python/`, `scss/`, and `typescript/` in the top-level menu.
   2. Clear any existing contents inside `/site` (preserving the `/site` mount point) and run `properdocs build -f mkdocs.docs.yml --strict -d /site` so pages removed from the codebase never linger in `site/` across builds.
   3. Run `scripts/docs/check-doc-counts.py`, which inspects the built HTML in `/site` (`site/python/`, `site/typescript/`, `site/scss/`) against `check-docstrings.py` on the same code, prints code count, site count, and named differences per language, and exits `1` if any difference lacks a written reason.
 - `mkdocs.docs.yml` MUST enable `pymdownx.magiclink` so every bare `See: https://...` URL across Python, TypeScript, and SCSS renders as a clickable `<a>` tag without modifying any source comment.
@@ -124,7 +124,10 @@ docker-compose.yml                           Add profiled `docs` service with :r
 mkdocs.docs.yml                              ProperDocs config with mkdocstrings-python and pymdownx.magiclink
 typedoc.docs.json                            TypeDoc config with TS 6 React type paths and strict warnings
 scripts/docs/build-docs.sh                   Unified build and count-gate entrypoint
-scripts/docs/gen-py-stubs.py                 Generate `::: <module>` stubs from `backend/`, `authservice/`, `shared/`
+docs/DOC__ca-wp-to-django--docs-first-page.md        Source Markdown copied to `index.md` for the site's first page
+docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md Source Markdown copied to `why-we-did-it-this-way.md` for the five stories
+scripts/docs/gen-py-stubs.py                 Copy first page and stories from `docs/` and generate `::: <module>` stubs from `backend/`, `authservice/`, `shared/`
+scripts/docs/test-docs-first-page.py         Verify first page, stories page, menu layout, and missing-source exit code
 scripts/docs/extract-scss-docs.py            Extract opening `//` comments and `See:` links from `frontend/scss/`
 scripts/docs/check-doc-counts.py             Verify rendered entry counts against check-docstrings.py
 .github/workflows/docs.yml                   PR verification + main-only GitHub Pages deploy (SHA-pinned)
@@ -147,15 +150,19 @@ README.md                                    Add `docs` command and GitHub Pages
 - **`I119-AC12`**: Given `.github/workflows/docs.yml`, When parsed as YAML, Then `pull_request` runs only the verification/build job with `contents: read`, `deploy` requires `github.event_name == 'push' && github.ref == 'refs/heads/main'` with `actions/deploy-pages`, and every `uses:` is pinned to a commit SHA. Planted fault: `deploy` lacks the `main` push condition, allowing PRs to publish. Prior proof: none.
 - **`I119-AC13`**: Given `Dockerfile.docs` and `docker-compose.yml`, When `Dockerfile.docs` is built with a `.env` secret in the repository root and `docker compose run --rm docs` executes, Then the built image contains no `.env` file and the repository source mount is read-only. Planted fault: `Dockerfile.docs` uses `COPY . .`, baking `.env` into the image. Prior proof: none.
 - **`I119-AC14`**: Given an existing `site/stale-page/index.html` from an earlier build, When `docker compose run --rm docs` runs again, Then `site/stale-page/index.html` is absent after the build completes. Planted fault: `build-docs.sh` skips clearing `/site` and passes `--dirty`, leaving `site/stale-page/index.html` behind. Prior proof: none.
+- **`I153-AC1`**: Given `docs/DOC__ca-wp-to-django--docs-first-page.md`, When `scripts/docs/gen-py-stubs.py` runs, Then `index.md` is copied byte-for-byte from `docs/DOC__ca-wp-to-django--docs-first-page.md` with no editorial text hardcoded in `gen-py-stubs.py`, states what the project is in two sentences, provides three ways in (the five README "What To Read First" pages, Python/TypeScript/SCSS code references, and the stories page), and fits on one `1280x800` laptop screen. Planted fault: `gen-py-stubs.py` writes hardcoded landing-page prose instead of copying `docs/DOC__ca-wp-to-django--docs-first-page.md`. Prior proof: none.
+- **`I153-AC2`**: Given `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`, When `scripts/docs/gen-py-stubs.py` runs, Then `why-we-did-it-this-way.md` is copied byte-for-byte from `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md` and contains the five stories (watermark, redirects, calculated rating, two-layer SCSS, and intentional differences from WordPress), each 3 to 5 sentences linking to its decision, issue, or spec. Planted fault: `gen-py-stubs.py` skips copying `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`. Prior proof: none.
+- **`I153-AC3`**: Given the staged docs directory and `mkdocs.docs.yml`, When the top-level menu is built, Then the first page (`index.md`) and the stories page (`why-we-did-it-this-way.md`) appear before the code sections (`python/`, `scss/`, `typescript/`), Python app code (`01-app/`) appears before tests (`02-tests/`), `mkdocs.docs.yml` keeps `theme: mkdocs`, and no new package is added. Planted fault: `mkdocs.docs.yml` changes `theme: mkdocs` or omits root-level `why-we-did-it-this-way.md`. Prior proof: none.
+- **`I153-AC4`**: Given a repository directory missing either `docs/DOC__ca-wp-to-django--docs-first-page.md` or `docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`, When `scripts/docs/gen-py-stubs.py` runs, Then it exits non-zero, and `scripts/docs/check-doc-counts.py` entry-count checks remain unchanged for Python, TypeScript, and SCSS. Planted fault: `gen-py-stubs.py` ignores a missing source Markdown file and exits `0`. Prior proof: none.
 
 ## Budget
 
 | Budget | Value |
 |--------|-------|
-| `test_count_max` | 21 |
+| `test_count_max` | 27 |
 | `runtime_seconds_max` | 300 |
 
-- **`A`**: `Where The Numbers Come From` -- 14 criteria with half again as headroom gives 21 tests. `runtime_seconds_max` is an estimate (300 seconds) covering one Docker docs image build and strict site generation; it will be tuned after the first green run. Reason: [D36][d36].
+- **`A`**: `Where The Numbers Come From` -- 18 criteria with half again as headroom gives 27 tests. `runtime_seconds_max` is an estimate (300 seconds) covering one Docker docs image build and strict site generation; it will be tuned after the first green run. Reason: [D36][d36].
 
 ## Not Proven
 
@@ -180,6 +187,7 @@ README.md                                    Add `docs` command and GitHub Pages
 | Dec 15 2026 | v3 | Applied `@Helper - MacBook Pro (adbf8def)` review (`A.852`): removed fixed repo counts and `5425f32` from criteria; added secret isolation (`Dockerfile.docs` named copies + `:ro` mount + `/tmp/.docs-build`), non-root `UID:GID` ownership (`510.12`, `I119-AC13`), full pip/npm lock files and SHA-pinned Actions (`510.2`); unified config name to `mkdocs.docs.yml`; removed Commit 0 from build order; narrowed each criterion to one planted fault; fixed decision reasons (`D10`, issue `#119`). |
 | Dec 15 2026 | v4 | Applied `@Helper - MacBook Pro (adbf8def)` review: replaced `UID`/`GID` env var with container root-to-`/repo`-owner privilege drop (`510.12`, `I119-AC2`); updated `check_doc_counts.py` to count rendered HTML in `site/` for all three languages (`510.9`, `I119-AC8`); aligned TypeScript version to `6.0.2` (`510.5`) and base images to `node:24.21.0-slim` + `python:3.13-slim`; added PR-specific concurrency group; added `I119-AC14` for clearing stale `site/` pages. |
 | Dec 17 2026 | v5 | Renamed `scripts/docs/check_doc_counts.py`, `extract_scss_docs.py`, and `gen_py_stubs.py` to `check-doc-counts.py`, `extract-scss-docs.py`, and `gen-py-stubs.py` to match the kebab-case script convention (issue #150). |
+| Dec 17 2026 | v6 | Copy the site's first page (`docs/DOC__ca-wp-to-django--docs-first-page.md`) and stories page (`docs/DOC__ca-wp-to-django--why-we-did-it-this-way.md`) into the docs build, add `I153-AC1` to `I153-AC4`, and update `test_count_max` to `27` ([issue #153][i153]). |
 
 [s500-d]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#decisions
 [s500-r]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--500-readme-and-run-book.md#rules
@@ -191,3 +199,4 @@ README.md                                    Add `docs` command and GitHub Pages
 [d25]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d25-every-spec-names-an-option-b-starting-with-spec-400
 [d36]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget
 [i119]: https://github.com/flavioespinoza/ca-wp-to-django/issues/119
+[i153]: https://github.com/flavioespinoza/ca-wp-to-django/issues/153
