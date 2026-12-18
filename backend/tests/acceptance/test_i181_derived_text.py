@@ -239,3 +239,16 @@ def test_i181_hole31_a_text_without_spaces_is_cut_to_a_length_a_card_can_print()
         assert len(snippet) >= SNIPPET_MAX - 1, f"brand-{i} was cut to {len(snippet)} characters"
     excerpts = home_excerpts()
     assert set(got.values()) <= set(excerpts), f"the homepage cuts differently: {[len(text) for text in excerpts]}"
+
+
+def test_i181_hole5_a_self_closed_style_inside_a_drawing_hides_no_text():
+    """Hole 5: `<style/>` inside an `svg` is complete as it stands, so the text after the drawing is kept.
+
+    This guards the fix: it passed before it too.
+
+    Planted fault: the code of a self-closed `style` runs on past the end of the drawing, to the end of the body.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
+    """
+    got = with_cases(["Before <svg><style/></svg> after"], 'out(planted("brand", cases[0])[1].body_text)')
+    assert got == "Before after", got
