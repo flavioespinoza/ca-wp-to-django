@@ -17,6 +17,7 @@ from service_auth.drf import AccessTokenAuthentication, HasRole
 
 from catalog.models import Brand
 from catalog.serializers import BrandRowSerializer
+from catalog.slugs import slug_forms
 from catalog.views import brand_list_queryset
 from catalog.write_serializers import BrandWriteSerializer
 
@@ -59,7 +60,7 @@ class BrandWriteView(APIView):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ae
         """
-        brand = Brand.objects.filter(slug=slug.lower()).first()
+        brand = Brand.objects.filter(slug__in=slug_forms(slug.lower())).first()
         if brand is None:
             raise exceptions.NotFound()
         serializer = BrandWriteSerializer(data=request.data)

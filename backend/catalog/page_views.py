@@ -12,6 +12,7 @@ from django.http import HttpResponsePermanentRedirect
 from django.shortcuts import render
 
 from catalog.models import Industry, Review
+from catalog.slugs import slug_forms
 from catalog.views import brand_list_queryset
 
 REVIEWS_PER_PAGE = 20
@@ -29,11 +30,12 @@ def _lowercase_redirect(prefix, slug, request):
     """Return a 301 redirect to `/{prefix}/{slug.lower()}/`, keeping the query string safely.
 
     The target always starts with `/{prefix}/` and percent-encodes the slug
-    segment so crafted input can never redirect off-site (decision 410.3).
+    segment so crafted input can never redirect off-site (decision 410.3), in
+    lower case hex, as WordPress writes it (decision 410.19).
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
     """
-    target = f"/{prefix}/{quote(slug.lower(), safe='')}/"
+    target = f"/{prefix}/{quote(slug.lower(), safe='').lower()}/"
     query = request.META.get("QUERY_STRING", "")
     if query:
         target = f"{target}?{query}"
@@ -45,7 +47,7 @@ def home(request):
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#the-homepage
     """
-    featured_brands = brand_list_queryset().order_by(F("average_rating").desc(nulls_last=True), "id")[:6]
+    featured_brands = brand_list_queryset().order_by(F("average_raw").desc(nulls_last=True), "id")[:6]
     recent_reviews = Review.objects.select_related("brand").order_by("-published_at", "-id")[:6]
     ctx = _base_context()
     ctx.update({"featured_brands": featured_brands, "recent_reviews": recent_reviews})
@@ -60,7 +62,7 @@ def brand_detail(request, slug):
     if slug != slug.lower():
         return _lowercase_redirect("brand", slug, request)
 
-    brand_obj = brand_list_queryset().filter(slug=slug).first()
+    brand_obj = brand_list_queryset().filter(slug__in=slug_forms(slug)).first()
     if brand_obj is None:
         return render(request, "catalog/not_found.html", _base_context(), status=404)
 
@@ -88,7 +90,7 @@ def review_detail(request, slug):
     if slug != slug.lower():
         return _lowercase_redirect("review", slug, request)
 
-    review_obj = Review.objects.select_related("brand", "brand__industry").filter(slug=slug).first()
+    review_obj = Review.objects.select_related("brand", "brand__industry").filter(slug__in=slug_forms(slug)).first()
     if review_obj is None:
         return render(request, "catalog/not_found.html", _base_context(), status=404)
 

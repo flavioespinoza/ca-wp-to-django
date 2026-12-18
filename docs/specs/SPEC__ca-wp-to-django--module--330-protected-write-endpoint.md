@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v5 | Thu Dec 17 2026 - 09:52 PM (MST)
+v6 | Fri Dec 18 2026 - 01:06 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -50,6 +50,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.14` When a role is taken away | A token issued before the change still says `editor` and still works, for at most the five minutes it has left. After that the editor must refresh, and the new token says `reader`. This is the price of checking locally, and it is stated, not hidden. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
 | `330.16` Telling a tag from text | The framework's `CharField` turns a JSON number into its text, so the field takes a string only, before the framework sees it; a bool, a list, and an object it already refused. A `<` followed by a letter, `/`, `!`, or `?` opens markup: a start tag, an end tag, a comment or declaration, or a processing instruction, the branches Python's own `html.parser` takes at a `<`. Any other `<`, and every `&` and `>`, is text, so `AT&T`, `rated <3 by users`, and `5 > 4` are stored as sent. The check is that pattern, not the `nh3` cleaner of module `410`: `nh3` gives `AT&T` back as `AT&amp;T`, so its output cannot tell a tag from plain text. Only new writes are checked: no stored row, no migration, and no import changes. Reason: [issue #171][i171]. |
+| `330.17` A non-Latin slug | The route takes any slug, and the brand is found as [module spec 410, decision `410.19`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions) says, so an editor can write to a brand at the address WordPress serves. Reason: [finding `AV`][f-av], [issue #177][i177]. |
 
 ## Design
 
@@ -170,7 +171,9 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
 | Dec 17 2026 | v5 | Decision `330.8` refuses a value that is not a JSON string or that holds an HTML tag or comment, and the new decision `330.16` says how a tag is told from text ([issue #171][i171]). Two blind probes of the finished build found that `123` was saved as "123" and a `script` tag was saved as sent. The eleven cases are in a file of their own, `backend/tests/acceptance/test_i171_write_refuses_numbers_and_html.py`. No criterion of this module and no sealed test changed. |
+| Dec 18 2026 | v6 | Merged with the change of issue #171. [Issue #177][i177]: added decision `330.17`, the write endpoint finds a brand with a non-Latin slug. The test is in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
 
+[i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary
