@@ -4,7 +4,7 @@ We finished the build, then asked other AI models to break it.
 
 **File:** `docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md`
 
-v1.2.0 | Fri Dec 18 2026 - 07:41 AM (MST)
+v1.2.0 | Fri Dec 18 2026 - 07:48 AM (MST)
 
 Our tests passed, which proves what we thought of. So on the night of Dec 17 2026 ten Claude operators and four Gemini runs each got a copy of the finished build at [`048d126`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/) with no history, and one task: "find every real hole in the finished work, by running it". Delta finds and never fixes; other agents wrote the fixes, test first. On Dec 18 2026 a fifteenth tester, the Gemini run Hydrogen 3, got the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/). The first round, [Delta's Live-Fire Audit](../DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md), was about the WordPress site. This one is about our own work.
 
@@ -22,7 +22,7 @@ Our tests passed, which proves what we thought of. So on the night of Dec 17 202
 ## The Counts
 
 - **`I`**: `48 New Real Holes` -- 7 Critical, 15 Major, 26 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
-- **`J`**: `254 Findings, Each Checked Against The Code` -- 47 were new and real, 131 were already known or found by an earlier tester, and 76 were not holes or are decisions we had written down. These are the numbers of the first fourteen testers; Hydrogen 3 then added hole 48.
+- **`J`**: `260 Findings, Each Checked Against The Code` -- 48 were new and real, 132 were already known or found by an earlier tester, and 80 were not holes or are decisions we had written down. One of the 80 was a wrong word in a comment, and it is corrected.
 - **`K`**: `What Happened To The 48` -- 44 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The first 43 fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. A second clean pass on the iMac ended twelve minutes after the merge, on the same files. Hole 48 was found after that, and its fix is [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207).
 - **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 48. The last two operators and the two Neon runs found 3. Hydrogen 3, on the fixed build, found 1, and it is Minor. More runs may still come.
 
@@ -109,15 +109,15 @@ Each operator had its own copy, its own Docker stack, its own databases, and its
 | Hydrogen 1 and 2 (Gemini) | no Docker. [Hydrogen 1](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--hydrogen-1--2026-12-17.md) called our functions, on Django 5.2.20 and not our 6.1.4. [Hydrogen 2](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--hydrogen-2--2026-12-17.md) ran our code on our pinned versions and PostgreSQL 15.20 | 18 | 8 |
 | [Neon 1](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--neon-1--2026-12-18.md) (Gemini) | no Docker and no browser; both services, the import, MariaDB 10.11.19, PostgreSQL 15.20 | 11 | 1 |
 | [Neon 2](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--neon-2--2026-12-18.md) (Gemini) | the same as Neon 1 | 9 | 0 |
-| Hydrogen 3 (Gemini) | the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/); among its tests, two account imports at once with 60 extra WordPress users | no Critical, no Major | 1 |
+| [Hydrogen 3](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--hydrogen-3--2026-12-18.md) (Gemini) | the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/); no Docker and no browser; both services, the imports, MariaDB 10.11.19, PostgreSQL 15.20 | 6 | 1 |
 
 A hole is new for the first tester whose report was read, so a 0 does not mean an empty report: Operator 10 showed 23, and 17 of them were already on the list. The reports were read in this order: Hydrogen 1 and 2, then Operators 1, 2, 5, 3, 4, and 6 to 10, then Neon 1 and 2, then Hydrogen 3.
 
-The first four Gemini answers are in this repository, linked above. The operators' reports, with the raw output of every test, are in private records and are kept and available on request ([why they are not linked](../DOC__ca-wp-to-django--how-each-criterion-is-proven.md#why-the-audits-raw-runs-are-not-linked)). Each fix carries its own proof here: a test that failed on `048d126`, or for hole 48 on the code of `2c80731`, and passes now.
+The five Gemini answers are in this repository, linked above. The operators' reports, with the raw output of every test, are in private records and are kept and available on request ([why they are not linked](../DOC__ca-wp-to-django--how-each-criterion-is-proven.md#why-the-audits-raw-runs-are-not-linked)). Each fix carries its own proof here: a test that failed on `048d126`, or for hole 48 on the code of `2c80731`, and passes now.
 
 ### The Task, Word For Word
 
-Every operator got these bytes and nothing else as its task (SHA-256 `0d5b46cb4f8dc26255f81cbd5a4e2d96358fcf1e31e61d50a2c9d69c3f0f1038`), and one page with its folder and its ports. The first four Gemini runs got the same task, with a page in front that named the files and where to write the answer.
+Every operator got these bytes and nothing else as its task (SHA-256 `0d5b46cb4f8dc26255f81cbd5a4e2d96358fcf1e31e61d50a2c9d69c3f0f1038`), and one page with its folder and its ports. The Gemini runs got the same task, with a page in front that named the files and where to write the answer.
 
 ```text
 THE JOB
@@ -185,7 +185,7 @@ Before you report, run every test again from a cold start. Say what you did not 
 ## What Went Wrong With The Method
 
 - **`Q`**: `Two Testers Answered From An Earlier Chat` -- they were Gemini chats that had already done another job on the original challenge. Asked about the finished build, they described the old one. One wrote a confident report of 18 findings about the wrong project, and facts in it that our copy does not hold gave it away. None of it is counted here. Since then every run gets a new chat.
-- **`R`**: `The First Copies Were Repositories` -- the first Gemini testers got the copy as a repository, so we cannot prove that none of them looked at the project itself. The two Neon runs got a zip, and each lists the web addresses it opened.
+- **`R`**: `The First Copies Were Repositories` -- the first Gemini testers got the copy as a repository, so we cannot prove that none of them looked at the project itself. Every later Gemini run got a zip, and each lists the web addresses it opened.
 - **`S`**: `One Test Stack Was Not The Only One` -- we believed that only one test stack could run at a time, so the agents who wrote the fixes waited in one line for about an hour. The test ports are settings, so there could be three lines, and then there were.
 - **`T`**: `A Test Stack Is Not Fully Alone` -- the shared library's two test images have one fixed name for every copy, and one test uses two fixed ports. Two operators removed the shared images while cleaning up. No container and no data was touched.
 - **`U`**: `A Copy With No History Fails Our Own Tests` -- four to five of our tests read the git history, so they fail in a copy without it. The operators saw this and said so.
@@ -200,7 +200,7 @@ Before you report, run every test again from a cold start. Say what you did not 
 - **`AA`**: `A Screen Reader` -- names, roles, and live regions were read by programs. No one listened to the pages.
 - **`AB`**: `Real Waiting` -- no one waited 300 seconds for an access token to expire, or a day for a refresh token. Expired ones were made instead.
 - **`AC`**: `WordPress In Use` -- an editor who changes the old site while the import reads it.
-- **`AD`**: `Docker On Linux Or Windows` -- Docker ran on two Macs. The first four Gemini runs were on Linux, without Docker.
+- **`AD`**: `Docker On Linux Or Windows` -- Docker ran on two Macs. The Gemini runs were on Linux, without Docker.
 - **`AE`**: `What Needs The History` -- the evidence gates and the README's own fresh-clone test. We run both; the testers could not.
 
 ## At 100 Times The Data
