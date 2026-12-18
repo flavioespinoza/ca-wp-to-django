@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v10 | Fri Dec 18 2026 - 03:24 AM (MST)
+v10 | Fri Dec 18 2026 - 03:30 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -115,7 +115,7 @@ noted brand wp_post_id=7: wp_posts.post_content holds a script tag and an inline
 
 ### The Plan For 100 Times The Data
 
-Not built. Written so the answer is ready and the row-by-row code is not mistaken for the plan.
+Not built. Written so the answer is ready and the row-by-row code is not mistaken for the plan. The code as it is was measured at that size on Dec 17 2026: `500` brands and `6,000` reviews import in `3.46` seconds on an Apple M4 Pro and `11.63` on a 2019 iMac, and a request for the brand list makes `2` queries, as it does on the shipped data ([the numbers](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md#at-100-times-the-data)).
 
 - **`A`**: `Read In Key Order` -- each type is read in batches of a fixed size, ordered by the primary key and continued from the last key seen. A key that is unique, never null, and totally ordered is what makes a restart lose nothing.
 - **`B`**: `Do Not Hold The Source In Memory` -- the source cursor is an unbuffered one, so rows stream; a buffered cursor on MariaDB loads the whole result into the process.
@@ -240,9 +240,10 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
 | Dec 17 2026 | v6 | Ten holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.20` to `220.23` are new: one import at a time, a silent source, a slug that changes hands, and protected posts (`220.19` belongs to issue #183) ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC13` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. Decision `220.25`, for an address too long for a redirect, came after a test of a real rename; `I179-AC14` to `I179-AC18` are in `backend/tests/acceptance/test_i179_long_renames.py`. No criterion of this spec and no sealed test changed. |
-| Dec 17 2026 | v6 | Added decision `220.19` for [issue #183][i183]: a renamed slug's redirect keeps the query string, is found for a non-Latin slug, and never leaves the site (`backend/config/responses.py`). Tests `I183-AC1` to `I183-AC3` and `I183-AC10` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
-| Dec 17 2026 | v6 | Decision `220.9`: the contents of a `script` or `style` element are code, not text, so they are not in `body_text` ([issue #181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181)). `body_html` is stored as before. The next import updates a row whose text changes; a short description already filled stays as it is (decision `220.7`). No criterion and no budget number changed. |
-| Dec 18 2026 | v7 | New decision `220.24` and the section Scripts In The Data ([issue #186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186), item `H`, [D46][d46]): the import names each field that holds a script and keeps it unchanged. No count, no exit code, no criterion, and no sealed test changed. |
+| Dec 17 2026 | v7 | Added decision `220.19` for [issue #183][i183]: a renamed slug's redirect keeps the query string, is found for a non-Latin slug, and never leaves the site (`backend/config/responses.py`). Tests `I183-AC1` to `I183-AC3` and `I183-AC10` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 17 2026 | v8 | Decision `220.9`: the contents of a `script` or `style` element are code, not text, so they are not in `body_text` ([issue #181](https://github.com/flavioespinoza/ca-wp-to-django/issues/181)). `body_html` is stored as before. The next import updates a row whose text changes; a short description already filled stays as it is (decision `220.7`). No criterion and no budget number changed. |
+| Dec 18 2026 | v9 | New decision `220.24` and the section Scripts In The Data ([issue #186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186), item `H`, [D46][d46]): the import names each field that holds a script and keeps it unchanged. No count, no exit code, no criterion, and no sealed test changed. |
+| Dec 18 2026 | v10 | The Plan For 100 Times The Data names the measured numbers of the import as it is ([issue #174](https://github.com/flavioespinoza/ca-wp-to-django/issues/174)). The plan itself is still not built. No decision, no criterion, and no budget number changed. |
 
 [d46]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d46-a-script-in-the-companys-data-is-reported-not-changed-and-never-run
 [d45]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given
