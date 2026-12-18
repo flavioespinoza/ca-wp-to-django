@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v4 | Fri Dec 18 2026 - 12:53 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -37,7 +37,7 @@ One command in the auth service, `manage.py import_wp_users`, that creates an ac
 | `320.2` The source | The WordPress database, read as the content import reads it: PyMySQL, a plain connection, one read-only transaction. The auth service has its own small reader; the few lines are written twice, once in each service. Reason: [spec 000, row `3.1`][s000-3], [module spec 220, decision `220.2`][s220], [finding `P`][f-p]. |
 | `320.3` The switch | The command runs only when `WP_IMPORT_ENABLED` is `1`, as the content import does. Reason: [D11][d11]. |
 | `320.4` What is read | Every row of the users table, and for each user the one usermeta row that holds its WordPress roles. The password column is not read at all. Reason: [finding `AG`][f-ag], [finding `AF`][f-af]. |
-| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. Reason: [spec 000, row `7.3`][s000-7], [module spec 310, decision `310.3`][s310], [finding `AH`][f-ah]. |
+| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. A login with spaces between its words is taken as WordPress wrote it. A login the username rule refuses, with a space at either end, a space that is not a plain one, or another symbol, is rejected and named, never tidied. Reason: [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), [spec 000, row `7.3`][s000-7], [module spec 310, decision `310.3`][s310], [finding `AH`][f-ah]. |
 | `320.6` The roles | WordPress `administrator` becomes `editor`. WordPress `subscriber` becomes `reader`. A user with any other WordPress role, or none, is rejected and named, so nobody is given a role by a guess. The role is found with a plain text check, not a parser. Reason: [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag], [D13][d13]. |
 | `320.7` Create only | An account whose `wp_user_id` is already in the auth service is left exactly as it is: no field is written. Reason: [spec 000, row `3.9`][s000-3], [finding `AI`][f-ai]. |
 | `320.8` Passwords | Every imported account is made with no usable password. An operator sets one with `set_password`. Reason: [spec 000, row `3.10`][s000-3], [module spec 310, decision `310.10`][s310], [finding `AF`][f-af]. |
@@ -147,6 +147,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v1 | Initial draft: the command, thirteen decisions, an Option B table, fifteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Decision `320.12` links D28, now merged. Module specs 220 and 310 are merged, so decisions `320.2`, `320.5`, `320.8`, and `320.12` link them. The Option B table gains a fourth row, for where a changed source lives in tests, with the same fallback as module `220`. Build rule `A` gains `flush` in the `auth` service, which each Given needs to start with no accounts. The one unresolved question is closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 23 tests, and at most 360 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 18 2026 | v4 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `320.5` takes a WordPress login that holds spaces, which was rejected before, and names one the rule still refuses. The tests are in `authservice/tests/acceptance/test_i180_module_320.py`. The role map of decision `320.6`, the criteria, and the sealed tests did not change. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

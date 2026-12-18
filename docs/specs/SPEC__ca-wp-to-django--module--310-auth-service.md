@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md`
 
-v8 | Fri Dec 18 2026 - 12:07 AM (MST)
+v9 | Fri Dec 18 2026 - 12:53 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -37,7 +37,7 @@ The second Django project: the auth service, in its own container with its own d
 |----------|-------|
 | `310.1` Where it lives | `authservice/`, a Django project with the settings package `authservice/config/` and one app, `authservice/accounts/`. Reason: [spec 000, row `0.3`][s000-0]. |
 | `310.2` Compose | Two services are added: `auth` on port `8001` and its database `auth-db` (`postgres:18`, its own named volume at `/var/lib/postgresql`, a health check). No existing service is changed. The app server listens on all interfaces and starts without a control socket, as the main app's does. It runs two workers of 16 threads, the same as the main app ([decision `100.11`][s100-d]), so a connection that sends nothing does not stop a login. Reason: [D9][d9], [D15][d15], [D17][d17], [finding `BB`][f-bb], [finding `S`][f-s]. |
-| `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag]. |
+| `310.3` The account | One model, `Account`, the project's user model: an internal id; `uuid`, unique, made when the row is made, and the only id that ever leaves the service; `username`, unique, at most 150 characters: letters, numbers, `@`, `.`, `+`, `-`, and `_`, with spaces allowed between them and never at either end, because a WordPress login may hold a space and the login endpoint trims the ends of what it is sent; `email`; `display_name`; `role`, `reader` or `editor`, `reader` unless set; `is_active`; `wp_user_id`, unique, empty for an account that did not come from WordPress; and the password hash Django keeps. Reason: [spec 000, rows `7.1` and `7.3`][s000-7], [finding `AH`][f-ah], [finding `AG`][f-ag], [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180). |
 | `310.4` Login | `POST /api/token/` with `username` and `password` answers `200` with `access` and `refresh`. A wrong password, an unknown name, and an inactive account all answer `401` with the same body, so the answer never says which was wrong. Reason: [spec 000, row `7.8`][s000-7], [finding `AK`][f-ak]. |
 | `310.5` The access token | A JWT signed RS256. Its claims are exactly the nine the shared library's `access_claims` function returns, taken from that function: the service spells no claim name itself. `sub` is the account's `uuid`. It lives 300 seconds. Reason: [spec 000, rows `7.2` to `7.4`][s000-7], [module spec 300, decision `300.5`][s300], [finding `AJ`][f-aj]. |
 | `310.6` Refresh | `POST /api/token/refresh/` with `refresh` answers `200` with a new `access` and a new `refresh`. The refresh token just used is dead from that moment. A refresh token lives one day. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
@@ -182,6 +182,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 15 2026 | v6 | Broadened decision `310.15` to cover empty or invalid key files (never logging key content) and added `I131-AC6` (24 criteria total); updated Budget to 36 tests and 360 seconds (estimate). |
 | Dec 17 2026 | v7 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178): decision `310.10` says `set_password` ends every earlier session, decision `310.15` says login loads the keys before it checks the password, Contract `A` and `B` name both, and Not Proven gains item `G`. The tests are in `authservice/tests/acceptance/test_i178_module_310.py`. No criterion and no sealed test changed. |
 | Dec 18 2026 | v8 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), its auth half of four holes: decision `310.10` says `set_active false` ends every earlier session, decision `310.15` says how a database that is down and an unhandled error are answered and logged, and Contract `A` and `B` name a body nested too deeply. The tests are in `authservice/tests/acceptance/test_i178_errors_module_310.py`. No criterion and no sealed test changed. |
+| Dec 18 2026 | v9 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `310.3` gives the account the service's own username rule, Django's characters with spaces between them, in migration `0002_username_with_spaces`. No stored row, no criterion, and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-3]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#3-migration-approach
