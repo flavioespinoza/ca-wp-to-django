@@ -4,9 +4,9 @@ We finished the build, then asked other AI models to break it.
 
 **File:** `docs/reports/REPORT__ca-wp-to-django--delta-live-fire--finished-build--2026-12-17.md`
 
-v1.2.0 | Fri Dec 18 2026 - 07:48 AM (MST)
+v1.3.0 | Fri Dec 18 2026 - 09:19 AM (MST)
 
-Our tests passed, which proves what we thought of. So on the night of Dec 17 2026 ten Claude operators and four Gemini runs each got a copy of the finished build at [`048d126`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/) with no history, and one task: "find every real hole in the finished work, by running it". Delta finds and never fixes; other agents wrote the fixes, test first. On Dec 18 2026 a fifteenth tester, the Gemini run Hydrogen 3, got the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/). The first round, [Delta's Live-Fire Audit](../DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md), was about the WordPress site. This one is about our own work.
+Our tests passed, which proves what we thought of. So on the night of Dec 17 2026 ten Claude operators and four Gemini runs each got a copy of the finished build at [`048d126`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/) with no history, and one task: "find every real hole in the finished work, by running it". Delta finds and never fixes; other agents wrote the fixes, test first. On Dec 18 2026 two more testers, the Gemini runs Hydrogen 3 and Neon 5, got the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/). The first round, [Delta's Live-Fire Audit](../DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md), was about the WordPress site. This one is about our own work.
 
 ## What Held
 
@@ -21,14 +21,14 @@ Our tests passed, which proves what we thought of. So on the night of Dec 17 202
 
 ## The Counts
 
-- **`I`**: `48 New Real Holes` -- 7 Critical, 15 Major, 26 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
-- **`J`**: `260 Findings, Each Checked Against The Code` -- 48 were new and real, 132 were already known or found by an earlier tester, and 80 were not holes or are decisions we had written down. One of the 80 was a wrong word in a comment, and it is corrected.
-- **`K`**: `What Happened To The 48` -- 44 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The first 43 fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. A second clean pass on the iMac ended twelve minutes after the merge, on the same files. Hole 48 was found after that, and its fix is [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207).
-- **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 48. The last two operators and the two Neon runs found 3. Hydrogen 3, on the fixed build, found 1, and it is Minor. More runs may still come.
+- **`I`**: `53 New Real Holes` -- 7 Critical, 15 Major, 31 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
+- **`J`**: `268 Findings, Each Checked Against The Code` -- 53 were new and real, 133 were already known or found by an earlier tester, and 82 were not holes or are decisions we had written down. One of the 82 was a wrong word in a comment, and it is corrected.
+- **`K`**: `What Happened To The 53` -- 47 are fixed, all 7 Critical and all 15 Major ones among them, 4 are in [With More Time](../../README.md#with-more-time), and 2 are open, in [issue #213](https://github.com/flavioespinoza/ca-wp-to-django/issues/213) and [issue #214](https://github.com/flavioespinoza/ca-wp-to-django/issues/214). The first 43 fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. A second clean pass on the iMac ended twelve minutes after the merge, on the same files. Holes 48 to 53 were found after that. The fix of 48 is [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207), and the fixes of 49, 50, and 51 are [issue #210](https://github.com/flavioespinoza/ca-wp-to-django/issues/210), [issue #211](https://github.com/flavioespinoza/ca-wp-to-django/issues/211), and [issue #212](https://github.com/flavioespinoza/ca-wp-to-django/issues/212).
+- **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 53. The last two operators and the runs Neon 1 and Neon 2 found 3. On the fixed build, Hydrogen 3 found 1 and Neon 5 found 5, and all six are Minor. More runs may still come.
 
 ## Every Hole
 
-Most critical first, and within a level the ones that most testers found. "Found by" is out of 14 for holes 1 to 47. Hole 48 was found on the fixed build, which one tester has had. "Where" is the line at the commit that was tested.
+Most critical first, and within a level the ones that most testers found. "Found by" is out of 14 for holes 1 to 47, and out of 2 for holes 48 to 53, which were found on the fixed build and come last. "Where" is the line at the commit that was tested.
 
 | # | Level | The hole | Found by | What happened to it | Where |
 | --- | --- | --- | --- | --- | --- |
@@ -79,7 +79,12 @@ Most critical first, and within a level the ones that most testers found. "Found
 | 45 | Minor | `web` and `auth` have no health check, so `up --wait` does not wait for them to answer | 1 | Fixed, [PR #200](https://github.com/flavioespinoza/ca-wp-to-django/pull/200) | [`docker-compose.yml:92`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/docker-compose.yml#L92) |
 | 46 | Minor | A brand page prints a link for every page of its reviews: 1,000 links at 20,000 reviews | 1 | Fixed, [PR #197](https://github.com/flavioespinoza/ca-wp-to-django/pull/197) | [`brand.html:53`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/backend/catalog/templates/catalog/brand.html#L53) |
 | 47 | Minor | The homepage and the brand page run the top-review query for every brand they read and never show its result | 1 | [With More Time](../../README.md#with-more-time) | [`views.py:71`](https://github.com/flavioespinoza/ca-wp-to-django/blob/048d126/backend/catalog/views.py#L71) |
-| 48 | Minor | Two account imports at the same time call good WordPress users rejected: the same kind of hole as 19, which was fixed for the content import only | 1 | Fixed, [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207) | [`import_wp_users.py:128`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/authservice/accounts/management/commands/import_wp_users.py#L128) |
+| 48 | Minor | Two account imports at the same time call good WordPress users rejected: the same kind of hole as 19, which was fixed for the content import only | 2 | Fixed, [issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207) | [`import_wp_users.py:128`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/authservice/accounts/management/commands/import_wp_users.py#L128) |
+| 49 | Minor | The auth service answers an address it does not have with an HTML page, `/api/token` without its last slash among them, while its other errors are JSON | 1 | Fixed, [issue #210](https://github.com/flavioespinoza/ca-wp-to-django/issues/210) | [`urls.py:18`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/authservice/config/urls.py#L18) |
+| 50 | Minor | The import takes an industry whose address is empty or holds a space or a slash, and the filter cannot use it: the same kind of hole as 43, which was fixed for brands and reviews only | 1 | Fixed, [issue #211](https://github.com/flavioespinoza/ca-wp-to-django/issues/211) | [`import_wordpress.py:268`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/backend/catalog/management/commands/import_wordpress.py#L268) |
+| 51 | Minor | The account import waits forever on a WordPress database that accepts the connection and never answers: the same kind of hole as 12, which was fixed for the content import only | 1 | Fixed, [issue #212](https://github.com/flavioespinoza/ca-wp-to-django/issues/212) | [`wp_source.py:59`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/authservice/accounts/wp_source.py#L59) |
+| 52 | Minor | A page number of more than 20 digits, a repeated parameter, or an unknown one stays in the address of the brand list, and a count in the API's answer that is negative or not whole is let through | 1 | Open, [issue #213](https://github.com/flavioespinoza/ca-wp-to-django/issues/213) | [`list-params.ts:63`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/frontend/src/utils/list-params.ts#L63) |
+| 53 | Minor | An `OPTIONS` answer of the API and of the auth service shows the comment from our code | 1 | Open, [issue #214](https://github.com/flavioespinoza/ca-wp-to-django/issues/214) | [`settings.py:177`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/backend/config/settings.py#L177) |
 
 ### Pressed Often, And Decided
 
@@ -110,10 +115,11 @@ Each operator had its own copy, its own Docker stack, its own databases, and its
 | [Neon 1](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--neon-1--2026-12-18.md) (Gemini) | no Docker and no browser; both services, the import, MariaDB 10.11.19, PostgreSQL 15.20 | 11 | 1 |
 | [Neon 2](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--neon-2--2026-12-18.md) (Gemini) | the same as Neon 1 | 9 | 0 |
 | [Hydrogen 3](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--hydrogen-3--2026-12-18.md) (Gemini) | the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/); no Docker and no browser; both services, the imports, MariaDB 10.11.19, PostgreSQL 15.20 | 6 | 1 |
+| [Neon 5](../gemini/DOC__ca-wp-to-django--gemini-answer--finished-build-probe--neon-5--2026-12-18.md) (Gemini) | the fixed build at [`2c80731`](https://github.com/flavioespinoza/ca-wp-to-django/blob/2c80731/); no Docker, and no browser could open the pages; both services, the imports, the brand list's own functions on Node 24, 100 times the data; MariaDB 10.11.19, PostgreSQL 15.20 | 8 | 5 |
 
-A hole is new for the first tester whose report was read, so a 0 does not mean an empty report: Operator 10 showed 23, and 17 of them were already on the list. The reports were read in this order: Hydrogen 1 and 2, then Operators 1, 2, 5, 3, 4, and 6 to 10, then Neon 1 and 2, then Hydrogen 3.
+A hole is new for the first tester whose report was read, so a 0 does not mean an empty report: Operator 10 showed 23, and 17 of them were already on the list. The reports were read in this order: Hydrogen 1 and 2, then Operators 1, 2, 5, 3, 4, and 6 to 10, then Neon 1 and 2, then Hydrogen 3, then Neon 5. A point is counted once. One of Neon 5's eight holds two things, hole 48 again and hole 51, and is counted as new.
 
-The five Gemini answers are in this repository, linked above. The operators' reports, with the raw output of every test, are in private records and are kept and available on request ([why they are not linked](../DOC__ca-wp-to-django--how-each-criterion-is-proven.md#why-the-audits-raw-runs-are-not-linked)). Each fix carries its own proof here: a test that failed on `048d126`, or for hole 48 on the code of `2c80731`, and passes now.
+The six Gemini answers are in this repository, linked above. The operators' reports, with the raw output of every test, are in private records and are kept and available on request ([why they are not linked](../DOC__ca-wp-to-django--how-each-criterion-is-proven.md#why-the-audits-raw-runs-are-not-linked)). Each fix carries its own proof here: a test that failed on `048d126`, or for holes 48 to 51 on the code of `2c80731`, and passes now.
 
 ### The Task, Word For Word
 
@@ -195,7 +201,7 @@ Before you report, run every test again from a cold start. Say what you did not 
 
 ## What Nobody Tested
 
-- **`Y`**: `The Fixed Build, Except Once` -- fourteen of the fifteen testers had the build from before the fixes. The fixes have our own tests, and one blind tester, Hydrogen 3, has tried them: no Critical hole, no Major one, and one Minor, hole 48.
+- **`Y`**: `The Fixed Build, Except Twice` -- fourteen of the sixteen testers had the build from before the fixes. The fixes have our own tests, and two blind testers, Hydrogen 3 and Neon 5, have tried them: no Critical hole, no Major one, and six Minor, holes 48 to 53. No tester has had the fixes of 48 to 51.
 - **`Z`**: `A Real Deployment` -- HTTPS behind a real proxy, two hosts whose clocks differ, and a login flood over hours.
 - **`AA`**: `A Screen Reader` -- names, roles, and live regions were read by programs. No one listened to the pages.
 - **`AB`**: `Real Waiting` -- no one waited 300 seconds for an access token to expire, or a day for a refresh token. Expired ones were made instead.
@@ -265,3 +271,4 @@ The logs of the fixes' test runs are kept outside this repository. A checksum he
 | Dec 18 2026 | v1.0.0 | First version ([issue #174](https://github.com/flavioespinoza/ca-wp-to-django/issues/174)): fourteen testers, 47 holes. |
 | Dec 18 2026 | v1.1.0 | The fixes are merged, and the second machine's digests and checksums are here ([issue #155](https://github.com/flavioespinoza/ca-wp-to-django/issues/155)). |
 | Dec 18 2026 | v1.2.0 | A fifteenth tester, Hydrogen 3, tried the fixed build and found hole 48, which is fixed ([issue #207](https://github.com/flavioespinoza/ca-wp-to-django/issues/207)): fifteen testers, 48 holes, 44 of them fixed. |
+| Dec 18 2026 | v1.3.0 | A sixteenth tester, Neon 5, tried the fixed build and found holes 49 to 53 ([issue #210](https://github.com/flavioespinoza/ca-wp-to-django/issues/210), [issue #211](https://github.com/flavioespinoza/ca-wp-to-django/issues/211), [issue #212](https://github.com/flavioespinoza/ca-wp-to-django/issues/212), [issue #213](https://github.com/flavioespinoza/ca-wp-to-django/issues/213), [issue #214](https://github.com/flavioespinoza/ca-wp-to-django/issues/214)): sixteen testers, 53 holes, 47 of them fixed, 4 in With More Time, and 2 open. |
