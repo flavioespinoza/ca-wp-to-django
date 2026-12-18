@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md`
 
-v6 | Thu Dec 17 2026 - 11:20 PM (MST)
+v7 | Fri Dec 18 2026 - 12:59 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -57,6 +57,7 @@ One command, `manage.py import_wordpress`, that reads the published brands, revi
 | `220.21` A silent source | 30 seconds without a byte from the source, on a read or a write, ends the run with exit code `2`. A long answer that keeps coming is not cut. Reason: [finding `BA`][f-ba]. |
 | `220.22` A slug that changes hands | One run settles it. A row that gives up a slug is written before the row that takes it, and rows that pass their slugs round, such as two that swap, are written together or not at all. A new post on the slug of a row WordPress no longer publishes takes that row over. A known row that wants such a slug gets it when `--prune` runs, and is rejected with the reason when it does not. Reason: [D45][d45], [finding `M`][f-m], [finding `L`][f-l]. |
 | `220.23` Protected posts | A post with a password has the status `publish`, and WordPress shows visitors a form in place of its text. The import treats it as not published: skipped and named, its password never printed. One that was imported before it was protected is missing, and stays until `--prune`. Reason: [finding `O`][f-o], [spec 000, row `1.10`][s000-1]. |
+| `220.24` A script in the data | A stored text that could run as a script is imported exactly as it came, and the run names its table, its row, and its field. It is a note: no count and no exit code changes. [Scripts In The Data](#scripts-in-the-data) says what is looked for and what is not seen. Reason: [D46][d46], [finding `BE`][f-be], [finding `I`][f-i]. |
 
 ## Design
 
@@ -84,6 +85,21 @@ reviews: created 60, updated 0, unchanged 0, rejected 0, skipped 0, missing 0, p
 ```
 
 - **`C`**: `A Refusal Says Why` -- with exit code `2` the command MUST print one line naming what stopped it, such as `WP_IMPORT_ENABLED is not 1`, and MUST NOT print summary lines.
+
+### Scripts In The Data
+
+A script saved in the company's text is the company's to keep or to clean. The import stores it unchanged and says where it is, one line for each field, on every run:
+
+```txt
+noted brand wp_post_id=7: wp_posts.post_content holds a script tag and an inline event handler; imported unchanged
+```
+
+- **`A`**: `It Is A Report, Not A Filter` -- it stops nothing and cleans nothing, and a run with no such line is no proof that the data is clean. The pages are the wall: a body goes through an allow-list each time it is shown, and every other text is escaped ([module spec 410](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions), decisions `410.8` and `410.9`).
+- **`B`**: `What It Looks For` -- a `script` tag; an attribute of any tag whose name is `on` and letters, such as `onclick`; and a `javascript:` address, in any attribute or as the whole field. Capital letters, character references, tabs and line breaks inside the word, and a tag that is never closed are all seen.
+- **`C`**: `Where It Looks` -- every text the import stores as WordPress holds it: the title and body of a brand and of a review, a brand's website, headquarters, and two Yoast fields, a review's reviewer name and location, the name and slug of an industry, and the display name of a reviewer. The slug of a brand or a review cannot hold one (decision `220.11`).
+- **`D`**: `What It Cannot See` -- a script that comes in another way: a `data:` address, the `srcdoc` of a frame, an embedded file, an animation that sets an address, a style sheet; HTML that a browser repairs differently from Python's parser; a tag written with character references, such as `&lt;script&gt;`, which is text; a row that is skipped or rejected; a WordPress field the import does not read; and what an editor writes in Django.
+- **`E`**: `The Script Is Never Printed` -- the line holds the kind of thing found and nothing of the text.
+- **`F`**: `How It Is Checked` -- `backend/tests/acceptance/test_i186_import_names_a_script.py` holds `I186-H1` to `I186-H4`, each with its planted fault.
 
 ### Rules Of The Import
 
@@ -131,9 +147,11 @@ backend/
     migrations/0002_source_hash.py
     plain_text.py                        the one function that makes body_text
     wp_source.py                         the read-only connection and the SELECT statements
+    script_signs.py                      what in a text could run as a script (decision `220.24`)
     management/commands/import_wordpress.py
   tests/acceptance/test_i36_module_220.py
   tests/acceptance/test_i179_importer.py  thirteen tests for the holes found in the finished build
+  tests/acceptance/test_i186_import_names_a_script.py  four tests for decision `220.24`
 docker-compose.yml                       the WP_ settings added to the web service
 README.md                                one section added: Run The Migration, and run it again
 docs/evidence/                           the evidence file for this module's build
@@ -220,7 +238,9 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 14 2026 | v4 | Decision `220.6` now says `source_hash` is empty on a row that did not come from the import. The sealed tests of modules 200 and 210 plant rows through fixtures that do not name the field, so a field that could not be absent would have failed both suites the day this module was built. The Files list gains `backend/catalog/models.py`, which the migration needs. Nothing is built yet for this module, so no sealed test of its own is touched. No criterion, no budget number, and no other decision changed. |
 | Dec 17 2026 | v5 | Recorded the Dec 15 2026 (`bd5b07f`, issue #125) update to decision `220.9`: `body_text` is derived from `body_html` on every model save that writes `body_html` as well as at import ([module spec 230][s230]); added this Change Log row in issue #150. |
 | Dec 17 2026 | v6 | Ten holes found by probing the finished build ([issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179)). Decisions `220.4`, `220.11`, `220.13`, and `220.14` say more, and `220.20` to `220.23` are new: one import at a time, a silent source, a slug that changes hands, and protected posts (`220.19` belongs to issue #183) ([D45][d45]). Rules `C` and `F` name the exception each has. `I179-AC1` to `I179-AC13` are in `backend/tests/acceptance/test_i179_importer.py`, each with its planted fault. No criterion of this spec and no sealed test changed. |
+| Dec 18 2026 | v7 | New decision `220.24` and the section Scripts In The Data ([issue #186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186), item `H`, [D46][d46]): the import names each field that holds a script and keeps it unchanged. No count, no exit code, no criterion, and no sealed test changed. |
 
+[d46]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d46-a-script-in-the-companys-data-is-reported-not-changed-and-never-run
 [d45]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d45-an-import-frees-a-slug-without-deleting-unless-prune-is-given
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling
@@ -246,6 +266,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [f-r]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-r
 [f-s]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-s
 [f-aw]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-aw
+[f-be]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-be
 [f-ba]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ba
 [d28]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d28-import-tests-use-a-scratch-database-never-the-shipped-one
 [d11]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d11-one-cut-over-then-django-owns-every-row
