@@ -13,6 +13,7 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.filters import OrderingFilter
 
 from catalog.models import Brand, Industry
+from catalog.slugs import slug_forms
 
 # What each allowed sort name sorts on. The average sorts unrounded (decision 200.12).
 SORT_COLUMNS = {"average_rating": "average_raw", "review_count": "review_count"}
@@ -29,8 +30,17 @@ class IndustrySlugsField(ModelMultipleChoiceField):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
-        value = [item for item in (value or []) if item != ""]
+        value = [self.stored_slug(item) for item in (value or []) if item != ""]
         return super().clean(value)
+
+    def stored_slug(self, item):
+        """Return the stored slug a non-Latin value names, or the value itself, to be refused by its own name.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
+        """
+        if item.isascii():
+            return item
+        return self.queryset.filter(slug__in=slug_forms(item)).values_list("slug", flat=True).first() or item
 
 
 class IndustryFilter(df.ModelMultipleChoiceFilter):
@@ -84,7 +94,11 @@ class StrictOrderingFilter(OrderingFilter):
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md#decisions
         """
-        param = request.query_params.get(self.ordering_param, "").strip()
+        # `get` would return the last copy only, and a bad first one would pass unseen (decision 200.15).
+        values = request.query_params.getlist(self.ordering_param)
+        if len(values) > 1:
+            raise ValidationError({self.ordering_param: ["Given more than once; send one value."]})
+        param = "".join(values).strip()
         if not param:
             return self.get_default_ordering(view)
         fields = [term.strip() for term in param.split(",")]

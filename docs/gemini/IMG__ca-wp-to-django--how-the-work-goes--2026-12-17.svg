@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 506" width="100%" role="img" aria-label="How the work goes, drawn as an indented tree from top to bottom: The lead gives the order and approves every merge; Helper on MacBook Pro hands orders on through a Drive folder, README, and mail bell; Gemini tasks (NeonDjango, HydrogenDocs, HydrogenPages, HydrogenWriter) write specs, code, and text and return a Doc and a patch without pushing to GitHub; Blind testers (a separate Gemini task or Blacksmith on Sonnet 5.5) write tests from specs alone without seeing the code; Runner on Claude Sonnet 5.5 applies patches, runs everything in Docker, and opens the pull request; a return arrow goes back to the lead, who decides on the merge.">
+  <style>
+    :root {
+      --title: #1a1a1a;
+      --sub: #333333;
+      --body: #555555;
+      --muted: #6b7280;
+      --rail: #64748b;
+
+      --purple: #9945FF;
+      --purple-bg: #F3EDFF;
+
+      --green: #0EA371;
+      --green-bg: #E6FBF1;
+
+      --blue: #0066CC;
+      --blue-bg: #E8F2FF;
+
+      --red: #D62839;
+      --red-bg: #FDECEC;
+
+      --orange: #E8590C;
+      --orange-bg: #FFF0E6;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --title: #F1F5F9;
+        --sub: #CBD5E1;
+        --body: #94A3B8;
+        --muted: #94A3B8;
+        --rail: #94A3B8;
+
+        --purple: #C084FC;
+        --purple-bg: rgba(153, 69, 255, 0.18);
+
+        --green: #34D399;
+        --green-bg: rgba(14, 163, 113, 0.18);
+
+        --blue: #60A5FA;
+        --blue-bg: rgba(0, 102, 204, 0.20);
+
+        --red: #F87171;
+        --red-bg: rgba(214, 40, 57, 0.18);
+
+        --orange: #FB923C;
+        --orange-bg: rgba(232, 89, 12, 0.18);
+      }
+    }
+
+    text {
+      font-family: Inter, -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif;
+    }
+    .kicker { font-size: 10px; font-weight: 700; letter-spacing: 0.9px; fill: var(--muted); }
+    .role-title { font-size: 15px; font-weight: 700; fill: var(--title); }
+    .role-sub { font-size: 11.5px; font-weight: 500; fill: var(--sub); }
+    .role-body { font-size: 11px; font-weight: 400; fill: var(--body); }
+    .model-tag { font-size: 11px; font-weight: 700; text-anchor: end; }
+    .rail-label { font-size: 10px; font-weight: 600; fill: var(--rail); text-anchor: middle; }
+  </style>
+
+  <defs>
+    <marker id="arrow-green" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="var(--green)"/>
+    </marker>
+    <marker id="arrow-blue" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="var(--blue)"/>
+    </marker>
+    <marker id="arrow-red" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="var(--red)"/>
+    </marker>
+    <marker id="arrow-orange" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="var(--orange)"/>
+    </marker>
+    <marker id="arrow-rail" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+      <path d="M0,0 L6,3 L0,6 Z" fill="var(--rail)"/>
+    </marker>
+  </defs>
+
+  <!-- Header labels -->
+  <text x="64" y="26" class="kicker">HOW THE WORK GOES</text>
+  <text x="896" y="26" class="kicker" text-anchor="end">MODEL OR ROLE</text>
+
+  <!-- Connectors -->
+  <path d="M 88 112 L 88 164 L 114 164" fill="none" stroke="var(--green)" stroke-width="2" marker-end="url(#arrow-green)"/>
+  <path d="M 140 200 L 140 252 L 166 252" fill="none" stroke="var(--blue)" stroke-width="2" marker-end="url(#arrow-blue)"/>
+  <path d="M 192 288 L 192 340 L 218 340" fill="none" stroke="var(--red)" stroke-width="2" marker-end="url(#arrow-red)"/>
+  <path d="M 244 376 L 244 428 L 270 428" fill="none" stroke="var(--orange)" stroke-width="2" marker-end="url(#arrow-orange)"/>
+
+  <!-- Return path to the lead for merge decision -->
+  <path d="M 310 464 L 310 488 L 34 488 L 34 76 L 62 76" fill="none" stroke="var(--rail)" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#arrow-rail)"/>
+  <text x="23" y="282" transform="rotate(-90 23 282)" class="rail-label">approves and decides on the merge</text>
+
+  <!-- Row 1: The lead -->
+  <rect x="64" y="40" width="832" height="72" rx="8" fill="var(--purple-bg)" stroke="var(--purple)" stroke-width="2.2"/>
+  <text x="80" y="66" class="role-title">The lead<tspan class="role-sub"> · Gives the order and decides on the merge</tspan></text>
+  <text x="80" y="90" class="role-body">Sets the job and holds final say. From pull request #133 on, every merge message says approved by the lead.</text>
+  <text x="880" y="66" class="model-tag" fill="var(--purple)">human</text>
+
+  <!-- Row 2: Helper -->
+  <rect x="116" y="128" width="780" height="72" rx="8" fill="var(--green-bg)" stroke="var(--green)" stroke-width="2.2"/>
+  <text x="132" y="154" class="role-title">Helper<tspan class="role-sub"> · Helper - MacBook Pro</tspan></text>
+  <text x="132" y="178" class="role-body">Hands orders on through a Drive folder, a README, and a mail bell. Also runs and reviews.</text>
+  <text x="880" y="154" class="model-tag" fill="var(--green)">Claude Opus 5.5</text>
+
+  <!-- Row 3: Gemini tasks (Builders) -->
+  <rect x="168" y="216" width="728" height="72" rx="8" fill="var(--blue-bg)" stroke="var(--blue)" stroke-width="2.2"/>
+  <text x="184" y="242" class="role-title">Gemini tasks<tspan class="role-sub"> · NeonDjango | HydrogenDocs | HydrogenPages | HydrogenWriter</tspan></text>
+  <text x="184" y="266" class="role-body">Write specs, code, and text. Return a Doc and a patch with a receipt mail. Never push to GitHub.</text>
+  <text x="880" y="242" class="model-tag" fill="var(--blue)">Gemini 4</text>
+
+  <!-- Row 4: Blind testers -->
+  <rect x="220" y="304" width="676" height="72" rx="8" fill="var(--red-bg)" stroke="var(--red)" stroke-width="2.2"/>
+  <text x="236" y="330" class="role-title">Blind testers<tspan class="role-sub"> · Separate Gemini task or Blacksmith</tspan></text>
+  <text x="236" y="354" class="role-body">Write blind tests from specs alone, without seeing the code (HydrogenDocs, NeonDjango, or Blacksmith).</text>
+  <text x="880" y="330" class="model-tag" fill="var(--red)">Gemini | Sonnet 5.5</text>
+
+  <!-- Row 5: Runner -->
+  <rect x="272" y="392" width="624" height="72" rx="8" fill="var(--orange-bg)" stroke="var(--orange)" stroke-width="2.2"/>
+  <text x="288" y="418" class="role-title">Runner<tspan class="role-sub"> · Docker runs and pull request</tspan></text>
+  <text x="288" y="442" class="role-body">Applies patches, runs tests in Docker, and opens the pull request. Does not merge on its own.</text>
+  <text x="880" y="418" class="model-tag" fill="var(--orange)">Claude Sonnet 5.5</text>
+</svg>

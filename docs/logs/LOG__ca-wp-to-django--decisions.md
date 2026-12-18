@@ -4,7 +4,7 @@
 
 Created: Sat Dec 12 2026 - 10:01 AM (MST)
 
-v28 | Updated: Wed Dec 16 2026 - 09:14 AM (MST)
+v32 | Fri Dec 18 2026 - 03:36 AM (MST)
 
 Every decision made while building this take-home, in the order it was made. Entries are only ever added; nothing is deleted or rewritten. A later change of mind is a new entry that points back to the one it replaces.
 
@@ -389,3 +389,34 @@ Helper - MacBook Pro (adbf8def), Opus 5.5
 - **Why:** separating where the app runs from how it behaves avoids silent defaults (which could hide a preview watermark or leak a development watermark in production) and keeps debugging, host allow-lists, and credentials independent per Twelve-Factor App configuration ([issue #116](https://github.com/flavioespinoza/ca-wp-to-django/issues/116)).
 - **Proof:** `backend/config/settings.py` (`ENVIRONMENT = _environment()`) and criteria `I116-AC1`, `I116-AC2` of module spec 100.
 - **Session point:** issue #116.
+
+## D45. An Import Frees A Slug, Without Deleting Unless Prune Is Given
+
+- **Time:** Thu Dec 17 2026 - 11:20 PM (MST)
+- **What:** one import run frees a slug that a stale row still holds. A stale row is one whose WordPress post is gone or no longer published.
+  - A new post on that slug takes the stale row over: same address, the new WordPress id and values, and the short description kept if it was edited in Django. The run prints `replaced`. Reviews that WordPress does not give the new brand stay on it and count in its average, are counted `missing`, and are named in a `kept on brand` line until `--prune` deletes them.
+  - A post the catalog already holds, renamed to that slug, needs one of two rows to go. With `--prune` it gets the slug in that same run. Without it, the row is rejected, and the line names the stale row and says `--prune` frees the slug.
+  - A stale brand that holds reviews made in this app is not deleted, as in D43, so a known brand that wants its slug is rejected with that reason.
+  - Posts that swap slugs, or pass them round, are written together in one savepoint, all or none.
+- **Why:** the lead decided on Thu Dec 17 2026 that one run frees the slug. Before, a brand made again was rejected until a later run, and two brands that swapped slugs were rejected on every run. Decision `220.14` says that only `--prune` deletes, so a plain run must not free a slug by deleting. Taking the row over keeps both. The trade-off is that a plain run shows the old reviews under the brand made again, which is what a plain run already does with any missing review. The other way, deleting the stale row on a plain run and naming its reviews, was not taken: it would also lose a short description edited in Django.
+- **Proof:** `I179-AC9` to `I179-AC12` in `backend/tests/acceptance/test_i179_importer.py`, and decision `220.22` of [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions).
+- **Session point:** [issue #179](https://github.com/flavioespinoza/ca-wp-to-django/issues/179), holes 36 and 26.
+
+## D46. A Script In The Company's Data Is Reported, Not Changed, And Never Run
+
+- **Time:** Fri Dec 18 2026 - 12:59 AM (MST)
+- **What:** three rules for a script found in the text that comes from WordPress.
+  - We do not change the data. The text is stored as it came, never cleaned, rewritten, or refused because of the script.
+  - We report it. `import_wordpress` prints one line for each field that holds a script tag, an inline event handler, or a `javascript:` address, with the table, the row, and the field, and never the script itself. The counts and the exit code stay as they are.
+  - No page runs it. A body is cleaned through an allow-list each time it is shown, and every other text is escaped. That is the protection; the report is not.
+- **Why:** the lead's policy for [issue #186](https://github.com/flavioespinoza/ca-wp-to-django/issues/186). The data belongs to the company, and cleaning it is the company's decision; a script may be an attack, or an embed code somebody pasted. The old site printed a planted script unescaped on the review page ([finding `BE`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-be)). The shipped data holds none ([finding `I`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-i)), so a run on it prints nothing new. Rejecting such a row was not chosen: it would drop a real review over a line the pages never run. The trade-off is that the report can miss a script written in a way it does not look for, and [module spec 220](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#scripts-in-the-data) lists those ways.
+- **Proof:** `I186-H1` to `I186-H4` in `backend/tests/acceptance/test_i186_import_names_a_script.py`, and for the pages `I30-AC14` to `I30-AC17` and `I30-AC19` of [module spec 410](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#acceptance-criteria).
+- **Session point:** issue #186, items E, F, and H.
+
+## D47. Every Role WordPress Ships Gets An Account
+
+- **Time:** Fri Dec 18 2026 - 03:25 AM (MST)
+- **What:** the account import maps the five roles WordPress ships. `administrator` and `editor` become `editor`; `author`, `contributor`, and `subscriber` become `reader`. The stored value is read strictly, as PHP's serialized array of role names to true or false, and exactly one role must be true. A malformed value, any other role, more than one, or none is rejected and named. This replaces decision `320.6` of [module spec 320](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md#decisions), which mapped `administrator` and `subscriber` only and searched the text for the name. One sealed test changed with it: `I33-AC12` planted `author` as its unknown role, and now plants `moderator`, a role WordPress does not have.
+- **Why:** `CHALLENGE.md` line 85 asks that the `wp_users` accounts exist in the auth service after migration, and an editor, an author, or a contributor had none. An editor keeps the right to edit; an author and a contributor get the role that can change nothing, and an operator can raise it. The search took a role's name from inside another string, or from a value WordPress itself could not read, and made an `editor` of it; three reviews of the finished build showed that. A reader for this one shape is some forty lines and uses plain string methods ([D13](#d13-two-code-conventions-for-this-repository)), so no package was added. The shipped data holds only administrators and subscribers, each well formed ([finding `AG`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ag)), so a run on it gives the same nine accounts as before.
+- **Proof:** [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), which holds the lead's decision on the roles, and `authservice/tests/acceptance/test_i180_roles_module_320.py`. The change to the sealed test, with the lead's answer, is item `AE` of [the evidence of module 320](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break).
+- **Session point:** issue #180, item B.

@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v4 | Tue Dec 15 2026 - 08:02 AM (MST)
+v9 | Fri Dec 18 2026 - 03:24 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -41,7 +41,7 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.5` Only this view reads a token | Token checking is set on the write view alone, not for the whole API. So a public request that happens to carry a broken `Authorization` header is still answered. Reason: [spec 000, row `4.1`][s000-4], [finding `T`][f-t]. |
 | `330.6` The public key | Read from the file the auth service writes to the shared key volume, which `web` mounts read-only. It is read when first needed and again whenever the file changes, so a key rotation needs no restart. The adapter is given a function that returns the key, which it calls for each token it checks. The main app never holds a private key. Reason: [spec 000, row `7.2`][s000-7], [module spec 300, decision `300.10`][s300], [module spec 310, decisions `310.8` and `310.9`][s310], [finding `BD`][f-bd]. |
 | `330.7` `web` does not wait for `auth` | The `web` service does not depend on the `auth` service in compose and starts without it. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
-| `330.8` What a body may hold | Exactly one key, `short_description`: text, not blank once trimmed, at most 500 characters. A blank value, a longer one, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad]. |
+| `330.8` What a body may hold | Exactly one key, `short_description`: a JSON string, not blank once trimmed, with at least one visible character, at most 500 characters, holding no HTML tag or comment. A blank value, a value with nothing visible in it (decision `330.19`), a longer one, a number or any other value that is not a string, a value with a tag or a comment in it, a missing key, or any other key answers `400`, naming the key at fault, and writes nothing. Reason: [finding `AD`][f-ad], [issue #171][i171], [issue #187][i187]. |
 | `330.9` What is written | One column, and the row's update time. The update names its fields, so it cannot carry a stale copy of any other field. Two editors changing the same brand at once: the last one wins. Both are told `200`, the brand holds one editor's whole text and never a blend of the two, and the text of the editor who lost is gone with no notice. Since [decision `100.11`][s100] the main app serves requests at the same moment, so this can happen and is tested ([issue #115][i115]). Reason: [finding `AD`][f-ad], [finding `AE`][f-ae], [D42][d42]. |
 | `330.10` Finding the brand | The slug from the address is lowercased, then matched. The address works with or without its final slash, and a write is never answered with a redirect. An unknown slug answers `404`. Reason: [spec 000, row `0.9`][s000-0], [finding `AV`][f-av], [finding `Q`][f-q]. |
 | `330.11` Methods | `PATCH` and `OPTIONS`. Every other method answers `405`. Reason: [spec 000, row `4.7`][s000-4]. |
@@ -49,6 +49,10 @@ The one write endpoint of the main app: `PATCH /api/brands/<slug>/`, which chang
 | `330.13` When the auth service is down | Nobody can log in or refresh. A token already held keeps working here until it expires. The list and the pages are not affected. Reason: [spec 000, row `7.6`][s000-7], [finding `AL`][f-al]. |
 | `330.14` When a role is taken away | A token issued before the change still says `editor` and still works, for at most the five minutes it has left. After that the editor must refresh, and the new token says `reader`. This is the price of checking locally, and it is stated, not hidden. Reason: [spec 000, row `7.7`][s000-7], [finding `AK`][f-ak]. |
 | `330.15` The log line | Each accepted edit writes one line with the caller's id from the token and the brand's slug. The token itself and the text written are not logged. Reason: [finding `BD`][f-bd]. |
+| `330.16` Telling a tag from text | The framework's `CharField` turns a JSON number into its text, so the field takes a string only, before the framework sees it; a bool, a list, and an object it already refused. A `<` followed by a letter, `/`, `!`, or `?` opens markup: a start tag, an end tag, a comment or declaration, or a processing instruction, the branches Python's own `html.parser` takes at a `<`. Any other `<`, and every `&` and `>`, is text, so `AT&T`, `rated <3 by users`, and `5 > 4` are stored as sent. The check is that pattern, not the `nh3` cleaner of module `410`: `nh3` gives `AT&T` back as `AT&amp;T`, so its output cannot tell a tag from plain text. Only new writes are checked: no stored row, no migration, and no import changes. Reason: [issue #171][i171]. |
+| `330.17` A non-Latin slug | The route takes any slug, and the brand is found as [module spec 410, decision `410.19`](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions) says, so an editor can write to a brand at the address WordPress serves. Reason: [finding `AV`][f-av], [issue #177][i177]. |
+| `330.18` A body nested too deeply | Answers `400` with `{"detail": "JSON parse error - nested too deeply"}`. Python stops reading such a body, at about ten thousand levels, with a `RecursionError`, which the framework's parser does not catch, so it was a `500`. The app's parser is the framework's own with that one error turned into a `400`. Reason: [issue #183][i183], [finding `AD`][f-ad]. |
+| `330.19` Telling a visible character from one that is not | A value with nothing visible in it answers `400`, naming the key, and writes nothing. The framework trims only what Python's `str.strip` calls white space, so a zero-width space was "not blank" and left an empty line on the card. The check is made from the Unicode category of each character, `unicodedata.category`, not from a list of code points typed by hand. A character shows nothing when its category is `Cc` (control), `Cf` (format: zero-width space, zero-width joiner and non-joiner, byte order mark, soft hyphen, direction marks, tag characters), `Cs` (surrogate), `Co` (private use), `Cn` (unassigned), `Zs` (space), `Zl` (line separator), `Zp` (paragraph separator), `Mn` (nonspacing mark), or `Me` (enclosing mark). The last two are included because such a mark has nothing to attach to when no other character is there, so a lone variation selector or combining accent shows nothing. A value is refused only when every character is in those categories; one visible character, any letter, digit, mark that spaces (`Mc`), punctuation, symbol, or emoji, lets the whole value pass and it is stored exactly as sent, so a family emoji joined with zero-width joiners, a Hindi word with a zero-width joiner, and a Persian word with a zero-width non-joiner keep working. Nothing is stripped or rewritten. What a category cannot tell: a letter or symbol drawn as blank, such as the Hangul filler `U+3164` (`Lo`) and the Braille blank `U+2800` (`So`), has a visible category and passes; a font that draws nothing for a visible category is outside any rule made from the category. Only new writes are checked: no stored row, no migration, and no import changes. Reason: [issue #187][i187]. |
 
 ## Design
 
@@ -58,7 +62,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 
 - **`A`**: `Request` -- `PATCH /api/brands/<slug>/`, header `Authorization: Bearer <access token>`, body `{"short_description": "..."}`.
 - **`B`**: `200` -- the brand's row, as the list returns it, holding the new short description.
-- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed. The brand is unchanged.
+- **`C`**: `400` -- a JSON object with a key named for what was wrong: `short_description`, or the name of a key that is not allowed; or the key `detail` when the body cannot be read as JSON. The brand is unchanged.
 - **`D`**: `401` -- carries `WWW-Authenticate: Bearer`. The body MUST NOT say which check failed.
 - **`E`**: `403` -- a good token, the wrong role. The brand is unchanged.
 - **`F`**: `404` -- no brand has that slug. `405` -- any method but `PATCH` and `OPTIONS`.
@@ -69,7 +73,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`B`**: `No Call Out` -- handling this request MUST NOT open a connection to the auth service.
 - **`C`**: `No Private Key Here` -- the `web` container MUST mount the key volume read-only and MUST NOT hold any file with a private key.
 - **`D`**: `The Key Is Re-Read On Change` -- a new public key file MUST be in use by the next request after it is written.
-- **`E`**: `If The Key File Is Missing` -- the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
+- **`E`**: `If The Key File Cannot Be Used` -- when the file is missing, unreadable, empty, or holds anything but an RSA public key, the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
 
 ### Option B
 
@@ -94,6 +98,8 @@ backend/
     write_views.py  write_serializers.py  urls.py
     public_key.py              read the key file; read it again when it changes
   tests/acceptance/test_i32_module_330.py
+  tests/acceptance/test_i171_write_refuses_numbers_and_html.py   numbers, tags, and plain text (issue #171)
+  tests/acceptance/test_i187_write_refuses_invisible_text.py     nothing visible, and joiners among visible text (issue #187)
 docker-compose.yml             web mounts the shared key volume read-only; three settings added
 README.md                      one section added: get a token and call the protected endpoint
 docs/evidence/                 the evidence file for this module's build
@@ -148,7 +154,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criteria prove an expired token is refused and that the adapter answers `401` for it (`I35-AC3` and `I35-AC19` of [module spec 300][s300-ac]), and `I32-AC2` proves a refused token is `401` here.
 - **`D`**: `The Five-Minute Window After A Demotion` -- decision `330.14` is a stated cost. It is what the design does, so no criterion calls it a fault; the auth service's criteria prove the next token says `reader`.
 - **`E`**: `No Call Out` -- `I32-AC15` shows the endpoint works with `auth` stopped. That it opens no connection when `auth` is up is shown by reading the view.
-- **`F`**: `The Missing Key File` -- Rule `E` is not held by a criterion: taking the key file away would mean a test changing the auth service's volumes.
+- **`F`**: `The Missing Key File` -- no criterion holds Rule `E`. A test of [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), `backend/tests/acceptance/test_i178_module_330.py`, shows it for a file that is empty, is not a key, or holds a key of another kind. No test takes the file away.
 - **`G`**: `An Edit And A Later Import` -- that an edit made here survives the next import is proved in module `220`, with the field set by hand; the two are not run together here.
 
 ## Alternatives Considered
@@ -167,7 +173,13 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
+| Dec 17 2026 | v5 | Decision `330.8` refuses a value that is not a JSON string or that holds an HTML tag or comment, and the new decision `330.16` says how a tag is told from text ([issue #171][i171]). Two blind probes of the finished build found that `123` was saved as "123" and a `script` tag was saved as sent. The eleven cases are in a file of their own, `backend/tests/acceptance/test_i171_write_refuses_numbers_and_html.py`. No criterion of this module and no sealed test changed. |
+| Dec 18 2026 | v6 | Merged with the change of issue #171. [Issue #177][i177]: added decision `330.17`, the write endpoint finds a brand with a non-Latin slug. The test is in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
+| Dec 18 2026 | v7 | Added decision `330.18` for [issue #183][i183]: a body nested too deeply is a `400`, not a `500` (`backend/config/parsers.py`). Contract item `C` names the body of a `400` for JSON that cannot be read. Test `I183-AC9` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 17 2026 | v8 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178): Rule `E` covers a key file that is empty or holds anything but an RSA public key, which answered `401` before, and Not Proven item `F` names its test. No criterion and no sealed test changed. |
+| Dec 18 2026 | v9 | Decision `330.8` refuses a value with nothing visible in it, and the new decision `330.19` says which characters count as nothing visible: the Unicode categories `Cc`, `Cf`, `Cs`, `Co`, `Cn`, `Zs`, `Zl`, `Zp`, `Mn`, and `Me`, read with `unicodedata.category`, never a typed list; text with a visible character among them is stored as sent ([issue #187][i187]). A probe of the finished build found that a zero-width space was saved as an empty line. The thirteen cases are in a file of their own, `backend/tests/acceptance/test_i187_write_refuses_invisible_text.py`. No criterion of this module and no sealed test changed. |
 
+[i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
 [s000-7]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#7-service-boundary
@@ -189,4 +201,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 [d8]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d8-no-token-is-401-the-wrong-role-is-403
 [s100]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
 [i115]: https://github.com/flavioespinoza/ca-wp-to-django/issues/115
+[i171]: https://github.com/flavioespinoza/ca-wp-to-django/issues/171
+[i183]: https://github.com/flavioespinoza/ca-wp-to-django/issues/183
+[i187]: https://github.com/flavioespinoza/ca-wp-to-django/issues/187
 [d42]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d42-silent-connections-meet-threads-and-the-limit-is-written-down

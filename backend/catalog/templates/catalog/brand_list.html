@@ -1,5 +1,5 @@
 {% extends "catalog/base.html" %}
-{% load static %}
+{% load catalog_pages static %}
 
 {% block title %}Brands - {{ site_name }}{% endblock %}
 
@@ -23,6 +23,6 @@
 {% endblock %}
 
 {% block scripts %}
-{{ industries|json_script:"brand-list-industries" }}
+{{ industries|stored_names|json_script:"brand-list-industries" }}
 <script src="{% static 'catalog/brand-list.js' %}"></script>
 {% endblock %}

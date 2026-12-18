@@ -11,7 +11,7 @@ from rest_framework_simplejwt.settings import api_settings
 from rest_framework_simplejwt.token_blacklist.models import OutstandingToken
 
 from accounts.models import Account
-from accounts.tokens import ServiceRefreshToken
+from accounts.tokens import ServiceRefreshToken, current_backend
 
 
 class LoginSerializer(TokenObtainPairSerializer):
@@ -25,6 +25,29 @@ class LoginSerializer(TokenObtainPairSerializer):
 
     token_class = ServiceRefreshToken
 
+    def validate(self, attrs):
+        """Load both keys before the password is checked, so unusable keys answer 503 whatever the password is.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+        """
+        current_backend()
+        return super().validate(attrs)
+
+    @classmethod
+    def get_token(cls, user):
+        """Issue the refresh token under the account's row lock, unless the password was changed since it was checked.
+
+        Without this a login that was under way when the password changed would
+        open a session with the old password (decision 310.10).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+        """
+        with transaction.atomic():
+            current = Account.objects.select_for_update().filter(pk=user.pk).first()
+            if current is None or current.password != user.password:
+                raise AuthenticationFailed(cls.default_error_messages["no_active_account"], "no_active_account")
+            return super().get_token(user)
+
 
 class RefreshSerializer(TokenRefreshSerializer):
     """Take a refresh token once and give a new pair; the used token is blacklisted (decision 310.6).
@@ -37,14 +60,17 @@ class RefreshSerializer(TokenRefreshSerializer):
     def validate(self, attrs):
         """Serialize refresh rotation under a row lock so a refresh token can succeed at most once.
 
+        The account's row is locked first, as `set_password` locks it, so a
+        password change and a refresh never overlap (decision 310.10).
+
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#contract
         """
         try:
             with transaction.atomic():
                 refresh = self.token_class(attrs["refresh"])
+                account = refresh.active_account(lock=True)
                 jti = refresh.payload[api_settings.JTI_CLAIM]
                 OutstandingToken.objects.select_for_update().filter(jti=jti).first()
-                account = refresh.active_account()
                 _, created = refresh.blacklist()
                 if not created:
                     raise TokenError("Token is blacklisted")

@@ -14,8 +14,13 @@ const ALLOWED_ORDERINGS = new Set<string>([
   "review_count",
 ]);
 
+/** Write a word as WordPress stores it in a slug: each non-Latin letter as its UTF-8 bytes, `%` and lower case hex. */
+const wordPressSlug = (word: string) =>
+  word.replace(/[^\x00-\x7f]+/g, (letters) => encodeURIComponent(letters).toLowerCase());
+
 /** Parse and sanitize URL search params against known industry slugs.
  * Defaults are omitted on write; invalid values are dropped without error.
+ * An industry may be given by its stored slug or by the plain non-Latin word the slug stands for.
  * See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--420-brandlist-component.md#decisions
  */
 export function parseListParams(
@@ -27,7 +32,8 @@ export function parseListParams(
 
   const industries: string[] = [];
   const seen = new Set<string>();
-  for (const val of raw.getAll("industry")) {
+  for (const given of raw.getAll("industry")) {
+    const val = allowedIndustries.has(given) ? given : wordPressSlug(given);
     if (!allowedIndustries.has(val)) {
       dirty = true;
       continue;

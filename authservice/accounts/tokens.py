@@ -26,6 +26,7 @@ from django.conf import settings
 from rest_framework.exceptions import APIException, AuthenticationFailed
 from rest_framework_simplejwt.backends import TokenBackend
 from rest_framework_simplejwt.settings import api_settings
+from rest_framework_simplejwt.token_blacklist.models import BlacklistedToken, OutstandingToken
 from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from service_auth.contract import REFRESH, access_claims
 
@@ -86,6 +87,19 @@ def claims_for(account, *, now, lifetime_seconds=None):
     )
 
 
+def end_sessions(account):
+    """Blacklist every refresh token of `account` that still works, so each earlier session ends (decision 310.10).
+
+    Call it in the transaction that saved the new password: that write holds
+    the account's row, and login and refresh lock the same row before they
+    issue a refresh token, so none can be issued unseen in between.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--310-auth-service.md#decisions
+    """
+    live = OutstandingToken.objects.filter(user=account, blacklistedtoken__isnull=True)
+    BlacklistedToken.objects.bulk_create([BlacklistedToken(token=token) for token in live])
+
+
 class ServiceAccessToken(AccessToken):
     """An access token: the nine claims of `access_claims` and nothing else, signed RS256.
 
@@ -138,12 +152,17 @@ class ServiceRefreshToken(RefreshToken):
         token.outstand()
         return token
 
-    def active_account(self):
+    def active_account(self, *, lock=False):
         """Return the active `Account` for this refresh token, or raise 401 when gone or inactive.
+
+        With `lock`, inside a transaction, the account's row stays locked until
+        the transaction ends, so a password change waits for it or it waits for
+        the change (decision 310.10).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ak
         """
-        account = Account.objects.filter(uuid=self.payload.get(api_settings.USER_ID_CLAIM)).first()
+        accounts = Account.objects.select_for_update() if lock else Account.objects
+        account = accounts.filter(uuid=self.payload.get(api_settings.USER_ID_CLAIM)).first()
         if account is None or not account.is_active:
             raise AuthenticationFailed("No active account found for the given token.", "no_active_account")
         return account

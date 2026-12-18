@@ -6,6 +6,7 @@ See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC
 from django.utils.dateparse import parse_datetime
 from rest_framework import serializers
 
+from catalog.display_text import decode_entities
 from catalog.models import Brand, Industry
 from catalog.snippets import cut_words
 
@@ -13,11 +14,27 @@ from catalog.snippets import cut_words
 UTC_TIME = serializers.DateTimeField()
 
 
+class StoredTextField(serializers.CharField):
+    """A stored name or title as it reads: `AT&amp;T` in the database is AT&T in the answer (decision 410.9).
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+
+    def to_representation(self, value):
+        """Decode the entities WordPress stored; JSON text is not HTML, so nothing is escaped here.
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+        """
+        return decode_entities(super().to_representation(value))
+
+
 class IndustryInRowSerializer(serializers.ModelSerializer):
     """The industry inside a row: exactly `name` and `slug`.
 
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ab
     """
+
+    name = StoredTextField(read_only=True)
 
     class Meta:
         """Only the two keys a caller needs.
@@ -45,10 +62,10 @@ class TopReviewField(serializers.Field):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--210-top-review-snippet.md#decisions
         """
         return {
-            "title": value["title"],
+            "title": decode_entities(value["title"]),
             "snippet": cut_words(value["body_text"]),
             "rating": int(value["rating"]),
-            "reviewer_name": value["reviewer_name"],
+            "reviewer_name": decode_entities(value["reviewer_name"]),
             "published_at": UTC_TIME.to_representation(parse_datetime(value["published_at"])),
             "slug": value["slug"],
         }
@@ -64,9 +81,11 @@ class BrandRowSerializer(serializers.ModelSerializer):
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ac
     """
 
+    name = StoredTextField(read_only=True)
     industry = IndustryInRowSerializer(read_only=True)
     average_rating = serializers.FloatField(read_only=True, allow_null=True)
     review_count = serializers.IntegerField(read_only=True)
+    headquarters = StoredTextField(read_only=True)
     top_review = TopReviewField(read_only=True)
 
     class Meta:

@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
-"""Extract opening // or /* doc comments and See: links from frontend/scss/ into Markdown pages.
+"""Check every stylesheet's opening comment, and make a Markdown page of it for each one in shown-pages.json.
 
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--510-docs-from-comments.md#piece-3----scss-header-comment-extractor
 """
 import argparse
 import importlib.util
+import json
 import sys
 from pathlib import Path
+
+SHOWN_PAGES = "scripts/docs/shown-pages.json"
 
 
 def _load_check_docstrings(root: Path):
@@ -19,14 +22,15 @@ def _load_check_docstrings(root: Path):
 
 
 def extract_scss(root: Path, out_dir: Path) -> int:
-    """Emit one Markdown page per .scss file under frontend/scss/; exit non-zero on missing comment or See:."""
+    """Emit one Markdown page per listed .scss file; return non-zero on any file without a comment or See:."""
     cd = _load_check_docstrings(root)
     scss_files = list(cd.iter_scss_files(str(root)))
     scss_out = out_dir / "scss"
     scss_out.mkdir(parents=True, exist_ok=True)
 
-    errors = []
-    links = []
+    shown = {item["file"]: item["what"] for item in json.loads((root / SHOWN_PAGES).read_text(encoding="utf-8"))["scss"]}
+    errors = [f"{SHOWN_PAGES} lists a file that does not exist: {name}" for name in shown if name not in scss_files]
+    links = {}
     for rel_str in scss_files:
         rel = Path(rel_str)
         source = (root / rel).read_text(encoding="utf-8", errors="replace")
@@ -41,6 +45,9 @@ def extract_scss(root: Path, out_dir: Path) -> int:
             errors.append(f"{rel_str}:1: opening doc comment missing See: line")
             continue
 
+        if rel_str not in shown:
+            continue
+
         sub_rel = rel.relative_to("frontend/scss")
         page_rel = sub_rel.with_suffix(".md")
         target = scss_out / page_rel
@@ -48,7 +55,7 @@ def extract_scss(root: Path, out_dir: Path) -> int:
 
         body = "\n".join(lines).strip()
         target.write_text(f"# `{rel_str}`\n\n{body}\n", encoding="utf-8")
-        links.append((rel_str, page_rel.as_posix()))
+        links[rel_str] = page_rel.as_posix()
 
     if errors:
         for err in errors:
@@ -56,11 +63,11 @@ def extract_scss(root: Path, out_dir: Path) -> int:
         return 1
 
     index_lines = ["# SCSS Reference", ""]
-    for rel_str, href in links:
-        index_lines.append(f"- [`{rel_str}`]({href})")
+    for rel_str, what in shown.items():
+        index_lines.append(f"- [`{rel_str}`]({links[rel_str]}) -- {what}")
     index_lines.append("")
     (scss_out / "index.md").write_text("\n".join(index_lines), encoding="utf-8")
-    print(f"scss pages generated: {len(links)} files")
+    print(f"scss pages generated: {len(links)} files ({len(scss_files)} checked for their comment)")
     return 0
 
 

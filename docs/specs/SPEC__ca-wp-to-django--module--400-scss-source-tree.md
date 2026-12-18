@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--400-scss-source-tree.md`
 
-v10 | Thu Dec 17 2026 - 07:43 PM (MST)
+v11 | Thu Dec 17 2026 - 11:30 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -41,7 +41,7 @@ The SCSS source files that compile to CSS equivalent to `reference/theme.css`, t
 | `400.4` The folders | `abstracts/` holds tokens, functions, and mixins, and emits no CSS. `base/`, `layout/`, `components/`, and `pages/` are the theme layer, loaded by `theme.scss`. `app/` is the app layer. `main.scss` loads `theme.scss` and then `app/`, and is what the site serves. Each folder has an `_index.scss` that only forwards. Reason: [spec 000, row `6.1`][s000-6], [finding `AY`][f-ay] |
 | `400.5` Who owns a class | A theme partial owns the blocks the Class Map gives it, and the first class of every selector it emits is one of them. An app partial is named for its block and emits only classes that start with that name; the two exceptions, `_root.scss` and `_focus.scss`, emit `:root` and `:focus-visible` and no class. Reason: [spec 000, row `6.4`][s000-6], [finding `AZ`][f-az] |
 | `400.6` Colors | Every color is a named token, used through `color(name)`. The reference's custom properties keep their names in `:root`. Its nine hard-coded whites and its other hard-coded colors each get a token by role, and are not added to `:root`. `--color-accent`, which duplicated `--color-star` and was never used, is not carried. Reason: [D41][d41], [finding `AY`][f-ay] |
-| `400.7` Lengths | Every length comes from a scale in `abstracts/`: spacing, font size, radius, border width, letter spacing, and fixed sizes. The scales hold the values the reference uses, so nothing moves by a pixel. Reason: [finding `AY`][f-ay], [D12][d12] |
+| `400.7` Lengths | Every length comes from a scale in `abstracts/`: spacing, font size, radius, border width, letter spacing, and fixed sizes. The scales hold the values the reference uses, so nothing moves by a pixel. A length is a length in any unit, `vw` and `ch` too, and a percentage other than 0, 50, or 100 counts as one. Reason: [finding `AY`][f-ay], [D12][d12], [issue #185][i185] |
 | `400.8` One breakpoint | One breakpoint, named `narrow`, at 640 pixels, reached through one mixin, `respond-below(narrow)`, which writes the reference's own query, `@media (max-width: 640px)`. The narrow rules sit beside the rules they change. Reason: [D41][d41], [finding `AX`][f-ax] |
 | `400.9` Naming | The theme layer keeps the reference's selectors, nesting included: `.card .excerpt`. In the app layer every selector is one class in block, element, modifier form, with at most one state: `.status-message__action:hover`. Reason: [D41][d41], [finding `AZ`][f-az] |
 | `400.10` The class names are a contract | The Class Map lists the theme's classes and The App Layer lists ours. Modules `410` and `420` use those names and no others. Reason: [D41][d41], [D22][d22] |
@@ -90,7 +90,7 @@ Every folder under `frontend/scss/` also holds an `_index.scss`.
 
 - **`A`**: `One Way In` -- a partial MUST reach tokens with the single line `@use "../abstracts" as *;` and MUST NOT load `_tokens.scss` directly.
 - **`B`**: `Functions` -- `color($name)` returns `var(--color-$name)` for a color the reference names in `:root` or the app layer adds there, and the value itself for any other. `space($pixels)` returns a length from the spacing scale, keyed by its pixel count: `space(22)` is `22px`. `font-size($step)` returns a size from the type scale, keyed by step number from the smallest, `1`, upward. `radius($name)`, `shadow($name)`, `border-width($name)`, `tracking($name)`, `size($name)`, `duration($name)`, and `font-family($name)` return the named value, or the reference's custom property where it has one, such as `var(--radius)`.
-- **`C`**: `An Unknown Name Stops The Build` -- every function MUST fail the compile, with the name it was given, when the name is not in its scale.
+- **`C`**: `An Unknown Name Stops The Build` -- every function MUST fail the compile, with the name it was given, when the name is not in its scale. A misspelled function is another matter: Sass prints a function it does not know as plain CSS, and the compile passes. The tests catch that one (`I185-AC2`).
 - **`D`**: `The Breakpoint Mixin` -- `@include respond-below(narrow) { ... }` MUST be the only way a media query is written.
 - **`E`**: `The Full Row Mixin` -- `@include full-row-below($width)` gives an item of a wrapping row the whole row while the row is narrower than `$width`. It asks the row's width, not the screen's, so it needs no second breakpoint.
 
@@ -210,6 +210,8 @@ The compile command is the one printed in the README section Compile The SCSS. E
 - **`I31-AC12`**: Given the source files, When every file under `frontend/scss/` is read as text and the compile command is run, Then no file holds `@import`, the command prints nothing to standard error, and Dart Sass itself, asked directly, prints no warning. Planted fault: `main.scss` loads the app layer with `@import`. Prior proof: none.
 - **`I31-AC13`**: Given a stack that is down, When `docker compose up -d` is run, Then `docker compose ps --all` lists no `frontend` container. Planted fault: the `frontend` service is declared without a profile. Prior proof: none.
 - **`I31-AC14`**: Given the app layer compiled alone, When every declaration it makes on a selector that names a class of the reference is listed, Then the list is exactly the written one: the selector, the property, and the value of each addition, with no `!important`, no state, and no `@media` or `@supports` around it. The first review of [pull request #113](https://github.com/flavioespinoza/ca-wp-to-django/pull/113) found the gap. Planted fault: in `app/_card.scss`, a property of `.card` marked `!important`; `.card` inside `@supports`; and a rule for `.card:active`. Prior proof: none.
+- **`I185-AC1`**: Given the source files, When every value in every file under `frontend/scss/` outside `abstracts/` is read, Then none holds a number with a unit of length, whatever the unit, none holds a percentage other than 0, 50, or 100, and none holds a color by its CSS name; `transparent` and `currentColor` are allowed. Planted fault: each of `37vw`, `12%`, `red`, and `60ch` is written in a partial. Prior proof: none.
+- **`I185-AC2`**: Given the two compiled files, When every function in them is listed, Then each is one CSS has, and none is `color()`, which here is the token function. Planted fault: a new partial of the app layer calls `spaces(16)`, and another leaves out `@use "../abstracts" as *;`; both compile. Prior proof: none.
 
 ## Budget
 
@@ -218,7 +220,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | `test_count_max` | 20 |
 | `runtime_seconds_max` | 120 |
 
-- **`A`**: `Where The Numbers Come From` -- 13 criteria, with half again as headroom, rounded up, gives 20 tests. `I31-AC14`, added later, fits inside them. The run time is an estimate, not a measurement: 5 seconds a test, for tests that compile the stylesheet and read it, is 100 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
+- **`A`**: `Where The Numbers Come From` -- 13 criteria, with half again as headroom, rounded up, gives 20 tests. `I31-AC14`, `I185-AC1`, and `I185-AC2`, added later, fit inside them. The run time is an estimate, not a measurement: 5 seconds a test, for tests that compile the stylesheet and read it, is 100 seconds, rounded up to the next 30. Only module 100 has been timed, at about 1.8 seconds a test. Both numbers are tuned in a new version of this spec after this module is built. Reason: [D36](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d36-every-module-spec-declares-a-test-budget).
 
 ## Not Proven
 
@@ -256,6 +258,7 @@ The compile command is the one printed in the README section Compile The SCSS. E
 | Dec 15 2026 | v8 | Added What This Spec Missed (issue [#112](https://github.com/flavioespinoza/ca-wp-to-django/issues/112), item M): what was observed after pull request #86, what was deduced about the class map and missing browser check, and how each step was proven. Nothing already written was removed. |
 | Dec 15 2026 | v9 | Added `app/_env-watermark` (`.env-watermark`, `.env-watermark__label`, `.env-watermark__label--on-hero`) to the app layer for [issue #116][i116]. It was version 8 on its own branch. |
 | Dec 17 2026 | v10 | The `app/_env-watermark` row also lists `.env-watermark__band` and `.env-watermark__content`. The partial has set them since commit `7f57835` for [issue #116][i116], and the table did not name them ([issue #161][i161]). No decision and no criterion changed. |
+| Dec 17 2026 | v11 | Closed [issue #185][i185]: added `I185-AC1` and `I185-AC2`, which refuse a raw length in any unit, a color by its name, and a function CSS does not have (`400.7`, The Token Interface item `C`). The watermark's `12.5vw` moved to the size scale as `watermark-fluid`; the compiled stylesheet is the same to the byte. |
 
 [s000-6]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#6-scss-architecture
 [not-required]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#not-required
@@ -275,3 +278,4 @@ The compile command is the one printed in the README section Compile The SCSS. E
 
 [i116]: https://github.com/flavioespinoza/ca-wp-to-django/issues/116
 [i161]: https://github.com/flavioespinoza/ca-wp-to-django/issues/161
+[i185]: https://github.com/flavioespinoza/ca-wp-to-django/issues/185

@@ -13,7 +13,7 @@ plugins:
           options:
             allow_inspection: false
             docstring_style: null
-            filters: []
+            filters: ["!^_"]
             show_root_heading: true
             show_source: false
 

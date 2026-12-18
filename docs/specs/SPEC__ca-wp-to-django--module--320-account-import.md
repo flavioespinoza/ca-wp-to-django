@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--320-account-import.md`
 
-v3 | Sun Dec 13 2026 - 02:31 PM (MST)
+v5 | Fri Dec 18 2026 - 03:25 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -37,8 +37,8 @@ One command in the auth service, `manage.py import_wp_users`, that creates an ac
 | `320.2` The source | The WordPress database, read as the content import reads it: PyMySQL, a plain connection, one read-only transaction. The auth service has its own small reader; the few lines are written twice, once in each service. Reason: [spec 000, row `3.1`][s000-3], [module spec 220, decision `220.2`][s220], [finding `P`][f-p]. |
 | `320.3` The switch | The command runs only when `WP_IMPORT_ENABLED` is `1`, as the content import does. Reason: [D11][d11]. |
 | `320.4` What is read | Every row of the users table, and for each user the one usermeta row that holds its WordPress roles. The password column is not read at all. Reason: [finding `AG`][f-ag], [finding `AF`][f-af]. |
-| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. Reason: [spec 000, row `7.3`][s000-7], [module spec 310, decision `310.3`][s310], [finding `AH`][f-ah]. |
-| `320.6` The roles | WordPress `administrator` becomes `editor`. WordPress `subscriber` becomes `reader`. A user with any other WordPress role, or none, is rejected and named, so nobody is given a role by a guess. The role is found with a plain text check, not a parser. Reason: [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag], [D13][d13]. |
+| `320.5` The fields | `username` from `user_login`, `email` from `user_email`, `display_name` from `display_name`, `wp_user_id` from `ID`. A new `uuid` is made. The account is active. A login with spaces between its words is taken as WordPress wrote it. A login the username rule refuses, with a space at either end or another symbol, is rejected and named, never tidied, and so is one that normalizing would change, such as one in full-width letters or with a no-break space: no login is stored other than WordPress wrote it. Reason: [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), [spec 000, row `7.3`][s000-7], [module spec 310, decision `310.3`][s310], [finding `AH`][f-ah]. |
+| `320.6` The roles | Replaced by decision `320.14` on Dec 18 2026. Until then only `administrator` and `subscriber` were mapped, and the role was found by searching the stored text for its name. Reason: [D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account). |
 | `320.7` Create only | An account whose `wp_user_id` is already in the auth service is left exactly as it is: no field is written. Reason: [spec 000, row `3.9`][s000-3], [finding `AI`][f-ai]. |
 | `320.8` Passwords | Every imported account is made with no usable password. An operator sets one with `set_password`. Reason: [spec 000, row `3.10`][s000-3], [module spec 310, decision `310.10`][s310], [finding `AF`][f-af]. |
 | `320.9` A name already taken | When an account with the same `username` exists and is not this WordPress user, the WordPress user is rejected and named. The existing account is not touched and is not taken over. Reason: [finding `AH`][f-ah]. |
@@ -46,6 +46,7 @@ One command in the auth service, `manage.py import_wp_users`, that creates an ac
 | `320.11` Output and exit codes | For each rejected user, one line: `rejected account wp_user_id=3:` and the reason. Last, one line: `accounts: created 9, existing 0, rejected 0, missing 0`. Exit code `0` when nothing was rejected, `1` when a user was, `2` when the run refused to start or could not read the source and wrote nothing. Reason: [finding `N`][f-n]. |
 | `320.12` Tests never write to the shipped data | A test that needs a changed source uses a scratch database it builds and drops inside the `db` container, as the content import's tests do. Reason: [D28][d28], [module spec 220, decision `220.17`][s220], [finding `P`][f-p]. |
 | `320.13` One new package | `PyMySQL==1.2.4` is added to `authservice/requirements.txt`. Reason: [spec 000, row `0.2`][s000-0]. |
+| `320.14` The roles WordPress ships | Replaces decision `320.6`. WordPress `administrator` and `editor` become `editor`; `author`, `contributor`, and `subscriber` become `reader`. The stored value is read as what it is, PHP's serialized array of role names to true or false, from its first byte to its last (`accounts/wp_roles.py`, no new package). Exactly one role must be set to true. A user whose value is malformed, or who has another role, more than one, or none, is rejected and named, so nobody is given a role by a guess. Reason: [D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account), [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180), [spec 000, row `3.11`][s000-3], [finding `AG`][f-ag], [D13][d13]. |
 
 ## Design
 
@@ -66,7 +67,7 @@ Option A is what the decisions say. Option B is taken only if A fails in the bui
 
 | Choice | Option A | Option B | What would send us to B |
 |--------|----------|----------|-------------------------|
-| Finding the WordPress role (decision `320.6`) | a plain text check for the quoted role name in the stored value | a small library that reads PHP's serialized format | a stored value holds a role name inside another word, or nests in a way the text check cannot tell apart |
+| Reading the WordPress role (decision `320.14`) | a strict reader of our own for this one shape, names to true or false | a small library that reads PHP's serialized format | a role is stored in a shape the reader refuses and WordPress accepts |
 | Reading the source (decision `320.2`) | PyMySQL | `mysqlclient`, with its build tools added to the image | PyMySQL cannot log in to the pinned MariaDB |
 | The reader's code (decision `320.2`) | written once in each service | none: a second shared package is not made for a migration that runs once | does not apply |
 | Where a changed source lives in tests (decision `320.12`) | a scratch database in the shipped `db` container | a second MariaDB container under a compose profile, for tests only, the same fallback as module `220` | the build of module `220` took its Option B for this choice, or the root account cannot create a database |
@@ -79,6 +80,7 @@ authservice/
   config/settings.py                       the WP_ settings
   accounts/
     wp_source.py                           the read-only connection and its two SELECT statements
+    wp_roles.py                            the strict reader of the stored roles value
     management/commands/import_wp_users.py
   tests/acceptance/test_i33_module_320.py
 docker-compose.yml                         the WP_ settings added to the auth service
@@ -110,7 +112,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 - **`I33-AC9`**: Given one account made by an operator before the import, then the shipped source imported and a password set for `sarah_k`, When `sarah_k` logs in, Then the `sub` of the access token is the `uuid` the dump shows for `sarah_k`, it is not `2` and not `3`, and the dump shows her `wp_user_id` as `2`. Planted fault: the subject is the account's row id. Prior proof: finding `AH` (run 4 F67).
 - **`I33-AC10`**: Given `WP_IMPORT_ENABLED` unset, When the import is run, Then the exit code is `2`, the output names `WP_IMPORT_ENABLED`, and no account exists. Planted fault: the switch is not checked. Prior proof: none.
 - **`I33-AC11`**: Given the shipped source, When `CHECKSUM TABLE` is taken on the users table and the usermeta table, the import is run, and the checksums are taken again, Then both are unchanged. Planted fault: the import writes a marker row to the source. Prior proof: Not Required item `B` (run 4 F01; run 5 F02 in part, F26; run 6 F15; run 7 S17, S34).
-- **`I33-AC12`**: Given a scratch source in which user 3 has the WordPress role `author`, When the import is run, Then the exit code is `1`, the output holds a line starting `rejected account wp_user_id=3:`, and the last line reads created `8` and rejected `1`. Planted fault: a role the map does not know becomes `editor`. Prior proof: finding `AG` (run 1 N17, N19; run 4 F13; run 5 F06; run 6 F07; run 10 C01).
+- **`I33-AC12`**: Given a scratch source in which user 3 has the role `moderator`, which WordPress does not have, When the import is run, Then the exit code is `1`, the output holds a line starting `rejected account wp_user_id=3:`, and the last line reads created `8` and rejected `1`. Planted fault: a role the map does not know becomes `editor`. Prior proof: finding `AG` (run 1 N17, N19; run 4 F13; run 5 F06; run 6 F07; run 10 C01).
 - **`I33-AC13`**: Given an account named `mike_t` made by an operator with the role `editor`, and then the shipped source imported, When the accounts are dumped, Then the output of the import holds a line starting `rejected account wp_user_id=3:`, and the `mike_t` account still has the role `editor` and no `wp_user_id`. Planted fault: the import takes the existing account over and gives it the WordPress user's id and role. Prior proof: finding `AH` (run 4 F67).
 - **`I33-AC14`**: Given the scratch source imported, a password set for `kenji_o`, and user 9 then deleted from the scratch source, When the import is run again and `kenji_o` logs in, Then the last line reads missing `1`, and the login answers `200`. Planted fault: the import deletes an account whose WordPress user is gone. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
 - **`I33-AC15`**: Given the scratch source imported and a tenth user then added to it with the role `subscriber`, When the import is run again, Then the last line reads `created 1, existing 9`. Planted fault: the import refuses to run once any account exists. Prior proof: finding `AI` (run 4 F68; run 6 F24; run 7 D32 in part).
@@ -126,7 +128,7 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 
 ## Not Proven
 
-- **`A`**: `Every WordPress Role` -- one unknown role is planted. A user holding two roles at once is not.
+- **`A`**: `Every WordPress Role` -- `I33-AC12` plants one unknown role. The five roles WordPress ships, a plugin's role, no role, two roles at once, and eight malformed values are tested in `authservice/tests/acceptance/test_i180_roles_module_320.py`, which is not part of the criteria.
 - **`B`**: `A Changed Email Or Name` -- by decision `320.7` an existing account is not updated. No criterion plants a changed email to show it stays.
 - **`C`**: `The Password Column` -- Rule `B` is shown by reading the two `SELECT` statements in the evidence file, and by `I33-AC5` finding no hash; no criterion can watch the query from outside.
 - **`D`**: `The Link To Reviewers` -- that an account's `wp_user_id` and a reviewer's are the same number for the same person is true of the data and is used by nothing here.
@@ -147,6 +149,8 @@ The eight rules of [module spec 100][s100-rules] hold here, read for this servic
 | Dec 13 2026 | v1 | Initial draft: the command, thirteen decisions, an Option B table, fifteen criteria with planted faults and prior proofs. |
 | Dec 13 2026 | v2 | Decision `320.12` links D28, now merged. Module specs 220 and 310 are merged, so decisions `320.2`, `320.5`, `320.8`, and `320.12` link them. The Option B table gains a fourth row, for where a changed source lives in tests, with the same fallback as module `220`. Build rule `A` gains `flush` in the `auth` service, which each Given needs to start with no accounts. The one unresolved question is closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 23 tests, and at most 360 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
+| Dec 18 2026 | v4 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `320.5` takes a WordPress login that holds spaces, which was rejected before, and names one the rule still refuses. The tests are in `authservice/tests/acceptance/test_i180_module_320.py`. The role map of decision `320.6`, the criteria, and the sealed tests did not change. |
+| Dec 18 2026 | v5 | For [issue #180](https://github.com/flavioespinoza/ca-wp-to-django/issues/180): decision `320.14` replaces `320.6`, maps the five roles WordPress ships, and reads the stored value strictly instead of searching it for a name ([D47](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/logs/LOG__ca-wp-to-django--decisions.md#d47-every-role-wordpress-ships-gets-an-account)); decision `320.5` refuses a login that would be stored changed. `I33-AC12` plants `moderator` in place of `author`, which is mapped now: one recorded change to its sealed test, item `AE` of [the evidence file](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/evidence/EVIDENCE__ca-wp-to-django--module-320--2026-12-14.md#the-seal-break). |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-1]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#1-schema-modeling

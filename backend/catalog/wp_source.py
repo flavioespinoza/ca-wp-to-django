@@ -22,6 +22,8 @@ BRAND_KEYS = (
 )
 REVIEW_KEYS = ("rating", "reviewer_name", "reviewer_location", "brand")
 PREFIX_RE = re.compile(r"^[A-Za-z0-9_]*$")
+# Seconds the source may stay silent, for each read and each write, before the run gives up (decision 220.21).
+SILENCE_LIMIT = 30
 
 
 class SourceError(Exception):
@@ -65,6 +67,8 @@ def open_source(settings):
             database=settings["NAME"],
             charset="utf8mb4",
             connect_timeout=10,
+            read_timeout=SILENCE_LIMIT,
+            write_timeout=SILENCE_LIMIT,
             autocommit=False,
             cursorclass=pymysql.cursors.DictCursor,
         )
@@ -122,11 +126,13 @@ class WordPressSource:
     def posts(self, post_type):
         """Return the posts of one type in every status but `auto-draft`, so a skipped row can be named.
 
+        `post_password` is read only to know that a post is protected.
+
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-o
         """
         p = self.prefix
         return self._rows(
-            "SELECT ID, post_author, post_title, post_name, post_status, post_content, post_date_gmt "
+            "SELECT ID, post_author, post_title, post_name, post_status, post_password, post_content, post_date_gmt "
             f"FROM {p}posts WHERE post_type = %s AND post_status <> 'auto-draft' ORDER BY ID",
             (post_type,),
         )

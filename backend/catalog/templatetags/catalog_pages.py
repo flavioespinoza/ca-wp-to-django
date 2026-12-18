@@ -14,6 +14,8 @@ from django import template
 from django.utils.safestring import mark_safe
 
 from catalog.clean_html import clean_html
+from catalog.display_text import decode_entities, fill_yoast_variables
+from catalog.paragraphs import add_paragraphs
 from catalog.snippets import cut_words
 
 register = template.Library()
@@ -23,9 +25,59 @@ register = template.Library()
 def clean_body(value):
     """Sanitize a stored HTML body through the `nh3` allow-list and mark it safe.
 
+    A classic-editor body gets its paragraphs first, so what is marked safe is
+    always the cleaner's own output and nothing added after it.
+
     See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
     """
-    return mark_safe(clean_html(value))
+    return mark_safe(clean_html(add_paragraphs(value)))
+
+
+@register.filter
+def stored_text(value):
+    """Decode a stored name or title for display; the template still escapes what this returns, once.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    return decode_entities(value)
+
+
+@register.filter
+def byline_name(value):
+    """Return a reviewer's name for a byline, or `Anonymous` when the review has none.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    return decode_entities(value).strip() or "Anonymous"
+
+
+@register.filter
+def page_links(page_obj):
+    """Return the page numbers to print: the first, the last, and two on each side, as WordPress's own links do.
+
+    A gap is the paginator's `ELLIPSIS`, which the template prints without a link.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    return page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=2, on_ends=1)
+
+
+@register.filter
+def stored_names(rows):
+    """Decode the `name` of each row, for the industries handed to the brand list as JSON.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    return [{**row, "name": decode_entities(row["name"])} for row in rows]
+
+
+@register.simple_tag
+def seo_text(value, title, site_name):
+    """Return a stored Yoast title or description with its variables filled, as plain text the template escapes.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions
+    """
+    return fill_yoast_variables(value, title, site_name)
 
 
 @register.filter
