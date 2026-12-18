@@ -1,8 +1,9 @@
-"""Acceptance tests for issue #183, the main app's server plumbing (I183-AC1 to I183-AC8).
+"""Acceptance tests for issue #183, the main app's server plumbing (I183-AC1 to I183-AC9).
 
 An old address keeps its query string and never leads off the site, a `500` is
-logged without anything the caller sent, the API's `400` and `500` are JSON, and
-`?format=` is ignored like any other unknown parameter name.
+logged without anything the caller sent, the API's `400` and `500` are JSON,
+`?format=` is ignored like any other unknown parameter name, and a body nested
+too deeply to read is the caller's mistake, a `400`.
 
 The answers with no database come from a throwaway `web` container whose
 database address refuses connections, so the stack's own database keeps running.
@@ -21,7 +22,7 @@ from urllib.parse import urlsplit
 
 import pytest
 from test_i26_module_200 import LIST_PATH, base_rows, brand, plant, rated, request
-from test_i32_module_330 import tokens
+from test_i32_module_330 import WRITE_PATH, assert_unchanged, plant_brand, tokens
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 START_LIMIT_SECONDS = 60
@@ -296,3 +297,31 @@ def test_i183_ac8_the_format_parameter_is_ignored(value):
     assert reply.status == plain.status == 200, (value, reply.status, reply.body[:200])
     assert reply.headers["content-type"] == plain.headers["content-type"]
     assert reply.json()["results"] == plain.json()["results"]
+
+
+@pytest.mark.parametrize(
+    ("opening", "closing"),
+    [("[", "]"), ('{"a":', "}"), ("[", "")],
+    ids=["arrays", "objects", "never-closed"],
+)
+def test_i183_ac9_a_body_nested_too_deeply_is_a_400(opening, closing):
+    """I183-AC9: a `PATCH` body nested 100,000 deep answers `400` as JSON, and the brand is unchanged.
+
+    The same body with no token stays `401`: the token is checked before the body is read.
+
+    Planted fault: the framework's own JSON parser is used, which lets Python's `RecursionError` through as a `500`.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md#decisions
+    """
+    plant_brand()
+    depth = 100_000
+    nested = opening * depth + "1" + closing * depth
+    access, _ = tokens("editor")
+    headers = {"Content-Type": "application/json"}
+    assert request("PATCH", WRITE_PATH, body=nested, headers=headers).status == 401
+    headers["Authorization"] = f"Bearer {access}"
+    for body in (nested, f'{{"short_description": {nested}}}'):
+        reply = request("PATCH", WRITE_PATH, body=body, headers=headers)
+        assert reply.status == 400, f"status {reply.status}, body {reply.body[:200]!r}"
+        assert reply.json() == {"detail": "JSON parse error - nested too deeply"}, reply.body[:200]
+    assert_unchanged()
