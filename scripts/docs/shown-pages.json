@@ -1,0 +1,23 @@
+{
+  "python": [
+    { "file": "backend/catalog/models.py", "what": "the four tables: industries, reviewers, brands, and reviews" },
+    { "file": "backend/catalog/management/commands/import_wordpress.py", "what": "the import from WordPress, safe to run again" },
+    { "file": "backend/catalog/views.py", "what": "the brand list, `GET /api/brands/`, and its top review" },
+    { "file": "backend/catalog/write_views.py", "what": "the protected write, `PATCH /api/brands/<slug>/`" },
+    { "file": "backend/catalog/page_views.py", "what": "the pages Django renders" },
+    { "file": "authservice/accounts/models.py", "what": "the account, with its role" },
+    { "file": "authservice/accounts/tokens.py", "what": "the access and refresh tokens" },
+    { "file": "authservice/accounts/management/commands/import_wp_users.py", "what": "the import of the WordPress accounts" },
+    { "file": "shared/src/service_auth/verify.py", "what": "the token check both services share" },
+    { "file": "shared/src/service_auth/drf.py", "what": "the same check inside Django REST Framework" }
+  ],
+  "typescript": [
+    { "file": "frontend/src/components/brand-list.tsx", "what": "the `<BrandList />` component" },
+    { "file": "frontend/src/types/brand-types.ts", "what": "the shape of the API's answer" }
+  ],
+  "scss": [
+    { "file": "frontend/scss/main.scss", "what": "the stylesheet the site serves" },
+    { "file": "frontend/scss/theme.scss", "what": "the theme layer alone, with the WordPress theme's class names" },
+    { "file": "frontend/scss/abstracts/_tokens.scss", "what": "every color, length, and font, written once" }
+  ]
+}

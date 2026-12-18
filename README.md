@@ -660,7 +660,7 @@ The exceptions are modules 200, 210, 300, 330, 400, 410, 420, and 500. Modules 2
 
 ### Code Documentation
 
-Build the static API and stylesheet reference site from code comments into `site/` without modifying the app images:
+Build a small reference site from the comments of the main files into `site/`, without modifying the app images. [`scripts/docs/shown-pages.json`](scripts/docs/shown-pages.json) lists the files that have a page:
 
 ```bash
 docker compose run --rm docs
