@@ -55,6 +55,8 @@ WP_PLACES = {
         "reviewer_location": "postmeta.reviewer_location",
     },
 }
+# The longest address the framework's redirects table holds, old or new (decision 220.25).
+REDIRECT_LIMIT = min(Redirect._meta.get_field(name).max_length for name in ("old_path", "new_path"))
 # A slug as WordPress writes it; a non-Latin letter is its UTF-8 bytes, each `%` and two lower case hex digits.
 SLUG_RE = re.compile(r"(?:[a-z0-9_-]|%[0-9a-f]{2})+")
 
@@ -447,6 +449,7 @@ class Command(BaseCommand):
         gone = {wp_id: row for wp_id, row in existing.items() if wp_id and wp_id not in self.published[label]}
         stale = {row.slug: row for row in gone.values() if hasattr(row, "slug")}
         written = {}
+        self.unkept = {}
         with transaction.atomic():
             for group in write_order(plans, existing):
                 done = []
@@ -478,6 +481,7 @@ class Command(BaseCommand):
         for plan in plans:
             if plan.wp_id in written:
                 self.name_scripts(model, key, plan)
+        self.name_unkept(label, model, singular, key, path_prefix)
         return written
 
     def name_scripts(self, model, key, plan):
@@ -548,7 +552,8 @@ class Command(BaseCommand):
             fields.append("updated_at")
         row.save(update_fields=fields)
         if path_prefix and old_slug != row.slug:
-            self.record_redirect(path_prefix, old_slug, row.slug)
+            if not self.record_redirect(path_prefix, old_slug, row.slug):
+                self.unkept[plan.wp_id] = old_slug
 
         if in_the_way is not None:
             del stale[row.slug]
@@ -620,16 +625,36 @@ class Command(BaseCommand):
         return resolved
 
     def record_redirect(self, path_prefix, old_slug, new_slug):
-        """Record a permanent redirect from the old address to the new one (decision 220.15).
+        """Record a permanent redirect from the old address to the new one; return whether it fits (decision 220.15).
 
         A redirect from the new address, left by an earlier rename back, is
-        removed so the two never loop.
+        removed so the two never loop. An address too long for the redirects
+        table gets no redirect, so that the rename itself is still applied
+        (decision 220.25).
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-m
         """
         old_path, new_path = f"/{path_prefix}/{old_slug}/", f"/{path_prefix}/{new_slug}/"
         self.clear_redirect(path_prefix, new_slug)
+        if max(len(old_path), len(new_path)) > REDIRECT_LIMIT:
+            return False
         Redirect.objects.update_or_create(site_id=settings.SITE_ID, old_path=old_path, defaults={"new_path": new_path})
+        return True
+
+    def name_unkept(self, label, model, singular, key, path_prefix):
+        """Print one line for each renamed row whose old address got no redirect, unless it still answers.
+
+        It answers when a published row holds it: another one, as after a swap, or the same one, when its
+        rename was rolled back. So this runs once the rows are saved (decision 220.25).
+
+        See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#what-the-command-prints
+        """
+        for wp_id, old_slug in self.unkept.items():
+            if not model.objects.filter(slug=old_slug, **{f"{key}__in": self.published[label]}).exists():
+                self.stdout.write(
+                    f"renamed {singular} {key}={wp_id} without a redirect from /{path_prefix}/{old_slug}/: "
+                    f"its old or its new address is over {REDIRECT_LIMIT} characters"
+                )
 
     def clear_redirect(self, path_prefix, slug):
         """Remove the redirect from an address a row now holds, so it can never send a reader away from that row.
