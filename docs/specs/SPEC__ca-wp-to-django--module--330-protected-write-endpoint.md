@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--330-protected-write-endpoint.md`
 
-v4 | Tue Dec 15 2026 - 08:02 AM (MST)
+v5 | Thu Dec 17 2026 - 11:13 PM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -69,7 +69,7 @@ The key words MUST, MUST NOT, SHOULD, SHOULD NOT, and MAY in this document are t
 - **`B`**: `No Call Out` -- handling this request MUST NOT open a connection to the auth service.
 - **`C`**: `No Private Key Here` -- the `web` container MUST mount the key volume read-only and MUST NOT hold any file with a private key.
 - **`D`**: `The Key Is Re-Read On Change` -- a new public key file MUST be in use by the next request after it is written.
-- **`E`**: `If The Key File Is Missing` -- the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
+- **`E`**: `If The Key File Cannot Be Used` -- when the file is missing, unreadable, empty, or holds anything but an RSA public key, the endpoint MUST answer `503` with a fixed body, since no token can be judged; the public endpoints MUST go on answering.
 
 ### Option B
 
@@ -148,7 +148,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 - **`C`**: `An Expired Token` -- no test waits five minutes. The shared library's own criteria prove an expired token is refused and that the adapter answers `401` for it (`I35-AC3` and `I35-AC19` of [module spec 300][s300-ac]), and `I32-AC2` proves a refused token is `401` here.
 - **`D`**: `The Five-Minute Window After A Demotion` -- decision `330.14` is a stated cost. It is what the design does, so no criterion calls it a fault; the auth service's criteria prove the next token says `reader`.
 - **`E`**: `No Call Out` -- `I32-AC15` shows the endpoint works with `auth` stopped. That it opens no connection when `auth` is up is shown by reading the view.
-- **`F`**: `The Missing Key File` -- Rule `E` is not held by a criterion: taking the key file away would mean a test changing the auth service's volumes.
+- **`F`**: `The Missing Key File` -- no criterion holds Rule `E`. A test of [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178), `backend/tests/acceptance/test_i178_module_330.py`, shows it for a file that is empty, is not a key, or holds a key of another kind. No test takes the file away.
 - **`G`**: `An Edit And A Later Import` -- that an edit made here survives the next import is proved in module `220`, with the field set by hand; the two are not run together here.
 
 ## Alternatives Considered
@@ -167,6 +167,7 @@ The rules of [module spec 200][s200-rules] hold here, with the eight of module s
 | Dec 13 2026 | v2 | Module specs 300 and 310 are merged, so decisions `330.4`, `330.6`, and `330.12` link them. Spec 300 now says its adapter takes the public key as a function (its decision `300.10` and criterion `I35-AC22`), so the Option B row for that choice is removed and decision `330.6` says the function is what the adapter is given. A new Option B row covers installing the shared library's wheel, as in module `310`; the Files list gains the ignore file that must let `shared/` into the build. Both unresolved questions are closed and the section is removed. Status is Active. No criterion changed. |
 | Dec 13 2026 | v3 | Added the Budget section the spec method page now requires (item `g1`, D36): at most 29 tests, and at most 300 seconds for one green run. The run time is an estimate until this module is built. No decision and no criterion changed. |
 | Dec 15 2026 | v4 | Decision `330.9` says what two editors saving at once get now that the main app serves requests at the same moment: both `200`, one whole text, the other lost with no notice. Not Proven item `B` points to the two tests that race writes ([issue #115][i115]). No criterion of this module and no sealed test changed. |
+| Dec 17 2026 | v5 | For [issue #178](https://github.com/flavioespinoza/ca-wp-to-django/issues/178): Rule `E` covers a key file that is empty or holds anything but an RSA public key, which answered `401` before, and Not Proven item `F` names its test. No criterion and no sealed test changed. |
 
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
 [s000-4]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#4-api-contract
