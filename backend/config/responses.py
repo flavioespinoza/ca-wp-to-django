@@ -3,6 +3,7 @@
 See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--100-main-app-skeleton.md#decisions
 """
 
+import re
 from urllib.parse import urlsplit
 
 from django.conf import settings
@@ -15,6 +16,8 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views import defaults
 
 API_PREFIX = "/api/"
+# One percent-encoded byte, such as `%E6`.
+ENCODED_BYTE = re.compile("%[0-9A-F]{2}")
 
 
 def server_error(request):
@@ -51,8 +54,10 @@ class OldAddressMiddleware(RedirectFallbackMiddleware):
     def process_response(self, request, response):
         """Look a `404` up as the framework does, query string included, and then by its path alone.
 
-        A target found by the path alone gets the query string added. A target
-        on another site, or with any scheme, is not followed: the `404` stands.
+        Both look-ups also try WordPress's lower case hex, the form the import
+        records. A target found by the path alone gets the query string added.
+        A target on another site, or with any scheme, is not followed: the
+        `404` stands.
 
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--220-wordpress-content-import.md#decisions
         """
@@ -60,13 +65,14 @@ class OldAddressMiddleware(RedirectFallbackMiddleware):
             return response
         path = escape_uri_path(request.path)
         query = iri_to_uri(request.META.get("QUERY_STRING", ""))
-        # Each address to look up, most exact first, with the query string its target still needs.
-        wanted = {request.get_full_path(): ""}
-        if settings.APPEND_SLASH:
-            wanted.setdefault(request.get_full_path(force_append_slash=True), "")
-        wanted.setdefault(path, query)
+        paths = [path]
         if settings.APPEND_SLASH and not path.endswith("/"):
-            wanted.setdefault(f"{path}/", query)
+            paths.append(f"{path}/")
+        # Django writes an encoded letter in upper case hex; WordPress, and so the import, in lower case.
+        paths += [ENCODED_BYTE.sub(lambda byte: byte[0].lower(), each) for each in paths]
+        # Each address to look up, most exact first, with the query string its target still needs.
+        wanted = {f"{each}?{query}": "" for each in paths} if query else {}
+        wanted.update({each: query for each in paths})
 
         recorded = Redirect.objects.filter(site=get_current_site(request), old_path__in=wanted)
         targets = dict(recorded.values_list("old_path", "new_path"))
