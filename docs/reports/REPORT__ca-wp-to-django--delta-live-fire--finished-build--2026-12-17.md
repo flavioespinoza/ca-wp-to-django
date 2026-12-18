@@ -23,7 +23,7 @@ Our tests passed, which proves what we thought of. So on the night of Dec 17 202
 
 - **`I`**: `47 New Real Holes` -- 7 Critical, 15 Major, 25 Minor. Critical means it exposes data, opens a security hole, loses or crashes data, or breaks a requirement of [CHALLENGE.md](../../CHALLENGE.md). Major means wrong output on input a reviewer can easily send. Minor is a small flaw.
 - **`J`**: `254 Findings, Each Checked Against The Code` -- 47 were new and real, 131 were already known or found by an earlier tester, and 76 were not holes or are decisions we had written down.
-- **`K`**: `What Happened To The 47` -- 43 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. The iMac's second pass ended shortly after the merge, on the same files.
+- **`K`**: `What Happened To The 47` -- 43 are fixed, all 7 Critical and all 15 Major ones among them, and 4 are in [With More Time](../../README.md#with-more-time). The fixes came into `main` together on Dec 18 2026, in [PR #205](https://github.com/flavioespinoza/ca-wp-to-django/pull/205), after the README's whole proof block had passed twice on the MacBook Pro and once on the iMac. A second clean pass on the iMac ended twelve minutes after the merge, on the same files.
 - **`L`**: `The Well Ran Low` -- the first two Gemini runs and the first operator found 22 of the 47. The last two operators and the last two Gemini runs found 3. More runs may still come.
 
 ## Every Hole
@@ -244,7 +244,7 @@ The logs of the fixes' test runs are kept outside this repository. A checksum he
 
 ### The iMac
 
-- **`AJ`**: `The Machine` -- Intel Core i5-8600, 64 GiB of memory, macOS 15.7.3, Docker 29.1.3, Docker Compose v2.40.3. Operators 6 to 10 ran here, and so did the fixes of [PR #199](https://github.com/flavioespinoza/ca-wp-to-django/pull/199), [PR #200](https://github.com/flavioespinoza/ca-wp-to-django/pull/200), and [PR #201](https://github.com/flavioespinoza/ca-wp-to-django/pull/201).
+- **`AJ`**: `The Machine` -- Intel Core i5-8600, 64 GiB of memory, macOS 15.7.3, Docker 29.1.3, Docker Compose v2.40.3. Operators 6 to 10 ran here, and so did the fixes of [PR #199](https://github.com/flavioespinoza/ca-wp-to-django/pull/199) and [PR #200](https://github.com/flavioespinoza/ca-wp-to-django/pull/200), and the script tests of [PR #201](https://github.com/flavioespinoza/ca-wp-to-django/pull/201).
 - **`AK`**: `The Public Images` -- the same digests as above for `postgres:18`, `mariadb:11`, `node:24.21.0-slim`, `wordpress:6.9-php8.3-apache`, and the Playwright image. `python:3.13-slim` is not in this machine's image list, so its digest is not shown here.
 - **`AL`**: `The Checksums` -- two archives, with one list of the 263 files in them.
 
