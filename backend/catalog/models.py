@@ -50,7 +50,7 @@ def _sync_derived_text(instance, kwargs, *, fill_short_description=False):
 class Industry(models.Model):
     """One industry, the WordPress `industry` term (spec 000, rows 1.4 to 1.12).
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-c
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-h
     """
 
     wp_term_id = models.IntegerField(unique=True, null=True, blank=True)
@@ -70,7 +70,8 @@ class Industry(models.Model):
 class Reviewer(models.Model):
     """One person who wrote reviews, the WordPress user, with no account data (decision 200.3).
 
-    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-h
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ah
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-s
     """
 
     wp_user_id = models.IntegerField(unique=True, null=True, blank=True)
