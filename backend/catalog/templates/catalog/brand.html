@@ -1,21 +1,21 @@
 {% extends "catalog/base.html" %}
 {% load catalog_pages %}
 
-{% block title %}{% if brand.seo_title %}{{ brand.seo_title }}{% else %}{{ brand.name }} - {{ site_name }}{% endif %}{% endblock %}
-{% block meta_description %}{% if brand.seo_description %}<meta name="description" content="{{ brand.seo_description }}">{% endif %}{% endblock %}
+{% block title %}{% seo_text brand.seo_title brand.name site_name as seo_title %}{% if seo_title %}{{ seo_title }}{% else %}{{ brand.name|stored_text }} - {{ site_name }}{% endif %}{% endblock %}
+{% block meta_description %}{% seo_text brand.seo_description brand.name site_name as seo_description %}{% if seo_description %}<meta name="description" content="{{ seo_description }}">{% endif %}{% endblock %}
 
 {% block content %}
 <section class="brand-hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
   {% include "catalog/_env_watermark.html" %}
   <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
-    <div><span class="badge">{{ brand.industry.name }}</span></div>
-    <h1>{{ brand.name }}</h1>
+    <div><span class="badge">{{ brand.industry.name|stored_text }}</span></div>
+    <h1>{{ brand.name|stored_text }}</h1>
     <div>
       {% include "catalog/_stars.html" with stars=brand.average_rating|star_slots show_value=True %}
       <span class="meta brand-hero__count">({{ brand.review_count }} review{{ brand.review_count|pluralize }})</span>
     </div>
     <div class="brand-meta">
-      {% if brand.headquarters %}<div><strong>HQ:</strong> {{ brand.headquarters }}</div>{% endif %}
+      {% if brand.headquarters %}<div><strong>HQ:</strong> {{ brand.headquarters|stored_text }}</div>{% endif %}
       {% if brand.founded_year %}<div><strong>Founded:</strong> {{ brand.founded_year }}</div>{% endif %}
       {% with host=brand.website_url|website_host %}
       {% if host %}<div><strong>Website:</strong> <a href="{{ brand.website_url }}" target="_blank" rel="nofollow noopener noreferrer">{{ host }}</a></div>{% endif %}
@@ -36,11 +36,11 @@
     {% for review in page_obj %}
     <article class="review-item">
       <div class="review-head">
-        <h3><a href="/review/{{ review.slug }}/">{{ review.title }}</a></h3>
+        <h3><a href="/review/{{ review.slug }}/">{{ review.title|stored_text }}</a></h3>
         <div>{% include "catalog/_stars.html" with stars=review.rating|star_slots %}</div>
       </div>
       <div class="review-byline">
-        {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}
+        {{ review.reviewer_name|byline_name }}{% if review.reviewer_location %}, {{ review.reviewer_location|stored_text }}{% endif %}
         &middot; <time datetime="{{ review.published_at|date:'c' }}">{{ review.published_at|utc_date }}</time>
       </div>
       <div class="review-body">{{ review.body_html|clean_body }}</div>
@@ -51,9 +51,11 @@
 
     {% if page_obj.paginator.num_pages > 1 %}
     <nav class="pagination" aria-label="Pagination">
-      {% for num in page_obj.paginator.page_range %}
+      {% for num in page_obj|page_links %}
       {% if num == page_obj.number %}
       <span class="page-numbers current" aria-current="page">{{ num }}</span>
+      {% elif num == page_obj.paginator.ELLIPSIS %}
+      <span class="page-numbers">{{ num }}</span>
       {% else %}
       <a class="page-numbers" href="?page={{ num }}">{{ num }}</a>
       {% endif %}

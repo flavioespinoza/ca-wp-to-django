@@ -1,17 +1,17 @@
 {% extends "catalog/base.html" %}
 {% load catalog_pages %}
 
-{% block title %}{{ review.title }} - {{ site_name }}{% endblock %}
+{% block title %}{{ review.title|stored_text }} - {{ site_name }}{% endblock %}
 
 {% block content %}
 <section class="review-hero{% if environment and environment != 'production' %} env-watermark__band{% endif %}">
   {% include "catalog/_env_watermark.html" %}
   <div class="container{% if environment and environment != 'production' %} env-watermark__content{% endif %}">
-    <div class="brand-link"><a href="/brand/{{ review.brand.slug }}/">&larr; {{ review.brand.name }}</a></div>
-    <h1>{{ review.title }}</h1>
+    <div class="brand-link"><a href="/brand/{{ review.brand.slug }}/">&larr; {{ review.brand.name|stored_text }}</a></div>
+    <h1>{{ review.title|stored_text }}</h1>
     <div>{% include "catalog/_stars.html" with stars=review.rating|star_slots show_value=True %}</div>
     <div class="review-byline review-hero__byline">
-      {{ review.reviewer_name }}{% if review.reviewer_location %}, {{ review.reviewer_location }}{% endif %}
+      {{ review.reviewer_name|byline_name }}{% if review.reviewer_location %}, {{ review.reviewer_location|stored_text }}{% endif %}
       &middot; <time datetime="{{ review.published_at|date:'c' }}">{{ review.published_at|utc_date }}</time>
     </div>
   </div>

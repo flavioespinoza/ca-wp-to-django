@@ -2,7 +2,7 @@
 
 **File:** `docs/specs/SPEC__ca-wp-to-django--module--200-catalog-models-and-brand-list-endpoint.md`
 
-v9 | Fri Dec 18 2026 - 01:42 AM (MST)
+v10 | Fri Dec 18 2026 - 01:54 AM (MST)
 
 **Status:** Active
 **Type:** Module Spec
@@ -45,6 +45,8 @@ The four models of the catalog (industry, reviewer, brand, review) and the one r
 | `200.9` An unknown `ordering` answers `400` | The framework's default drops an unknown sort field and answers `200` in some other order, with no sign that the request was not honored. A caller that asked for one order and silently got another has a bug it cannot see. The page's own component sends only the four known values, so a `400` can only mean a mistake, and a mistake should be loud. Reason: [finding `U`][f-u], [finding `AB`][f-ab]. |
 | `200.10` Unknown parameter names | Ignored. Proxies and browsers add parameters of their own, and refusing them would break callers that did nothing wrong. Only the known parameters are checked. The framework reads one more name on its own, `format`, and answers `404` for a value it does not know, so that override is turned off (`URL_FORMAT_OVERRIDE` is `None`). Reason: [finding `AA`][f-aa], [issue #183][i183]. |
 | `200.11` A row | Seven keys: `name`, `slug`, `industry` (an object with `name` and `slug`), `average_rating`, `review_count`, `headquarters` (text, empty string when the brand has none, read from the brand row already fetched), `short_description`. Module `210` adds an eighth, `top_review`. A row holds no other key: no WordPress id, no stored rating, no timestamps, and no other field changes. Numbers are JSON numbers. Reason: [finding `AC`][f-ac], [finding `AB`][f-ab], [issue #139][i139]. |
+| `200.10` Unknown parameter names | Ignored. Proxies and browsers add parameters of their own, and refusing them would break callers that did nothing wrong. Only the three known parameters are checked. Reason: [finding `AA`][f-aa]. |
+| `200.11` A row | Seven keys: `name`, `slug`, `industry` (an object with `name` and `slug`), `average_rating`, `review_count`, `headquarters` (text, empty string when the brand has none, read from the brand row already fetched), `short_description`. Module `210` adds an eighth, `top_review`. A row holds no other key: no WordPress id, no stored rating, no timestamps, and no other field changes. Numbers are JSON numbers. `name`, `headquarters`, the industry's `name`, and the `title` and `reviewer_name` of `top_review` are plain text: an entity WordPress stored is decoded once, as on the pages ([module spec 410](https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--module--410-server-rendered-pages.md#decisions), decision `410.9`). Reason: [finding `AC`][f-ac], [finding `AB`][f-ab], [issue #139][i139], [issue #182](https://github.com/flavioespinoza/ca-wp-to-django/issues/182). |
 | `200.12` Rounding | `average_rating` is rounded to one decimal in the database, halves away from zero, so 3.25 reads `3.3`. Sorting uses the unrounded average. Reason: [finding `A`][f-a]. |
 | `200.13` One query for the rows | The average and the count are computed in the same query that fetches the page, with one more query for the total. No query runs per brand. Reason: [finding `Z`][f-z], [Not Required, item `D`][not-required]. |
 | `200.14` How tests plant rows | A test empties the catalog with `manage.py flush` and loads its rows with `manage.py loaddata --format=json -`, both run inside the `web` container, with the rows sent on standard input. Reason: [module spec 100, Rule B][s100-rules]. |
@@ -250,6 +252,7 @@ Each Given starts from an empty catalog. "Rated N" means the brand's reviews ave
 | Dec 17 2026 | v7 | Added decision `200.15` for [issue #172][i172]: `ordering` or `page_size` given more than once answers `400`. Its tests are in `backend/tests/acceptance/test_i172_repeated_parameters.py`. No criterion, no sealed test, and no budget number changed. |
 | Dec 17 2026 | v8 | [Issue #177][i177]: added decisions `200.16` (a non-Latin industry slug) and `200.17` (the list does not read the brand bodies). The tests are in `backend/tests/acceptance/test_i177_page_and_write_routes.py`. No criterion, no sealed test, and no budget number changed. |
 | Dec 17 2026 | v7 | For [issue #183][i183]: decision `200.10` now covers `format`, new decision `200.18` and Contract item `D` make the `400` and `500` raised outside the view JSON. Tests `I183-AC4`, `I183-AC5`, and `I183-AC8` in `backend/tests/acceptance/test_i183_server_plumbing.py`. No criterion and no budget number changed. |
+| Dec 18 2026 | v7 | Decision `200.11`: a name or title WordPress stored entity-encoded is decoded in the answer, and the stored value is not changed ([issue #182](https://github.com/flavioespinoza/ca-wp-to-django/issues/182)). No key, no criterion, and no budget number changed. |
 
 [i177]: https://github.com/flavioespinoza/ca-wp-to-django/issues/177
 [s000-0]: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/specs/SPEC__ca-wp-to-django--architecture--000-canonical.md#0-across-the-whole-build
