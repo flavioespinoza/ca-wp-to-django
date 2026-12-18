@@ -179,6 +179,9 @@ PY
 plant "$G6"
 run_file test-i118-brand-list-feel.mjs
 
+# The same rows serve issue #184: a request that never answers, and focus after Back and Forward.
+run_file test-i184-no-answer-and-back.mjs
+
 # g7 (issue #139, city on brand card): two brands in one list—Brand 01 with headquarters "Hartford, CT" and Brand 02 with "".
 G7=$(python3 - <<'PY'
 import json
