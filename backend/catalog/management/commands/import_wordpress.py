@@ -69,6 +69,21 @@ def utc_time(value):
     return value.replace(tzinfo=UTC)
 
 
+def why_not_public(post):
+    """Return why WordPress does not show a post to every visitor, or `None` when it does (decision 220.19).
+
+    A password-protected post has the status `publish`, so its password is
+    looked at too; the password itself is never printed.
+
+    See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-o
+    """
+    if post["post_status"] != "publish":
+        return f"not published ({post['post_status']})"
+    if post["post_password"]:
+        return "not published (protected by a password)"
+    return None
+
+
 @dataclass
 class Plan:
     """What one source row becomes: its WordPress id, the values the import owns, and their hash.
@@ -141,8 +156,8 @@ class Command(BaseCommand):
         brand_plans = []
         published["brands"] = set()
         for post in data["brands"]:
-            if post["post_status"] != "publish":
-                self.name_row("skipped", "brand", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+            if reason := why_not_public(post):
+                self.name_row("skipped", "brand", "wp_post_id", post["ID"], reason)
                 continue
             published["brands"].add(post["ID"])
             try:
@@ -154,8 +169,8 @@ class Command(BaseCommand):
         review_plans = []
         published["reviews"] = set()
         for post in data["reviews"]:
-            if post["post_status"] != "publish":
-                self.name_row("skipped", "review", "wp_post_id", post["ID"], f"not published ({post['post_status']})")
+            if reason := why_not_public(post):
+                self.name_row("skipped", "review", "wp_post_id", post["ID"], reason)
                 continue
             published["reviews"].add(post["ID"])
             try:
@@ -198,7 +213,7 @@ class Command(BaseCommand):
         See: https://github.com/flavioespinoza/ca-wp-to-django/blob/main/docs/DOC__ca-wp-to-django--delta-live-fire-audit--2026-12-12.md#f-ba
         """
         reviews = source.posts("review")
-        authors = sorted({post["post_author"] for post in reviews if post["post_status"] == "publish"})
+        authors = sorted({post["post_author"] for post in reviews if not why_not_public(post)})
         return {
             "industries": source.industries(),
             "brands": source.posts("brand"),
@@ -217,8 +232,8 @@ class Command(BaseCommand):
         published = {
             "industries": (len(data["industries"]), Industry, "wp_term_id"),
             "reviewers": (len(data["users"]), Reviewer, "wp_user_id"),
-            "brands": (sum(1 for post in data["brands"] if post["post_status"] == "publish"), Brand, "wp_post_id"),
-            "reviews": (sum(1 for post in data["reviews"] if post["post_status"] == "publish"), Review, "wp_post_id"),
+            "brands": (sum(1 for post in data["brands"] if not why_not_public(post)), Brand, "wp_post_id"),
+            "reviews": (sum(1 for post in data["reviews"] if not why_not_public(post)), Review, "wp_post_id"),
         }
         for label, (found, model, key) in published.items():
             if found == 0 and model.objects.filter(**{f"{key}__isnull": False}).exists():
